@@ -1,0 +1,212 @@
+---
+name: Krono
+description: Gestión de torneos de hockey subacuático — DARK NEON PREMIUM
+colors:
+  void: "#050908"
+  carbon: "#101714"
+  carbon-raised: "#16211d"
+  petrol: "#063c40"
+  neon: "#00ff55"
+  lime: "#7cfc00"
+  emerald: "#00a84f"
+  turquoise: "#00cfcb"
+  frost: "#f5f7f5"
+  frost-dim: "#b4c7bf"
+  gold: "#d9a52e"
+  violet: "#b45bff"
+typography:
+  display:
+    fontFamily: "Space Grotesk Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(2.125rem, 4.8vw, 4.25rem)"
+    fontWeight: 700
+    lineHeight: 0.94
+    letterSpacing: "-0.02em"
+  headline:
+    fontFamily: "Space Grotesk Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
+    lineHeight: 1.15
+    letterSpacing: "-0.01em"
+  body:
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.65
+    letterSpacing: "0em"
+  label:
+    fontFamily: "Space Grotesk Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: "0.18em"
+rounded:
+  panel: "14px"
+  control: "10px"
+  hairline: "2px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "40px"
+  section: "64px"
+components:
+  panel:
+    backgroundColor: "{colors.carbon}"
+    textColor: "{colors.frost}"
+    rounded: "{rounded.panel}"
+    padding: "20px 28px"
+  control:
+    backgroundColor: "{colors.carbon}"
+    textColor: "{colors.frost}"
+    rounded: "{rounded.control}"
+    height: "44px"
+    padding: "0 20px"
+  control-hover:
+    backgroundColor: "{colors.emerald}"
+    textColor: "{colors.void}"
+    rounded: "{rounded.control}"
+---
+
+# Krono — DARK NEON PREMIUM
+
+## Overview
+
+Krono se ve como una **pileta iluminada de noche**: la oscuridad del agua, la estructura de la
+pileta y las líneas de calle encendidas bajo los reflectores. De ahí sale el mundo, no del
+cyberpunk genérico: el neón no decora, marca el recorrido. Esa es la metáfora que ordena cada
+decisión visual de acá en adelante.
+
+La estética es editorial y premium: titulares grandes en mayúsculas, jerarquía tipográfica
+marcada, líneas divisorias finas, bloques de información delimitados y mucho espacio negativo.
+El contraste es alto y deliberado. El verde neón es el protagonista cromático y aparece en dosis
+pequeñas y precisas: una palabra del titular, un borde encendido, un foco. El resto del sistema
+vive en negro profundo, carbón y blanco frío.
+
+La dirección fue fijada por el usuario (brief *DARK NEON PREMIUM*) antes de escribir la primera
+pantalla. Este documento la traduce a tokens y reglas para que cualquier pantalla nueva —de
+frontend, de mesa de control o de consulta pública— pertenezca al mismo sistema en lugar de
+parecer otro producto.
+
+## Colors
+
+**Primario — verde neón `#00ff55`.** El acento. Texto de énfasis, estados activos, focos, bordes
+encendidos. Nunca como fondo de áreas grandes ni como color de texto corrido: en masa satura y
+pierde el efecto.
+
+**Secundarios.** `emerald #00a84f` para líneas, bordes y detalles estructurales (es el neón en
+reposo). `lime #7cfc00` para destacados puntuales dentro de un mismo bloque. `turquoise #00cfcb`
+para luz ambiental y anillo de foco. `petrol #063c40` para profundidad de fondo.
+
+**Neutrales.** `void #050908` es el fondo del documento. `carbon #101714` es la superficie de
+paneles y controles. `carbon-raised #16211d` es el segundo nivel de superficie. `frost #f5f7f5`
+es texto principal; `frost-dim #b4c7bf` es texto secundario, siempre con tinte verde para no
+caer en gris neutro.
+
+**Detalles premium.** `gold #d9a52e` para un detalle por pantalla como máximo: un contador, un
+punto, una marca. `violet #b45bff` para acentos secundarios y selección de texto. Si una pantalla
+necesita los dos en el mismo bloque, hay uno de más.
+
+Reglas duras: nada de pasteles. Ningún texto pierde el contraste mínimo (4.5:1 en cuerpo, 3:1 en
+texto grande) por conseguir un efecto. El color nunca es la única señal de un estado.
+
+## Typography
+
+**Display — Space Grotesk Variable 700, mayúsculas, `line-height` 0.94, tracking `-0.02em`.**
+Solo titulares de portada y de sección. Máximo 6rem; en Krono se trabaja entre 2.1rem y 4.25rem.
+El titular se compone en bloques de línea controlados: la palabra en neón va sola en su renglón.
+
+**Headline — Space Grotesk 600**, 1.25rem, para títulos de tarjeta y de panel.
+
+**Body — Inter 400**, 1rem/1.65, medida de 56–62 caracteres. Es la voz del texto informativo, y
+la única familia que se usa para párrafos largos.
+
+**Label — Space Grotesk 500, 0.6875rem, tracking 0.18em, mayúsculas.** Rotula bloques y columnas
+(tipo "DEPORTE", "SIN ACTIVIDAD"). No se usa como *kicker* decorativo encima de un titular: es
+una etiqueta de dato, no un adorno.
+
+Ambas familias se auto-hospedan (`@fontsource-variable`), sin llamadas a CDNs externos. Cursivas
+solo para dinamismo puntual, nunca para énfasis estructural.
+
+## Layout
+
+Grilla editorial de 12 columnas con contenedor máximo de 72rem. En escritorio el titular ocupa
+7 columnas y la ficha de datos 5, separadas por una línea vertical fina. En móvil todo se apila en
+una columna con padding de 20px.
+
+El ritmo vertical es explícito: 40px entre titular y deck, 64px entre secciones, 24px entre el
+encabezado de sección y su contenido. Siempre hay más aire arriba de un título que abajo.
+
+Las líneas divisorias son parte de la estructura, no decoración: una regla bajo el encabezado y
+otra antes del pie, con un degradado que se apaga en los bordes. Las cuadrículas geométricas
+aparecen como separadores de ficha y columnas de texto, nunca como overlay sobre toda la página.
+
+## Elevation & Depth
+
+La profundidad viene de la luz, no de la sombra dura. Se declara una sola vez por superficie:
+
+- **Panel:** fondo carbón al 92 %, borde de 1px en `emerald` al 32 %, brillo interior superior de
+  1px en neón al 12 % y derrame exterior suave (`0 22px 60px -52px` en esmeralda). El borde y el
+  derrame son el mismo gesto: una línea encendida que ilumina lo que tiene cerca.
+- **Fondo:** tres radiales de baja opacidad (turquesa arriba, esmeralda abajo, petróleo al costado)
+  sobre el negro. Profundidad ambiental, sin texturas ruidosas ni grano.
+- **Foco:** anillo de 2px en `turquoise` con 3px de separación, siempre visible por teclado.
+
+Prohibido: sombras duras de offset sin desenfoque, halos sin desplazamiento usados como adorno, y
+más de un nivel de sombra en la misma pantalla.
+
+## Shapes
+
+Radios contenidos: 14px en paneles, 10px en controles, 2px en elementos inline. Nada de píldoras
+salvo controles pequeños. Bordes siempre completos: no se usa una barra de color en un solo lado
+de una caja.
+
+Los controles heredan la forma del panel con menos radio. Los iconos, cuando existan, se dibujan
+en SVG con un solo grosor de trazo; no se usan emojis ni glifos Unicode como iconografía.
+
+## Components
+
+**Panel.** La unidad de contenido: carbón, borde luminoso, padding 20/28px. Agrupa datos o
+estados. Un panel dentro de otro panel nunca es correcto.
+
+**Ficha de datos.** Lista de términos y valores dentro de un panel, separada por hairlines
+`emerald` al 15 %. Reemplaza al bloque de estadísticas: el dato se lee como tabla de programa, no
+como métrica de landing.
+
+**Control.** Alto mínimo 44px, borde neón al 45 %, fondo neón al 8 %, texto Space Grotesk 600 en
+mayúsculas con tracking 0.12em. Hover: borde neón pleno, fondo al 16 % y halo suave. Activo: fondo
+al 24 %. Deshabilitado: borde y texto en `frost-dim` al 40 %, sin halo.
+
+**Enlace discreto.** Texto `frost-dim` con subrayado esmeralda a 4px; hover en neón con subrayado
+neón. Es el único lugar donde el subrayado aparece.
+
+**Regla.** Línea de 1px con degradado que se apaga en los extremos.
+
+**Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
+qué va a aparecer ahí. Es información, no relleno.
+
+## Do's and Don'ts
+
+**Do**
+
+- Componer el titular en bloques de línea y reservar el neón para una sola palabra.
+- Rotular cada bloque de datos con `label`; el lector tiene que saber qué está mirando en dos
+  segundos.
+- Usar el dorado una vez por pantalla como detalle premium.
+- Verificar cada superficie renderizada a 1440 y a 390 antes de darla por terminada.
+- Mantener el foco por teclado y los objetivos táctiles de 44px en toda superficie operativa.
+
+**Don't**
+
+- No usar verde neón como fondo extenso, ni texto degradado, ni halos sin dirección.
+- No saturar: si una pantalla ya tiene neón en el titular y en el borde del panel, el botón no
+  vuelve a encenderse.
+- No reemplazar información por decoración. La legibilidad gana siempre.
+- No introducir ilustraciones infantiles, caricaturas, emojis ni iconografía temática ajena al
+  hockey subacuático.
+- No inventar textos, marcas, cifras ni testimonios. Los datos de demostración se marcan como
+  sintéticos.
+- No usar una cara del sistema como voz display: las familias se auto-hospedan y son parte del
+  sistema.
+- No romper la identidad al cambiar de pantalla: fondo oscuro, luz neón, verde protagonista,
+  alto contraste, tipografía contundente y acabados premium se mantienen siempre.

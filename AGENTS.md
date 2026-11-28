@@ -25,6 +25,7 @@ reincidencia: se leen de ahí y, cuando el documento no alcanza, se pregunta.
 | Ruta | Qué contiene |
 | --- | --- |
 | `docs/PRODUCT.md` | Registro de producto (usuarios, propósito, límites, principios). Lo leen Impeccable e Intent. |
+| `DESIGN.md` | Sistema visual DARK NEON PREMIUM: tokens normativos y reglas. Toda pantalla nueva lo respeta. |
 | `docs/SCOPE-V1.md` | Alcance de la primera versión y preguntas abiertas. |
 | `docs/rules-cmas.md` | Reglamento CMAS v13 codificado. Normativo. |
 | `docs/ARCHITECTURE.md` | Stack, dónde vive cada cosa, modelo de datos y deploy. |

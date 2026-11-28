@@ -111,17 +111,27 @@ Fuera de alcance v1 *(propuesto, a confirmar)*:
 
 ## Brand Commitments
 
-*(por confirmar)* No hay identidad visual aprobada todavía. El nombre evoca tiempo y medida
-(`krono`), no velocidad ni espectáculo. Lo que sí está decidido: la interfaz vive donde se juega
-el torneo, así que la legibilidad bajo el sol y el uso con una mano tienen prioridad sobre
-cualquier efecto visual. Cualquier dirección de diseño nueva debe respetar esa restricción.
+Dirección visual **decidida**: **DARK NEON PREMIUM**, con el mundo *Pileta iluminada* (agua y
+estructura de pileta de noche bajo reflectores, con las líneas de calle marcadas en neón). El
+sistema completo —tokens, tipografía, profundidad, componentes y reglas— vive en
+[`../DESIGN.md`](../DESIGN.md), y es normativo para toda pantalla nueva.
 
-Restricciones de marca a respetar en toda superficie:
+Lo que eso fija de acá en adelante:
 
-- Registro claro, tono directo, sin jerga de software.
+- Fondo negro profundo, acento verde neón en dosis precisas, blanco frío para texto, dorado para
+  un solo detalle premium por pantalla.
+- Titulares grandes en mayúsculas, jerarquía tipográfica muy marcada, composición editorial con
+  líneas finas y bloques delimitados.
+- La legibilidad gana siempre: nada de efectos que cuesten contraste, nada de saturación.
+- El neón marca el recorrido, no decora: una palabra, un borde, un foco.
+
+Restricciones que siguen vigentes:
+
 - Nada de emblemas, banderas ni insignias con carga militar o política.
 - El deporte no se cosplayea: sin peces decorativos, sin burbujas genéricas, sin iconografía de
-  buceo turístico como tema visual por defecto.
+  buceo turístico como tema visual.
+- Nada de pasteles, caricaturas ni resultados infantiles.
+- Las familias tipográficas se auto-hospedan; no hay dependencia de una CDN de fuentes.
 
 ## Evidence on Hand
 

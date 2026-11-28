@@ -12,29 +12,31 @@ export function TournamentList(props: { state: TournamentListState }) {
 
   if (state.kind === 'loading') {
     return (
-      <p role="status" className="text-muted">
-        Cargando torneos…
-      </p>
+      <div className="panel px-5 py-6 sm:px-7" role="status" aria-live="polite">
+        <span className="sr-only">Cargando torneos…</span>
+        <div className="space-y-3" aria-hidden>
+          <div className="h-3 w-24 animate-pulse rounded-full bg-emerald/25" />
+          <div className="h-5 w-2/3 animate-pulse rounded-full bg-emerald/15" />
+          <div className="h-3 w-1/2 animate-pulse rounded-full bg-emerald/10" />
+        </div>
+      </div>
     )
   }
 
   if (state.kind === 'unconfigured') {
     return (
-      <Notice title="Este sitio todavía no está conectado a su base de datos.">
-        Falta configurar la URL y la clave pública de Supabase en el build. Es un paso de
-        despliegue, no un problema de tu conexión.
+      <Notice label="Configuración" title="Este sitio todavía no está conectado a su base de datos.">
+        Falta cargar la URL y la clave pública de Supabase en el build. Es un paso de despliegue,
+        no un problema de tu conexión.
       </Notice>
     )
   }
 
   if (state.kind === 'error') {
     return (
-      <Notice title="No pudimos cargar los torneos.">
-        <button
-          type="button"
-          onClick={state.onRetry}
-          className="mt-3 min-h-11 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white hover:bg-ink-soft"
-        >
+      <Notice label="Error de conexión" title="No pudimos cargar los torneos.">
+        <p>La consulta a la base falló. Podés reintentar ahora.</p>
+        <button type="button" onClick={state.onRetry} className="control mt-5">
           Reintentar
         </button>
       </Notice>
@@ -43,21 +45,23 @@ export function TournamentList(props: { state: TournamentListState }) {
 
   if (state.tournaments.length === 0) {
     return (
-      <Notice title="Todavía no hay torneos publicados.">
-        Cuando alguien publique un torneo, va a aparecer acá con su fixture, su tabla y sus
-        sanciones.
+      <Notice label="Sin actividad" title="Todavía no hay torneos publicados.">
+        Cuando alguien publique un torneo, va a aparecer acá con su fixture, su tabla de posiciones
+        y sus sanciones.
       </Notice>
     )
   }
 
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid gap-4 sm:grid-cols-2">
       {state.tournaments.map((tournament) => (
         <li key={tournament.id}>
-          <article className="h-full rounded-xl border border-line bg-surface p-5">
-            <p className="text-sm text-accent">{categoryLabel(tournament.category)}</p>
-            <h3 className="mt-1 text-lg font-semibold leading-tight">{tournament.name}</h3>
-            <p className="mt-2 text-sm text-muted">
+          <article className="panel group h-full px-5 py-5 transition-colors duration-200 hover:border-neon/60 sm:px-6">
+            <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
+            <h3 className="mt-2 font-display text-xl font-semibold leading-tight text-frost">
+              {tournament.name}
+            </h3>
+            <p className="mt-3 text-sm text-frost-dim">
               {dateRangeLabel(tournament.starts_on, tournament.ends_on)}
               {tournament.venue ? ` · ${tournament.venue}` : null}
             </p>
@@ -68,11 +72,20 @@ export function TournamentList(props: { state: TournamentListState }) {
   )
 }
 
-function Notice(props: { title: string; children: React.ReactNode }) {
+function Notice(props: { label: string; title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-line bg-surface p-6">
-      <p className="font-medium">{props.title}</p>
-      <div className="mt-2 max-w-prose text-sm leading-relaxed text-muted">{props.children}</div>
+    <div className="panel px-5 py-6 sm:px-7 sm:py-8">
+      <div className="sm:grid sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:gap-8">
+        <p className="label sm:pt-1">{props.label}</p>
+        <div>
+          <p className="mt-2 font-display text-lg font-semibold text-frost sm:mt-0 sm:text-xl">
+            {props.title}
+          </p>
+          <div className="mt-2 max-w-[60ch] text-sm leading-relaxed text-frost-dim">
+            {props.children}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
