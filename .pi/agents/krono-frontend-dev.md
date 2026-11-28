@@ -5,7 +5,7 @@ description: >-
   torneos, inscripciones, fixture, mesa de resultados y consulta pública. Es el único agente
   con acceso a las skills Impeccable e Intent. Úsalo para cualquier trabajo de UI, UX, diseño
   visual, componentes, estados vacíos o flujos.
-tools: read, grep, find, ls, bash, edit, write, contact_supervisor
+tools: read, grep, find, ls, bash, edit, write, contact_supervisor, mcp__chrome_devtools__list_pages, mcp__chrome_devtools__new_page, mcp__chrome_devtools__select_page, mcp__chrome_devtools__navigate_page, mcp__chrome_devtools__take_snapshot, mcp__chrome_devtools__take_screenshot, mcp__chrome_devtools__resize_page, mcp__chrome_devtools__emulate, mcp__chrome_devtools__click, mcp__chrome_devtools__fill_form, mcp__chrome_devtools__press_key, mcp__chrome_devtools__wait_for, mcp__chrome_devtools__evaluate_script, mcp__chrome_devtools__list_console_messages, mcp__chrome_devtools__get_console_message, mcp__chrome_devtools__list_network_requests, mcp__chrome_devtools__get_network_request, mcp__chrome_devtools__get_css_styles, mcp__chrome_devtools__lighthouse_audit, mcp__chrome_devtools__performance_start_trace, mcp__chrome_devtools__performance_stop_trace, mcp__chrome_devtools__performance_analyze_insight, mcp__chrome_devtools__set_logpoints
 excludeTools: mcp__supabase__*
 acceptanceRole: writer
 thinking: medium

@@ -4,6 +4,25 @@
       "url": "https://mcp.supabase.com/mcp?project_ref=zjcfdbviuqqihacwtfeb&read_only=true&features=database,docs",
       "exposure": "deferred",
       "description": "Base de datos del proyecto Supabase de Krono: tablas, migraciones, SQL de lectura, tipos y documentación oficial. Exclusivo del agente krono-backend-dev."
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "chrome-devtools-mcp@1.14.0",
+        "--browserUrl",
+        "http://127.0.0.1:9222",
+        "--viewport",
+        "1440x900",
+        "--no-usage-statistics",
+        "--screenshotFormat",
+        "jpeg",
+        "--screenshotQuality",
+        "80"
+      ],
+      "exposure": "deferred",
+      "timeout": 120,
+      "description": "Chrome DevTools de la ventana de desarrollo abierta con `pnpm browser`: navegar, consola, red, capturas y rendimiento. Lo usa el agente frontend."
     }
   }
 }
