@@ -1,0 +1,78 @@
+# Krono — instrucciones del repositorio
+
+Krono es una plataforma de **gestión de torneos**. La primera versión cubre únicamente
+**hockey subacuático (UWH)**. Este archivo lo leen todos los agentes que trabajan en el repo.
+
+## Idioma
+
+- Documentación, producto y mensajes al usuario: **español** (rioplatense neutro, sin voseo
+  forzado en textos de producto).
+- Código, identificadores, nombres de tablas, endpoints, commits y ramas: **inglés**.
+- El contenido que ve el usuario final vive en los catálogos de i18n, no incrustado en el código.
+
+## Fuente de verdad del dominio
+
+[`docs/rules-cmas.md`](docs/rules-cmas.md) codifica el reglamento **CMAS Rules of Play v13.0
+(febrero 2025)**. Es normativo: si el código y ese documento discrepan, gana el documento y el
+código es el bug. Ningún agente inventa reglas de juego, sanciones ni escalados por
+reincidencia: se leen de ahí y, cuando el documento no alcanza, se pregunta.
+
+## Mapa del repositorio
+
+| Ruta | Qué contiene |
+| --- | --- |
+| `docs/PRODUCT.md` | Registro de producto (usuarios, propósito, límites, principios). Lo leen Impeccable e Intent. |
+| `docs/SCOPE-V1.md` | Alcance de la primera versión y preguntas abiertas. |
+| `docs/rules-cmas.md` | Reglamento CMAS v13 codificado. Normativo. |
+| `docs/ARCHITECTURE.md` | Stack, módulos, contratos y decisiones técnicas. |
+| `.pi/agents/` | Definición de los tres agentes del equipo. |
+| `.agents/skills/` | Skills de diseño: Impeccable e Intent. Solo las usa el agente frontend. |
+| `backend/` | API y dominio. |
+| `frontend/` | Interfaz web. |
+
+## Equipo de agentes
+
+Tres roles, un solo dueño del alcance: el orquestador.
+
+| Agente | Archivo | Autoridad |
+| --- | --- | --- |
+| `krono-orchestrator` | [`.pi/agents/krono-orchestrator.md`](.pi/agents/krono-orchestrator.md) | Alcance, contratos, prioridades, aceptación final. Delega en los otros dos. |
+| `krono-backend-dev` | [`.pi/agents/krono-backend-dev.md`](.pi/agents/krono-backend-dev.md) | Dominio, API, persistencia, migraciones, tests de backend. |
+| `krono-frontend-dev` | [`.pi/agents/krono-frontend-dev.md`](.pi/agents/krono-frontend-dev.md) | Interfaz, dirección visual, estrategia UX, tests de frontend. |
+
+Reglas de convivencia:
+
+- **Un escritor por directorio.** Backend y frontend nunca editan el mismo árbol a la vez.
+- **El contrato va primero.** Un endpoint nuevo o modificado se acuerda con el orquestador y
+  queda escrito antes de que el frontend lo consuma.
+- **Nadie cambia el alcance solo.** Si un pedido excede `docs/SCOPE-V1.md`, el agente lo señala
+  en vez de implementarlo.
+- **Diseño solo en frontend.** Impeccable e Intent están cargados únicamente en
+  `krono-frontend-dev`; el backend no opina sobre estética ni el frontend sobre esquema de datos.
+
+## Cómo se ejecuta el equipo
+
+Con el paquete `pi-subagents` instalado (ya declarado en `.pi/settings.json`):
+
+```text
+subagent({ agent: "krono-backend-dev", task: "<brief>" })
+subagent({ agent: "krono-frontend-dev", task: "<brief>" })
+```
+
+Cada brief dice: objetivo, rutas relevantes, límite de edición, criterio de éxito, validación y
+qué hacer si aparece una decisión no aprobada. Sin eso, el hijo adivina.
+
+Cuando no hay subagentes disponibles, `/krono` activa el rol del orquestador en la sesión
+principal y el trabajo se hace en esta sesión respetando los mismos límites.
+
+## Calidad antes de cerrar
+
+- Backend: `uv run pytest` verde y migración reproducible.
+- Frontend: build sin errores de tipos, y verificación visual en navegador real (no basta con
+  "compila"): captura a 1440 y 390 de cada superficie tocada.
+- Un cambio sin validación ejecutada se reporta como no verificado, nunca como terminado.
+
+## Memoria
+
+Las decisiones con fundamento no obvio se persisten en Engram (búsqueda previa al guardado,
+`mem_update` sobre el mismo tema). No se guardan credenciales, datos personales ni volcados.
