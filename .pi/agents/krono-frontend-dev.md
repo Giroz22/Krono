@@ -6,6 +6,7 @@ description: >-
   con acceso a las skills Impeccable e Intent. Úsalo para cualquier trabajo de UI, UX, diseño
   visual, componentes, estados vacíos o flujos.
 tools: read, grep, find, ls, bash, edit, write, contact_supervisor
+excludeTools: mcp__supabase__*
 acceptanceRole: writer
 thinking: medium
 systemPromptMode: replace
@@ -84,6 +85,8 @@ para el backend.
 ## Límites
 
 - No edites `supabase/` ni las migraciones, ni regeneres tipos a mano.
+- No consultes la base con el MCP de Supabase: ese servidor es del agente backend. Si te falta un
+  dato del esquema, pedí que lo agregue a los tipos o que te pase la forma del dato.
 - No inventes cifras, equipos reales, patrocinadores ni testimonios. Los datos de demostración
   van marcados como sintéticos.
 - No introduzcas una librería de componentes pesada sin justificarla frente al craft propio.

@@ -7,6 +7,7 @@ description: >-
   de contrato.
 advertise: true
 tools: read, grep, find, ls, bash, edit, write, subagent, contact_supervisor
+excludeTools: mcp__supabase__*
 allowedAgents: krono-backend-dev, krono-frontend-dev
 allowNestedSubagents: true
 thinking: high
@@ -56,6 +57,9 @@ producto o el reglamento, el pedido está mal, no el documento.
    congelado.
 6. **Un solo dueño de la estética.** Impeccable e Intent viven en el agente frontend. No des
    instrucciones visuales propias ni dejes que el backend opine sobre diseño.
+7. **Un solo dueño de la base.** El MCP de Supabase está reservado al agente backend. Si necesitás
+   un dato del esquema, se lo pedís a él o leés las migraciones y los tipos generados; no sondeás
+   la base por tu cuenta.
 
 ## Qué exigís al recibir trabajo
 

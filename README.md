@@ -25,9 +25,18 @@ vive en la base de datos y se expone por RPC. El detalle y el porqué están en
 
 ## Estado
 
-**Fase 0 — configuración.** El monorepo está armado, el backend corre localmente sobre Supabase con
-RLS y tests en verde, y el frontend compila, pasa sus tests y muestra la portada pública vacía
-contra la base local.
+**Fase 0 — configuración, completa.** Monorepo armado, backend con RLS y 16 tests pgTAP en verde,
+y portada pública desplegada:
+
+**<https://giroz22.github.io/Krono/>**
+
+El sitio ya está online; todavía muestra el aviso de "no conectado a su base de datos" porque el
+proyecto Supabase en la nube aún no está vinculado ni sus claves cargadas como secretos.
+
+## MCP de Supabase
+
+Configurado a nivel de proyecto en `.pi/mcp.json` contra el servidor hospedado, en modo lectura y
+**exclusivo del agente backend**. Se autoriza con `/mcp` (OAuth); no hay tokens en el repo.
 
 | Documento | Qué define |
 | --- | --- |
@@ -81,10 +90,12 @@ lugar de romperse.
 ## Despliegue
 
 `.github/workflows/deploy-frontend.yml` compila `frontend/`, copia `index.html` a `404.html` y
-publica en GitHub Pages.
+publica en GitHub Pages. El sitio vive en <https://giroz22.github.io/Krono/> y el base path
+`/Krono/` se inyecta en build (`VITE_BASE_PATH`), también en el router.
 
-> **Bloqueante actual:** GitHub Pages en repositorios privados requiere un plan pago. Con cuenta
-gratuita el repositorio debe ser público para publicar el sitio.
+Para que muestre datos reales faltan dos pasos: vincular el proyecto Supabase en la nube
+(`supabase link` + `db push`) y cargar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como
+secretos del repositorio.
 
 ## Equipo de agentes
 

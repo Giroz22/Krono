@@ -29,6 +29,7 @@ reincidencia: se leen de ahí y, cuando el documento no alcanza, se pregunta.
 | `docs/rules-cmas.md` | Reglamento CMAS v13 codificado. Normativo. |
 | `docs/ARCHITECTURE.md` | Stack, dónde vive cada cosa, modelo de datos y deploy. |
 | `.pi/agents/` | Definición de los tres agentes del equipo. |
+| `.pi/mcp.json` | Servidor MCP de Supabase. Exclusivo del agente backend. |
 | `.agents/skills/` | Skills de diseño: Impeccable e Intent. Solo las usa el agente frontend. |
 | `frontend/` | SPA de React (Vite + Tailwind + TanStack). Se publica en GitHub Pages. |
 | `backend/` | Backend: `supabase/` con migraciones, políticas RLS, funciones RPC, tests y seed. |
@@ -96,6 +97,18 @@ qué hacer si aparece una decisión no aprobada. Sin eso, el hijo adivina.
 
 Cuando no hay subagentes disponibles, `/krono` activa el rol del orquestador en la sesión
 principal y el trabajo se hace en esta sesión respetando los mismos límites.
+
+## MCP de Supabase
+
+Declarado en `.pi/mcp.json` (alcance de proyecto, no de usuario) contra el servidor hospedado
+`https://mcp.supabase.com/mcp`, con `read_only=true` y las features `database,docs`.
+
+- **Solo lo usa `krono-backend-dev`.** El orquestador y el frontend lo excluyen explícitamente;
+  si necesitan algo del esquema, lo piden o leen las migraciones y los tipos generados.
+- Autenticación: `/mcp` en la sesión de Pi y autorizar el servidor por OAuth. No hay token en el
+  repo.
+- Es de **lectura**. Los cambios de esquema se hacen con migraciones en
+  `backend/supabase/migrations/`, nunca con un apply suelto desde el MCP.
 
 ## Calidad antes de cerrar
 
