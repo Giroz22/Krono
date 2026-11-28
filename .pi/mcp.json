@@ -1,7 +1,7 @@
 {
   "mcpServers": {
     "supabase": {
-      "url": "https://mcp.supabase.com/mcp?project_ref=PROJECT_REF&read_only=true&features=database,docs",
+      "url": "https://mcp.supabase.com/mcp?project_ref=zjcfdbviuqqihacwtfeb&read_only=true&features=database,docs",
       "exposure": "deferred",
       "description": "Base de datos del proyecto Supabase de Krono: tablas, migraciones, SQL de lectura, tipos y documentación oficial. Exclusivo del agente krono-backend-dev."
     }

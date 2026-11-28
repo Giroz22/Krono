@@ -173,9 +173,9 @@ push a main
 ```
 
 - El base path se inyecta en build con `VITE_BASE_PATH=/<repo>/`, no se hardcodea en el código.
-- `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` son **secretos del repositorio** en GitHub. Un
-  build sin ellos no rompe: la portada muestra el aviso "todavía no está conectado a su base de
-  datos".
+- `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` son **secretos del repositorio** en GitHub (ya
+  cargados: proyecto `Krono`, ref `zjcfdbviuqqihacwtfeb`, clave *publishable*). Un build sin ellos
+  no rompe: la portada muestra el aviso "todavía no está conectado a su base de datos".
 - Solo variables públicas en el build. Cualquier cosa que parezca secreta va a una Edge Function.
 - Las migraciones se aplican con `supabase db push` desde el entorno local o un workflow manual,
   nunca automáticamente desde un push a `main` en la v1.

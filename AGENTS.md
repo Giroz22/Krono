@@ -101,7 +101,8 @@ principal y el trabajo se hace en esta sesión respetando los mismos límites.
 ## MCP de Supabase
 
 Declarado en `.pi/mcp.json` (alcance de proyecto, no de usuario) contra el servidor hospedado
-`https://mcp.supabase.com/mcp`, con `read_only=true` y las features `database,docs`.
+`https://mcp.supabase.com/mcp`, apuntado al proyecto `zjcfdbviuqqihacwtfeb`, con `read_only=true` y
+las features `database,docs`.
 
 - **Solo lo usa `krono-backend-dev`.** El orquestador y el frontend lo excluyen explícitamente;
   si necesitan algo del esquema, lo piden o leen las migraciones y los tipos generados.

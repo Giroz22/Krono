@@ -25,13 +25,19 @@ vive en la base de datos y se expone por RPC. El detalle y el porqué están en
 
 ## Estado
 
-**Fase 0 — configuración, completa.** Monorepo armado, backend con RLS y 16 tests pgTAP en verde,
-y portada pública desplegada:
+**Fase 0 — configuración, completa y en producción.**
 
-**<https://giroz22.github.io/Krono/>**
+**<https://giroz22.github.io/Krono/>** — portada pública leyendo de la base real (lista vacía).
 
-El sitio ya está online; todavía muestra el aviso de "no conectado a su base de datos" porque el
-proyecto Supabase en la nube aún no está vinculado ni sus claves cargadas como secretos.
+| Pieza | Dónde |
+| --- | --- |
+| Proyecto Supabase | `Krono` · ref `zjcfdbviuqqihacwtfeb` (vinculado con `supabase link`) |
+| Migraciones | Aplicadas en la nube con `supabase db push` |
+| Claves del frontend | Secretos del repo: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (clave *publishable*, pública por diseño) |
+| MCP | `.pi/mcp.json`, servidor hospedado, solo backend |
+| Deploy | GitHub Actions → Pages, verde |
+
+Pendiente de la fase: proveedor de Google en Supabase Auth (requiere credenciales de Google Cloud).
 
 ## MCP de Supabase
 
@@ -96,7 +102,6 @@ publica en GitHub Pages. El sitio vive en <https://giroz22.github.io/Krono/> y e
 Para que muestre datos reales faltan dos pasos: vincular el proyecto Supabase en la nube
 (`supabase link` + `db push`) y cargar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como
 secretos del repositorio.
-
 ## Equipo de agentes
 
 Tres roles con autoridad separada. El orquestador es dueño del alcance y del contrato; los otros
