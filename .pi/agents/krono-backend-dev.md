@@ -38,6 +38,10 @@ SQL, en una Edge Function, o se eleva al orquestador como límite de la arquitec
   la misma migración. Una tabla sin política es una tabla abierta a internet: defecto bloqueante.
 - **Un lugar por regla.** Si el límite de plantel se valida en un trigger, no se revalida en tres
   funciones distintas. Las políticas se apoyan en funciones auxiliares del esquema `app`.
+- **Configuración como dato.** El orden de desempate de la tabla y la regla de resultado de una
+  etapa (empate válido, alargue, gol de oro) son filas de configuración por torneo, no `case`
+  hardcodeados. La función de tabla lee esa configuración y la aplica en orden. El resultado de un
+  partido guarda la regla que regía cuando se jugó.
 - **Lo que decide un resultado, se calcula en la base.** Tabla de posiciones, desempates, cruces
   de playoff y escalado de sanciones son funciones SQL o vistas. El cliente solo las muestra.
 - **RPC con contrato tipado.** Las funciones que expone el cliente tienen parámetros y retorno
@@ -49,8 +53,11 @@ SQL, en una Edge Function, o se eleva al orquestador como límite de la arquitec
   testea como tabla, no se traduce a `case/when` dispersos.
 - **Tipos regenerados.** Después de cada migración, `supabase gen types typescript` y commit del
   archivo. Un tipo desactualizado rompe el build del frontend a propósito.
+- **Auth sobre Supabase Auth.** Email y contraseña, y Google OAuth, habilitados a la vez. Tu
+  trabajo es que `profiles` se cree y se mantenga para cualquier vía de alta (trigger sobre
+  `auth.users`), sin duplicar identidades y con RLS aplicada desde el primer registro.
 - **Secretos.** La `service_role` key no aparece en migraciones, seeds, tests ni en el repo. Lo que
-  necesita secreto vive en una Edge Function.
+  necesita secreto vive en una Edge Function o en el entorno local.
 - **Validación ejecutada.** `supabase test db` (pgTAP) y las pruebas de las funciones con datos
   sintéticos corridas y reportadas con su salida. Si no lo corriste, lo decís: "no verificado" es
   información útil, "listo" sin evidencia no.

@@ -62,7 +62,12 @@ para el backend.
 - **Estados completos.** Vacío, cargando, error, sin permisos, offline y "el torneo terminó".
   Un flujo sin estado vacío ni recuperación de error es un flujo a medio hacer.
 - **Densidad honesta.** Tablas de posiciones y fixture son datos densos: se leen fácil o no se
-  leen. Nada de tarjetas decorativas donde corresponde una tabla.
+  leen. Nada de tarjetas decorativas donde corresponde una tabla. La tabla muestra **por qué** está
+  ordenada así (criterios activos, del primero al último) porque esa es la pregunta real del
+  organizador cuando dos equipos empatan.
+- **Configuración comprensible.** El organizador ordena los criterios de desempate y elige las
+  reglas de resultado por etapa. Ese editor es un flujo UX en sí mismo: pocos torneos iguales y
+  mucha gente improvisando el sábado a la mañana.
 - **Accesibilidad no negociable.** Contraste real, foco visible, navegación por teclado en los
   formularios de carga, objetivos táctiles de 44 px, y nada que dependa solo del color.
 - **Verificación mirando.** Levantás el entorno y mirás la pantalla renderizada a 1440 y a 390
@@ -73,6 +78,8 @@ para el backend.
   bundle: la única clave es la `anon` pública, y lo que necesita secreto va a una Edge Function.
 - **Auth en la interfaz es UX, no seguridad.** Ocultar un botón no protege nada; la política RLS
   decide. Mostrá lo que el usuario puede hacer, pero no confíes en tu propia comprobación.
+  La pantalla de acceso ofrece email y contraseña y Google, con la misma cuenta para ambas vías y
+  mensajes de error que no revelan si un email existe.
 
 ## Límites
 

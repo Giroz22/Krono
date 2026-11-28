@@ -36,9 +36,29 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
 ### 4. Resultados y tabla
 
 - Carga de resultado por parte de la mesa, con validación de marcador.
-- Tabla de posiciones por grupo con puntos, diferencia de goles y criterios de desempate del
-  reglamento, aplicados en orden.
+- Tabla de posiciones por grupo, con **criterios de desempate configurables por torneo** en orden
+  de prioridad. No hay un orden fijo en el código: es configuración del torneo.
+- Criterios disponibles en la v1: puntos, diferencia de goles, goles a favor, goles en contra,
+  resultado entre los equipos empatados (head-to-head), y sorteo como último recurso. El
+  organizador elige y ordena.
 - Clasificados al playoff calculados, no cargados a mano.
+
+### 4.1 Reglas de resultado de un partido
+
+También configurables por torneo y por etapa, porque no todos los torneos definen un empate igual:
+
+| Regla | Qué hace |
+| --- | --- |
+| `draw_allowed` | El empate es un resultado válido (fase de grupos). |
+| `overtime_then_sudden_death` | Alargue de 2 × 5 min y luego muerte súbita, según regla 14.2.4–14.2.5. |
+| `golden_goal` | Muerte súbita directa: el primer gol gana, sin límite de tiempo. |
+| `draw_then_extra` | Empate válido en la tabla, pero se define un ganador para el cruce. |
+
+La regla se elige por etapa (grupos, cuartos, semifinal, final) y queda persistida con el partido:
+un resultado se puede recalcular años después sin adivinar qué regla regía.
+
+Cualquier variante que el reglamento no cubra (por ejemplo, penales australianos o definición por
+puntos) no se inventa: se agrega como decisión de producto explícita.
 
 ### 5. Sanciones
 
@@ -58,8 +78,10 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
 
 ### 8. Cuenta y permisos
 
-- Autenticación con **Supabase Auth**. Alcance de permisos por torneo: dueño, staff (anotador,
-  registrador), delegado de equipo, público anónimo.
+- Autenticación con **Supabase Auth**, con dos vías habilitadas: **email y contraseña** y
+  **Google OAuth**. Un mismo usuario puede usar cualquiera de las dos; la cuenta es una sola.
+- Alcance de permisos por torneo: dueño, staff (anotador, registrador), delegado de equipo,
+  público anónimo.
 - La autorización se hace cumplir en la base de datos con RLS, no solo en la interfaz: la clave
   pública del cliente es visible para cualquiera.
 
@@ -79,20 +101,16 @@ candidatas a v2 y el orquestador decide si un pedido puntual reabre el alcance.
 
 Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposición.
 
-1. **Método de autenticación.** Supabase Auth está decidido, pero no el método: email y contraseña,
-   magic link, o proveedor social (Google). Impacta el alta de delegados y capitanes, que son
-   usuarios ocasionales y no quieren recordar otra contraseña.
-2. **Criterios de desempate de la tabla.** El reglamento de juego CMAS no define el orden de la
-   tabla; eso vive en el reglamento de competencia. ¿Puntos → diferencia de goles → goles a favor,
-   u otro orden? ¿Es configurable por torneo o fijo en la v1?
-3. **Multi-sede y multi-categoría simultánea.** ¿Un torneo puede tener varias sedes y categorías
+1. **Multi-sede y multi-categoría simultánea.** ¿Un torneo puede tener varias sedes y categorías
    con tablas independientes?
-4. **Exportación.** ¿Hace falta exportar planilla (CSV/PDF) para el club, o alcanza con la
+2. **Exportación.** ¿Hace falta exportar planilla (CSV/PDF) para el club, o alcanza con la
    consulta web?
-5. **Visibilidad por defecto.** ¿Un torneo nace público al publicarse, o el organizador tiene que
+3. **Visibilidad por defecto.** ¿Un torneo nace público al publicarse, o el organizador tiene que
    habilitarlo explícitamente?
-6. **Datos personales de menores.** Las categorías formativas incluyen jugadores menores.
+4. **Datos personales de menores.** Las categorías formativas incluyen jugadores menores.
    ¿Qué datos se piden en el plantel y cuáles se evitan?
+5. **Desempate por sorteo.** Cuando todo lo anterior empata, ¿sortea el sistema (con semilla
+   persistida y auditable) o decide el organizador a mano?
 
 ## Decisiones ya tomadas
 
@@ -101,4 +119,8 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
   (ver [`ARCHITECTURE.md`](ARCHITECTURE.md)). No hay servidor propio en la v1.
 - Cualquier persona registrada puede crear un torneo.
 - La inscripción de equipos tiene autoservicio desde la página **y** carga por el organizador.
+- Auth con Supabase: email y contraseña **y** Google.
+- Los criterios de desempate de la tabla son configurables por torneo, en orden de prioridad.
+- Las reglas de resultado de un partido (empate válido, alargue, muerte súbita / gol de oro) se
+  configuran por torneo y por etapa.
 - La operación de partido en vivo queda para una fase posterior; la v1 gestiona el torneo.

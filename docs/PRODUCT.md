@@ -17,7 +17,7 @@ datos y autenticación. No hay servidor propio: GitHub Pages solo sirve archivos
 | Capa | Tecnología |
 | --- | --- |
 | Frontend | React 19 · TypeScript · Vite · Tailwind CSS v4 · TanStack Router/Query |
-| Autenticación | Supabase Auth |
+| Autenticación | Supabase Auth — email y contraseña, y Google OAuth |
 | Base de datos | Supabase Postgres (con RLS) |
 | Lógica de dominio | Funciones Postgres expuestas por RPC + Edge Functions cuando hace falta secreto |
 | Hosting | GitHub Pages (build estático) |
@@ -89,6 +89,8 @@ En alcance v1 (detalle en [`SCOPE-V1.md`](SCOPE-V1.md)):
 
 - Torneo con formato configurable: round robin, eliminación directa y combinación de grupos más
   playoff. Cualquier persona registrada puede crear uno.
+- Reglas de resultado y desempate configurables por torneo: si un empate vale, si se juega
+  alargue, si se define por gol de oro, y en qué orden se ordena la tabla.
 - Equipos y planteles con número de gorro, capitán y vicecapitán.
 - Inscripción por dos vías: el delegado inscribe su equipo desde la página, o el organizador lo
   carga por él. El organizador decide qué vía habilita.

@@ -73,16 +73,24 @@ subagent({ agent: "krono-frontend-dev", task: "<brief>" })
 Sin subagentes disponibles, `/krono [objetivo]` activa el rol del orquestador en la sesión
 principal y el trabajo se hace ahí respetando los mismos límites.
 
+## Repositorio
+
+<https://github.com/Giroz22/Krono> (privado) — rama `main`. El despliegue de la SPA va a GitHub
+Pages vía GitHub Actions, con Supabase como backend; el workflow todavía no existe.
+
 ## Decisiones tomadas
 
 - Krono es un producto nuevo, no una extensión de UWHub. Misma idea, empezada de cero.
 - Stack: React en GitHub Pages con Supabase como backend.
 - Cualquier persona registrada puede crear un torneo.
 - Inscripción de equipos por autoservicio del delegado **y** por carga del organizador.
+- Auth con email y contraseña **y** Google, sobre Supabase Auth.
+- Criterios de desempate configurables por torneo, en orden de prioridad.
+- Reglas de resultado de un partido configurables por etapa: empate válido, alargue, gol de oro.
 - La operación de partido en vivo queda para una fase posterior.
 
 ## Preguntas abiertas
 
-Seis decisiones de [`docs/SCOPE-V1.md`](docs/SCOPE-V1.md) siguen abiertas: método de autenticación
-dentro de Supabase Auth, criterios de desempate de la tabla, multi-sede, exportación, visibilidad
-por defecto y datos personales de menores.
+Cinco decisiones de [`docs/SCOPE-V1.md`](docs/SCOPE-V1.md) siguen abiertas: multi-sede y
+multi-categoría, exportación, visibilidad por defecto, datos de jugadores menores y si el desempate
+final por sorteo lo ejecuta el sistema.

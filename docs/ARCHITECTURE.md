@@ -63,7 +63,8 @@ el orquestador, no una improvisación.
 | Necesidad | Dónde va | Por qué |
 | --- | --- | --- |
 | Validación de una regla del reglamento (plantel máximo, gorro único, estado de sanción) | Constraint / trigger / función SQL | Debe valer igual para el organizador, el delegado y la API |
-| Cálculo de tabla y desempates | Vista o función SQL | Nadie puede calcular distinto en otro dispositivo |
+| Cálculo de tabla y desempates | Vista o función SQL que lee la configuración del torneo | Nadie puede calcular distinto en otro dispositivo |
+| Criterios de desempate y regla de resultado de un partido | Filas de configuración por torneo y por etapa | Agregar una variante es un dato nuevo, no una migración |
 | Generación de fixture | Función SQL transaccional (RPC) | Una sola escritura consistente, determinística |
 | Registro de resultado + impacto en tabla | Función SQL transaccional (RPC) | O entra todo o no entra nada |
 | Alta de inscripción con aprobación | Función SQL (RPC) | Permisos y estado en la misma transacción |
@@ -81,19 +82,39 @@ tournaments         (id, slug, name, category, format, status, is_public,
                      owner_id → profiles, start_date, end_date, venue,
                      squad_max, lineup_max, self_registration, ruleset)
 tournament_staff    (tournament_id, profile_id, role: admin|scorer|registrar)
+ranking_rules       (tournament_id, position, criterion)  -- puntos, dif_goles, goles_favor, ...
 courts              (id, tournament_id, name)
 groups              (id, tournament_id, name)
+stages              (id, tournament_id, phase, result_rule, ranking_rules_id...)
 teams               (id, tournament_id, name, club, delegate_id → profiles)
 registrations       (id, tournament_id, team_id, status: pending|approved|rejected,
                      source: self|admin, requested_by, decided_by, decided_at)
 players             (id, team_id, first_name, last_name, cap_number, role, status)
-matches             (id, tournament_id, group_id, phase, court_id,
+matches             (id, tournament_id, group_id, stage_id, court_id,
                      home_team_id, away_team_id, scheduled_at, status,
-                     home_score, away_score, result_rule)
+                     home_score, away_score, result_rule)  -- snapshot de la regla aplicada
 sanctions           (id, tournament_id, match_id, player_id, team_id,
                      offense_code, occurrence, duration_minutes, status)
 offenses            (code, name_key, first_accidental, ... )   -- catálogo 17.7.1
 ```
+
+## Configuración como dato, no como código
+
+Dos cosas que en otros sistemas terminan como `if` repartidos y acá son **filas**:
+
+- **Orden de desempate** (`ranking_rules`): lista ordenada de criterios por torneo. La función de
+  tabla los aplica en orden. Soportados: puntos, diferencia de goles, goles a favor, goles en
+  contra, head-to-head, sorteo con semilla persistida.
+- **Regla de resultado** (`stages.result_rule`): `draw_allowed`, `overtime_then_sudden_death`,
+  `golden_goal`, `draw_then_extra`. Se elige por etapa y se **copia al partido** (`matches.result_rule`)
+  para que un resultado histórico se recalcule con la regla que regía ese día.
+
+Agregar una variante nueva = insertar un código en el catálogo + extender la función de cálculo con
+su test. Nunca un `case` suelto en el cliente.
+
+Nota de dominio: `golden_goal` (muerte súbita) y el alargue están en el reglamento (14.2.4–14.2.5).
+Cualquier definición que no esté ahí —penales, puntos extra— es una extensión de producto y se
+registra como tal antes de implementarse.
 
 Invariantes que viven en la base:
 
@@ -116,6 +137,9 @@ seguridad es RLS, y una política faltante es una fuga de datos, no un detalle.
 - El dueño del torneo administra su torneo; el staff escribe solo donde su rol lo permite
   (`scorer` resultados y sanciones, `registrar` equipos y planteles).
 - El delegado edita el plantel de su propio equipo, y solo mientras el torneo no esté cerrado.
+- La autenticación se resuelve con Supabase Auth en dos vías: email y contraseña, y Google OAuth.
+  Un usuario que entra por Google obtiene el mismo perfil que por email: la identidad vive en
+  `auth.users` y `profiles` la extiende.
 - Las políticas se apoyan en funciones auxiliares (`app.is_tournament_admin(tournament_id)`,
   `app.can_score(tournament_id)`) para que la regla exista en un solo lugar.
 - La `service_role` key nunca entra al cliente, ni al build de Pages, ni a un repositorio.
@@ -171,9 +195,9 @@ Requiere el CLI de Supabase instalado (no está en la máquina todavía).
 
 ## Pendiente de definir
 
-- Método de autenticación concreto dentro de Supabase Auth (email y contraseña, magic link o
-  Google). Ver `SCOPE-V1.md`.
-- Criterios de desempate de la tabla y si son configurables por torneo.
 - Proyectos de Supabase: uno solo con entornos por rama, o proyectos separados para dev y prod.
 - Estrategia de i18n (catálogo en JSON en el cliente; sin dependencia de servidor).
 - Política de datos personales de jugadores menores.
+- Si el desempate final por sorteo lo ejecuta el sistema (semilla persistida y auditable) o lo
+  decide el organizador a mano.
+- Multi-sede y multi-categoría simultánea.
