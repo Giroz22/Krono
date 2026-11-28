@@ -1,74 +1,179 @@
 # Arquitectura
 
-> Estado: **propuesta de arranque**. El stack todavía no fue confirmado por el usuario (ver
-> [`PRODUCT.md`](PRODUCT.md#stack)). Este documento registra la forma que se propone y las
-> decisiones que ya están tomadas por diseño, no por implementación.
+> Estado: **decidida el 2026-11-28**. Stack confirmado por el usuario: React en GitHub Pages y
+> Supabase como plataforma. Lo que queda abierto está listado al final.
 
-## Principio rector
+## La restricción que define todo
 
-El dominio (formato de torneo, fixture, tabla, sanciones) es lógica de servidor. El cliente
-renderiza, no calcula. Si la tabla se pudiera calcular distinto en dos dispositivos, hay un bug
-de arquitectura, no de frontend.
+GitHub Pages sirve **solo archivos estáticos**. No ejecuta Python, no corre un servidor, no
+atiende redirecciones del lado del servidor. Por eso el stack original de UWHub
+(FastAPI + Postgres propio) **no aplica**: no hay dónde alojarlo.
 
-## Stack propuesto
+La consecuencia es la arquitectura:
 
-| Capa | Tecnología | Para qué |
+- **Cliente:** SPA de React compilada a estáticos, publicada en Pages.
+- **Datos, auth y lógica:** Supabase (Postgres con RLS, Supabase Auth, Edge Functions).
+- **Sin servidor propio.** Todo lo que en UWHub era una capa FastAPI ahora vive en la base de
+  datos (funciones SQL expuestas por RPC) o en una Edge Function.
+
+## Stack
+
+| Capa | Tecnología | Rol |
 | --- | --- | --- |
-| Backend | Python 3.12 + FastAPI | API HTTP, validación con Pydantic |
-| ORM | SQLAlchemy 2 async + Alembic | Persistencia y migraciones |
-| Base de datos | PostgreSQL 18 | Datos relacionales de torneo |
 | Frontend | React 19 + TypeScript + Vite | SPA |
-| Routing y datos | TanStack Router + TanStack Query | Rutas tipadas y caché de servidor |
+| Rutas y datos | TanStack Router + TanStack Query | Rutas tipadas y caché de servidor |
 | Estilos | Tailwind CSS v4 | Tokens y utilidades |
-| Tests backend | pytest | Dominio y API |
-| Tests frontend | Vitest + Playwright | Componentes y verificación visual |
+| Cliente de datos | `@supabase/supabase-js` | Auth, queries y RPC |
+| Base de datos | Supabase Postgres | Única fuente de verdad |
+| Autorización | RLS + funciones `security definer` | Permisos reales, no cosméticos |
+| Lógica de dominio | Funciones SQL/RPC, vistas, triggers | Cálculos compartidos por todos |
+| Secretos e integraciones | Supabase Edge Functions (Deno) | Lo que no puede estar en el cliente |
+| Hosting | GitHub Pages + Actions | Build estático |
+| Migraciones | Supabase CLI | Esquema versionado |
+| Tests | pgTAP (`supabase test db`) + Vitest + Playwright | Dominio, componentes, flujos |
 
-## Módulos
+## Estructura
 
 ```text
-backend/
-  app/
-    domain/          # reglas puras: formatos, fixture, tabla, sanciones
-    api/             # routers, esquemas Pydantic, dependencias
-    persistence/     # modelos SQLAlchemy, repositorios
-    migrations/      # Alembic
-  tests/
-    domain/          # una regla por test, citando rules-cmas.md
-    api/
-
 frontend/
   src/
-    routes/          # rutas tipadas
-    features/        # torneo, equipos, fixture, resultados, tabla, sanciones
+    routes/          # rutas tipadas (TanStack Router)
+    features/        # tournaments, teams, rosters, registrations, fixtures, standings
     components/      # piezas compartidas
-    lib/             # cliente de API, i18n, formateo
+    lib/             # cliente Supabase, i18n, formateo, auth
     styles/          # tokens y capas de Tailwind
+  e2e/               # Playwright
+
+supabase/
+  migrations/        # esquema, políticas RLS, funciones, catálogo de sanciones
+  functions/         # Edge Functions (Deno)
+  tests/             # pgTAP sobre el dominio
+  seed.sql           # datos sintéticos, marcados como tales
+  config.toml
+
+.github/workflows/   # build y deploy a Pages
+docs/
 ```
 
-## Decisiones ya tomadas
+## Dónde vive cada cosa
 
-1. **El dominio no depende del framework.** `domain/` no importa FastAPI ni SQLAlchemy: recibe
-   datos y devuelve resultados. Es la única forma de testear el reglamento sin base de datos.
-2. **Errores de dominio tipados.** Un plantel inválido devuelve un error con código estable, no
-   un 400 con texto libre. El frontend traduce esos códigos, no parsea mensajes.
-3. **El fixture es determinístico.** Misma entrada, mismo calendario. Las semillas aleatorias, si
-   existen, se persisten con el torneo.
-4. **Estados explícitos.** Un partido y un torneo tienen máquina de estados; no hay booleanos
-   `is_finished` repartidos por el esquema.
-5. **Tiempo en UTC, presentación en zona local.** Las fechas de torneo se guardan con zona.
-6. **API versionada desde el primer endpoint.** `/api/v1`.
+Esta tabla es la regla de decisión. Si una pieza no encaja en ninguna fila, es una pregunta para
+el orquestador, no una improvisación.
 
-## Contrato entre agentes
+| Necesidad | Dónde va | Por qué |
+| --- | --- | --- |
+| Validación de una regla del reglamento (plantel máximo, gorro único, estado de sanción) | Constraint / trigger / función SQL | Debe valer igual para el organizador, el delegado y la API |
+| Cálculo de tabla y desempates | Vista o función SQL | Nadie puede calcular distinto en otro dispositivo |
+| Generación de fixture | Función SQL transaccional (RPC) | Una sola escritura consistente, determinística |
+| Registro de resultado + impacto en tabla | Función SQL transaccional (RPC) | O entra todo o no entra nada |
+| Alta de inscripción con aprobación | Función SQL (RPC) | Permisos y estado en la misma transacción |
+| Textos, formateo, estados de carga | Cliente | Es presentación |
+| Envío de email, integración externa, secreto | Edge Function | No puede estar en el bundle público |
+| Datos de demostración | `supabase/seed.sql` | Marcados como sintéticos |
 
-- El backend publica el contrato (rutas, payloads, códigos de error) en `docs/api/` o en el
-  esquema OpenAPI versionado, y el orquestador lo aprueba antes de que el frontend lo consuma.
-- El frontend puede avanzar con datos sintéticos marcados como tales mientras el endpoint no
-  exista, siempre que respete la forma acordada.
-- Ninguna de las dos partes modifica el contrato sin pasar por el orquestador.
+Lo que el cliente calcula es presentación; lo que decide un resultado se calcula en la base.
+
+## Modelo de datos (borrador)
+
+```text
+profiles            (id → auth.users, display_name, locale)
+tournaments         (id, slug, name, category, format, status, is_public,
+                     owner_id → profiles, start_date, end_date, venue,
+                     squad_max, lineup_max, self_registration, ruleset)
+tournament_staff    (tournament_id, profile_id, role: admin|scorer|registrar)
+courts              (id, tournament_id, name)
+groups              (id, tournament_id, name)
+teams               (id, tournament_id, name, club, delegate_id → profiles)
+registrations       (id, tournament_id, team_id, status: pending|approved|rejected,
+                     source: self|admin, requested_by, decided_by, decided_at)
+players             (id, team_id, first_name, last_name, cap_number, role, status)
+matches             (id, tournament_id, group_id, phase, court_id,
+                     home_team_id, away_team_id, scheduled_at, status,
+                     home_score, away_score, result_rule)
+sanctions           (id, tournament_id, match_id, player_id, team_id,
+                     offense_code, occurrence, duration_minutes, status)
+offenses            (code, name_key, first_accidental, ... )   -- catálogo 17.7.1
+```
+
+Invariantes que viven en la base:
+
+- `players.cap_number` único por equipo.
+- `players` habilitados por equipo no supera `tournaments.squad_max` (12 según regla 3.1.1).
+- La convocatoria de un partido no supera `lineup_max` (10) ni 6 en el agua.
+- Una sanción activa deja al jugador fuera del plantel disponible del partido.
+- `matches` de una misma cancha no se solapan en horario.
+- El estado de un partido y de un torneo sigue su máquina de estados; nada de booleanos sueltos.
+
+## Autorización
+
+La clave `anon` viaja en el bundle público: **cualquiera puede leerla**. Por eso el límite de
+seguridad es RLS, y una política faltante es una fuga de datos, no un detalle.
+
+- RLS activo en **todas** las tablas del esquema público, sin excepción. Una tabla nueva sin
+  política se considera un defecto bloqueante.
+- El rol público (`anon`) lee solo torneos `is_public` y no `draft`: fixture, resultados, tabla,
+  equipos y planteles visibles.
+- El dueño del torneo administra su torneo; el staff escribe solo donde su rol lo permite
+  (`scorer` resultados y sanciones, `registrar` equipos y planteles).
+- El delegado edita el plantel de su propio equipo, y solo mientras el torneo no esté cerrado.
+- Las políticas se apoyan en funciones auxiliares (`app.is_tournament_admin(tournament_id)`,
+  `app.can_score(tournament_id)`) para que la regla exista en un solo lugar.
+- La `service_role` key nunca entra al cliente, ni al build de Pages, ni a un repositorio.
+
+## Contrato entre backend y frontend
+
+El contrato no es un documento aparte: es el **esquema** y la **firma de las funciones**.
+
+1. El backend escribe la migración (tablas, políticas, funciones RPC con parámetros y retorno
+   tipados).
+2. Se regeneran los tipos TypeScript (`supabase gen types typescript`) y se commitean en
+   `frontend/src/lib/database.types.ts`.
+3. El frontend consume tablas y RPC tipadas. Si el tipo no existe, la pantalla no se escribe.
+4. Cambiar una firma sin regenerar los tipos rompe el build a propósito: es el aviso.
+
+## Deploy
+
+```text
+push a main
+  └─ GitHub Actions
+       ├─ instala dependencias y corre tests
+       ├─ vite build con VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_BASE_PATH
+       ├─ copia dist/index.html a dist/404.html   (fallback de SPA en Pages)
+       └─ deploy a GitHub Pages
+```
+
+- El base path debe coincidir con el nombre del repositorio en Pages; se inyecta en build, no se
+  hardcodea.
+- Solo variables públicas en el build. Cualquier cosa que parezca secreta va a una Edge Function.
+- Las migraciones se aplican con `supabase db push` desde el entorno local o un workflow manual,
+  nunca automáticamente desde un push a `main` en la v1.
+
+## Desarrollo local
+
+```bash
+supabase start          # Postgres, Auth y Studio locales
+supabase db reset       # migraciones + seed sintético
+pnpm dev                # SPA contra el Supabase local
+supabase gen types typescript --local > frontend/src/lib/database.types.ts
+```
+
+Requiere el CLI de Supabase instalado (no está en la máquina todavía).
+
+## Riesgos aceptados
+
+- **Sin servidor:** quedamos atados a las capacidades de Supabase. Un cálculo muy pesado o un
+  cron complejo termina en Edge Functions o no se hace.
+- **Cuotas:** el plan gratuito de Supabase pausa proyectos por inactividad; un torneo en curso
+  necesita un proyecto activo.
+- **Pages:** no hay redirecciones del servidor ni headers personalizados; el fallback de SPA y la
+  caché se resuelven en el build.
+- **Cliente público:** toda validación del frontend es cosmética. La que vale está en la base.
 
 ## Pendiente de definir
 
-- Estrategia de autenticación y permisos (depende de la pregunta 3 de `SCOPE-V1.md`).
-- Política de autorización por recurso (dueño del torneo, staff, delegado, público).
-- Estrategia de despliegue y entornos.
-- Necesidad real de tiempo real (SSE/WebSocket) para la consulta pública en la v1.
+- Método de autenticación concreto dentro de Supabase Auth (email y contraseña, magic link o
+  Google). Ver `SCOPE-V1.md`.
+- Criterios de desempate de la tabla y si son configurables por torneo.
+- Proyectos de Supabase: uno solo con entornos por rama, o proyectos separados para dev y prod.
+- Estrategia de i18n (catálogo en JSON en el cliente; sin dependencia de servidor).
+- Política de datos personales de jugadores menores.

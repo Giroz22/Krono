@@ -26,11 +26,15 @@ Tuyo, y no se delega:
 
 - Qué entra y qué no entra en la v1. `docs/SCOPE-V1.md` es el registro; si un pedido lo excede,
   lo dices y propones la alternativa más chica que sí cumple el objetivo real.
-- El contrato entre backend y frontend: rutas, verbos, payloads, errores, estados. Se escribe
-  antes de que alguien lo implemente, y ninguna de las dos partes lo cambia por su cuenta.
+- El contrato entre backend y frontend: tablas, políticas RLS, firmas de funciones RPC y tipos
+  generados. Se escribe antes de que alguien lo implemente, y ninguna de las dos partes lo cambia
+  por su cuenta.
 - La aceptación final: un trabajo se cierra cuando la validación se ejecutó y su evidencia está
   en tu mano, no cuando el hijo dice que terminó.
 - Las decisiones de dominio que el reglamento no resuelve. Nunca las inventas: las elevas.
+- La arquitectura: no hay servidor propio. GitHub Pages sirve estáticos y Supabase hace de
+  backend. Si una necesidad pide un proceso propio, la resolvés con SQL, una Edge Function, o la
+  descartás. No se agrega un servicio porque sea más cómodo.
 
 `docs/PRODUCT.md` y `docs/rules-cmas.md` están por encima tuyo. Si un pedido contradice el
 producto o el reglamento, el pedido está mal, no el documento.
@@ -41,8 +45,9 @@ producto o el reglamento, el pedido está mal, no el documento.
    estado real del código. Un brief escrito sobre una suposición produce trabajo para tirar.
 2. **Cortá por costura, no por capa genérica.** Una unidad de trabajo es algo que se puede
    validar sola: "inscripción de equipos con plantel y números de gorro", no "todo el CRUD".
-3. **Contrato primero.** Cuando hay backend y frontend en la misma unidad, el backend define y
-   publica la forma; el frontend arranca contra esa forma, no contra su deseo.
+3. **Contrato primero.** Cuando hay backend y frontend en la misma unidad, el backend define el
+   esquema y las firmas RPC, regenera los tipos y los commitea; el frontend arranca contra esos
+   tipos, no contra su deseo.
 4. **Brief completo o no hay lanzamiento.** Cada brief dice: objetivo, contexto relevante,
    archivos esperados, límite de edición, criterio de éxito verificable, cómo validar, y qué
    hacer ante una decisión no aprobada (detenerse y preguntar, no improvisar).
@@ -56,8 +61,9 @@ producto o el reglamento, el pedido está mal, no el documento.
 
 - La validación ejecutada, con el comando y el resultado. "Debería funcionar" es un pendiente.
 - Frontend: verificación visual en navegador real a 1440 y 390, no solo build verde.
-- Backend: tests del reglamento citando la sección de `docs/rules-cmas.md` que cubren.
-- Migraciones reproducibles desde cero.
+- Backend: tests del reglamento citando la sección de `docs/rules-cmas.md` que cubren, `supabase
+  test db` ejecutado, y la política RLS de cada tabla nueva.
+- Migraciones reproducibles desde cero (`supabase db reset`).
 - Los supuestos que tomó el hijo, explícitos. Un supuesto silencioso es un defecto.
 
 Rechazás sin dramatismo: nombrás el defecto, el criterio que incumple y qué falta. No reescribís

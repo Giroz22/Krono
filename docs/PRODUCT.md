@@ -2,24 +2,30 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> Estado: **borrador operativo de arranque**. Lo que está marcado *(por confirmar)* todavía no
-> fue decidido por el usuario y ningún agente debe tratarlo como un hecho.
+> Estado: **definiciones tomadas** por el usuario el 2026-11-28. Lo marcado *(por confirmar)*
+> sigue abierto.
 
 ## Platform
 
-web
+web (SPA estática, responsive, sin app nativa)
 
 ## Stack
 
-Propuesta pendiente de confirmación, alineada a lo que el equipo ya opera:
+Decidido por el usuario: frontend React desplegado en GitHub Pages, Supabase como plataforma de
+datos y autenticación. No hay servidor propio: GitHub Pages solo sirve archivos estáticos.
 
 | Capa | Tecnología |
 | --- | --- |
-| Backend | Python 3.12 · FastAPI · SQLAlchemy 2 async · Alembic |
-| Base de datos | PostgreSQL 18 |
 | Frontend | React 19 · TypeScript · Vite · Tailwind CSS v4 · TanStack Router/Query |
-| Tests | pytest (backend) · Vitest + Playwright (frontend) |
+| Autenticación | Supabase Auth |
+| Base de datos | Supabase Postgres (con RLS) |
+| Lógica de dominio | Funciones Postgres expuestas por RPC + Edge Functions cuando hace falta secreto |
+| Hosting | GitHub Pages (build estático) |
+| Tests | pgTAP / tests SQL sobre Supabase local · Vitest · Playwright |
 | Idiomas | Español e inglés |
+
+Contexto de la decisión: Krono es un producto **nuevo** que reescribe la misma idea del proyecto
+UWHub anterior, no una extensión suya. Se empieza de cero, con lo aprendido.
 
 ## Users
 
@@ -36,7 +42,9 @@ el partido en curso dictándole datos por voz. Tolerancia al error baja; costo d
 alto.
 
 **Registrador / delegado de equipo.** Inscribe equipos y planteles con el número de gorro de cada
-jugador, casi siempre desde el celular durante la inscripción, con gente esperando.
+jugador, casi siempre desde el celular durante la inscripción, con gente esperando. Puede
+inscribir su equipo por su cuenta desde la página cuando el organizador lo permite; si no, lo
+hace el propio organizador por él.
 
 **Capitán de equipo.** Consulta y confirma su plantel, revisa fixture, sanciones acumuladas y
 posición. No administra el torneo.
@@ -48,6 +56,8 @@ el jugador o el club que revisa fixture, tabla y sanciones después. No tiene cu
 
 Que un torneo de hockey subacuático se organice, se juegue y se consulte desde un solo lugar,
 sin planillas de papel paralelas y sin que dos personas tengan versiones distintas de la tabla.
+
+Cualquier persona registrada puede crear un torneo; no hace falta ser un organizador habilitado.
 
 Éxito de la v1 significa: un organizador arma un torneo completo (equipos, planteles, fixture,
 resultados) y cualquier tercera persona encuentra la tabla y el fixture en su celular, sin
@@ -78,9 +88,10 @@ calcula el sistema y lo que espera un árbitro o un delegado que conoce el regla
 En alcance v1 (detalle en [`SCOPE-V1.md`](SCOPE-V1.md)):
 
 - Torneo con formato configurable: round robin, eliminación directa y combinación de grupos más
-  playoff.
+  playoff. Cualquier persona registrada puede crear uno.
 - Equipos y planteles con número de gorro, capitán y vicecapitán.
-- Inscripción por el organizador o autoservicio acotado para el delegado de equipo.
+- Inscripción por dos vías: el delegado inscribe su equipo desde la página, o el organizador lo
+  carga por él. El organizador decide qué vía habilita.
 - Fixture con canchas, horarios y cruces.
 - Resultados, tabla de posiciones y criterios de desempate del reglamento.
 - Registro de sanciones y su escalado por reincidencia.
@@ -89,7 +100,8 @@ En alcance v1 (detalle en [`SCOPE-V1.md`](SCOPE-V1.md)):
 
 Fuera de alcance v1 *(propuesto, a confirmar)*:
 
-- Cronometraje y operación en vivo partido a partido.
+- Cronometraje y operación en vivo partido a partido. Es el objetivo de una fase posterior: el
+  producto final cubre lo que hoy cubre UWHub, pero la v1 se limita a gestión del torneo.
 - Múltiples disciplinas subacuáticas.
 - Pagos, inscripciones aranceladas, facturación.
 - Aplicación móvil nativa (la web es responsive).

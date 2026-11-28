@@ -3,6 +3,9 @@
 Krono es una plataforma de **gestión de torneos**. La primera versión cubre únicamente
 **hockey subacuático (UWH)**. Este archivo lo leen todos los agentes que trabajan en el repo.
 
+Krono es un producto **nuevo** que reescribe la misma idea del proyecto UWHub anterior. Se empieza
+de cero: no se copia código de allá ni se hereda su arquitectura.
+
 ## Idioma
 
 - Documentación, producto y mensajes al usuario: **español** (rioplatense neutro, sin voseo
@@ -24,11 +27,21 @@ reincidencia: se leen de ahí y, cuando el documento no alcanza, se pregunta.
 | `docs/PRODUCT.md` | Registro de producto (usuarios, propósito, límites, principios). Lo leen Impeccable e Intent. |
 | `docs/SCOPE-V1.md` | Alcance de la primera versión y preguntas abiertas. |
 | `docs/rules-cmas.md` | Reglamento CMAS v13 codificado. Normativo. |
-| `docs/ARCHITECTURE.md` | Stack, módulos, contratos y decisiones técnicas. |
+| `docs/ARCHITECTURE.md` | Stack, dónde vive cada cosa, modelo de datos y deploy. |
 | `.pi/agents/` | Definición de los tres agentes del equipo. |
 | `.agents/skills/` | Skills de diseño: Impeccable e Intent. Solo las usa el agente frontend. |
-| `backend/` | API y dominio. |
-| `frontend/` | Interfaz web. |
+| `frontend/` | SPA de React (Vite + Tailwind + TanStack). Se publica en GitHub Pages. |
+| `supabase/` | Migraciones, políticas RLS, funciones RPC, Edge Functions, tests y seed. |
+| `.github/workflows/` | Build y deploy a Pages. |
+
+## Restricciones innegociables del despliegue
+
+- GitHub Pages sirve **solo estáticos**: no hay servidor, no hay proceso propio, no hay FastAPI.
+- Supabase es el backend: Postgres con RLS, auth, RPC y Edge Functions.
+- La única clave en el cliente es la `anon`, que es pública. **RLS es el único límite real de
+  seguridad**: una tabla nueva sin políticas es un defecto bloqueante, no una tarea pendiente.
+- La `service_role` y cualquier secreto viven en Edge Functions o en el entorno local. Nunca en el
+  repo, nunca en el build de Pages.
 
 ## Equipo de agentes
 
@@ -43,8 +56,8 @@ Tres roles, un solo dueño del alcance: el orquestador.
 Reglas de convivencia:
 
 - **Un escritor por directorio.** Backend y frontend nunca editan el mismo árbol a la vez.
-- **El contrato va primero.** Un endpoint nuevo o modificado se acuerda con el orquestador y
-  queda escrito antes de que el frontend lo consuma.
+- **El contrato va primero.** Esquema, políticas y firmas RPC se acuerdan con el orquestador; los
+  tipos generados (`frontend/src/lib/database.types.ts`) son la forma visible del contrato.
 - **Nadie cambia el alcance solo.** Si un pedido excede `docs/SCOPE-V1.md`, el agente lo señala
   en vez de implementarlo.
 - **Diseño solo en frontend.** Impeccable e Intent están cargados únicamente en
@@ -67,7 +80,7 @@ principal y el trabajo se hace en esta sesión respetando los mismos límites.
 
 ## Calidad antes de cerrar
 
-- Backend: `uv run pytest` verde y migración reproducible.
+- Backend: `supabase db reset` reproducible desde cero y `supabase test db` en verde.
 - Frontend: build sin errores de tipos, y verificación visual en navegador real (no basta con
   "compila"): captura a 1440 y 390 de cada superficie tocada.
 - Un cambio sin validación ejecutada se reporta como no verificado, nunca como terminado.
