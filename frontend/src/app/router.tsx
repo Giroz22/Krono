@@ -23,8 +23,13 @@ const homeRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([homeRoute])
 
+// En GitHub Pages el sitio vive bajo /<repo>/. Vite lo expone como BASE_URL y el router
+// necesita el mismo prefijo para resolver rutas; en local es '/' y queda vacío.
+const basepath = import.meta.env.BASE_URL.replace(/\/$/, '')
+
 export const router = createRouter({
   routeTree,
+  basepath: basepath === '' ? '/' : basepath,
   defaultPreload: 'intent',
 })
 
