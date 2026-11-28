@@ -120,6 +120,11 @@ caer en gris neutro.
 punto, una marca. `violet #b45bff` para acentos secundarios y selección de texto. Si una pantalla
 necesita los dos en el mismo bloque, hay uno de más.
 
+**Error.** Un estado inválido necesita un color propio que ningún otro rol ocupa. `danger` es
+`#ff8a75` de noche (9.6:1 sobre carbón) y `#a01a10` de día (7.9:1 sobre blanco). Nunca informa
+solo: siempre va con icono y frase, y en los campos el borde y el fondo cambian junto con el texto.
+No se usa como decoración ni como acento de marca.
+
 ### Superficie exterior (día)
 
 Mismos roles, valores distintos. El token cambia de valor, nunca de nombre: `frost` sigue siendo
@@ -134,6 +139,7 @@ Mismos roles, valores distintos. El token cambia de valor, nunca de nombre: `fro
 | Acento de texto | `neon #00ff55` | `#00723a` (verde de tinta: 4.5:1 sobre el fondo claro) |
 | Línea estructural | `emerald #00a84f` | `#ccd8d1` |
 | Detalle premium | `gold #d9a52e` | `#7a5710` |
+| Error | `danger #ff8a75` | `#a01a10` |
 
 El `#00ff55` sigue existiendo de día, pero nunca como texto: aparece como punto de marca junto al
 logotipo y como relleno de estados activos pequeños. Es la firma cromática que sobrevive a la luz.
@@ -211,6 +217,30 @@ como métrica de landing.
 **Control.** Alto mínimo 44px, borde neón al 45 %, fondo neón al 8 %, texto Space Grotesk 600 en
 mayúsculas con tracking 0.12em. Hover: borde neón pleno, fondo al 16 % y halo suave. Activo: fondo
 al 24 %. Deshabilitado: borde y texto en `frost-dim` al 40 %, sin halo.
+
+**Control primario.** La acción dominante de una pantalla, una sola por vista. Bloque sólido, sin
+neón: de noche claro sobre oscuro (`frost` sobre `void`), de día tinta sobre claro (`#07100c` sobre
+`#f3f6f3`). Alto 48px. Hover: se enciende a `neon` de noche y a verde de tinta de día, con el texto
+en el color del fondo de página. Deshabilitado: relleno `frost-dim` al 16 % y sin halo. No lleva
+icono salvo que la acción lo necesite para nombrarse.
+
+**Acción secundaria.** Mismo alto táctil y misma tipografía que el primario, solo línea (`panel-border`)
+y sin relleno. Es la vía alternativa de una pantalla que ya tiene su acción dominante: si el titular
+ya usa neón, este botón no vuelve a encenderse.
+
+**Campo de formulario.** Etiqueta arriba en `label`, control de 44px con borde `emerald` al 70 % de
+noche (`#7d9089` de día, 3.4:1) y superficie hundida (`--field-bg`), texto en `body` a 1rem (menos
+de 16px hace que iOS acerque la página al enfocar). El borde es la única frontera visible del campo:
+se mide contra el fondo hundido y **nunca baja de 3:1** (WCAG 1.4.11), porque al 52 % quedaba en
+2.6:1 y desaparecía al sol. Debajo del control va **un solo** mensaje: la pista en `frost-dim` o, si el
+valor es inválido, el error en `danger` con icono. Un campo inválido cambia borde, fondo y texto, y
+se anuncia por `aria-describedby`. Foco: anillo turquesa de 2px con 3px de separación, además del
+borde encendido.
+
+**Aviso de estado.** Bloque dentro del panel para el resultado de un envío: borde y fondo del rol
+correspondiente (error en `danger`, confirmación en `emerald`, información en `turquesa`), icono a
+16px, frase a 14px y una acción de recuperación cuando existe. Se puede enfocar después de un fallo
+para que el teclado y el lector de pantalla lo encuentren.
 
 **Enlace discreto.** Texto `frost-dim` con subrayado esmeralda a 4px; hover en neón con subrayado
 neón. Es el único lugar donde el subrayado aparece.

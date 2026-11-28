@@ -63,6 +63,14 @@
   --selection-bg: var(--accent);
   --selection-text: var(--surface-base);
 
+  /* Formularios: superficie hundida respecto del panel y error que no depende del rojo. */
+  --field-bg: color-mix(in srgb, var(--surface-base) 72%, transparent);
+  /* El borde del campo es su única frontera visible: 3:1 contra el fondo hundido (WCAG 1.4.11).
+     Al 52 % se quedaba en 2.6:1, indistinguible al sol. */
+  --field-border: color-mix(in srgb, var(--accent-line) 70%, transparent);
+  --field-border-hover: color-mix(in srgb, var(--accent) 60%, transparent);
+  --danger: #ff8a75;
+
   /* El titular es dueño del neón: el control activo se enciende a media luz. */
   --segment-active-bg: color-mix(in srgb, var(--accent) 18%, transparent);
   --segment-active-text: var(--accent);
@@ -105,6 +113,13 @@
   --control-halo: none;
   --selection-bg: #07100c;
   --selection-text: #00ff55;
+
+  /* De día el error es tinta roja sobre blanco: 7:1, sin glow. */
+  --field-bg: #ffffff;
+  /* Sobre blanco, un borde claro es decorativo: este tono da 3.4:1 y se lee al sol. */
+  --field-border: #7d9089;
+  --field-border-hover: var(--accent-line);
+  --danger: #a01a10;
 
   --segment-active-bg: var(--accent);
   --segment-active-text: #ffffff;
@@ -288,6 +303,16 @@
     text-decoration-color: var(--accent);
   }
 
+  /* El mismo enlace discreto, como acción: conserva su forma y gana el alto táctil. */
+  button.link-quiet {
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+  }
+
   .control {
     display: inline-flex;
     align-items: center;
@@ -318,6 +343,207 @@
 
   .control:active {
     background-color: var(--control-bg-active);
+  }
+
+  .control:disabled {
+    border-color: color-mix(in srgb, var(--text-dim) 32%, transparent);
+    background-color: transparent;
+    color: color-mix(in srgb, var(--text-dim) 80%, transparent);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* La acción dominante de una pantalla: bloque sólido, sin encender otro neón.
+     De noche es claro sobre oscuro; de día es tinta sobre claro. El rol cambia, no el gesto. */
+  .control-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0 1.25rem;
+    border: 1px solid var(--text-strong);
+    border-radius: var(--radius-control);
+    background-color: var(--text-strong);
+    color: var(--surface-base);
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  .control-primary:hover:not(:disabled) {
+    background-color: var(--accent);
+    border-color: var(--accent);
+    color: var(--surface-base);
+    box-shadow: var(--control-halo);
+  }
+
+  .control-primary:active:not(:disabled) {
+    background-color: var(--accent-soft);
+    border-color: var(--accent-soft);
+  }
+
+  .control-primary:disabled {
+    border-color: color-mix(in srgb, var(--text-dim) 32%, transparent);
+    background-color: color-mix(in srgb, var(--text-dim) 16%, transparent);
+    color: color-mix(in srgb, var(--text-dim) 82%, transparent);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Acción secundaria: mismo alto táctil y misma tipografía, pero solo línea. El titular y
+     el borde del panel ya usan el neón; el segundo botón no vuelve a encenderse. */
+  .control-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1.25rem;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background-color: transparent;
+    color: var(--text-strong);
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+  }
+
+  .control-quiet:hover:not(:disabled) {
+    border-color: var(--accent-line);
+    background-color: var(--control-bg-hover);
+  }
+
+  .control-quiet:active:not(:disabled) {
+    background-color: var(--control-bg-active);
+  }
+
+  .control-quiet:disabled {
+    border-color: color-mix(in srgb, var(--text-dim) 30%, transparent);
+    color: color-mix(in srgb, var(--text-dim) 80%, transparent);
+    cursor: not-allowed;
+  }
+
+  /* --- Campos de formulario -------------------------------------------- */
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .field-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.875rem;
+    border: 1px solid var(--field-border);
+    border-radius: var(--radius-control);
+    background-color: var(--field-bg);
+    color: var(--text-strong);
+    font-family: var(--font-sans);
+    /* 16px: menos de eso hace que iOS acerque la página al enfocar el campo. */
+    font-size: 1rem;
+    line-height: 1.4;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease;
+  }
+
+  .field-input::placeholder {
+    color: color-mix(in srgb, var(--text-dim) 80%, transparent);
+  }
+
+  .field-input:hover:not(:disabled) {
+    border-color: var(--field-border-hover);
+  }
+
+  .field-input:focus-visible {
+    outline: 2px solid var(--accent-focus);
+    outline-offset: 3px;
+    border-color: var(--accent);
+  }
+
+  /* El error no se declara solo con rojo: borde, fondo y el icono con texto de .field-error. */
+  .field-input[aria-invalid="true"] {
+    border-color: color-mix(in srgb, var(--danger) 72%, transparent);
+    background-color: color-mix(in srgb, var(--danger) 7%, var(--field-bg));
+  }
+
+  .field-input:disabled {
+    background-color: color-mix(in srgb, var(--field-bg) 55%, transparent);
+    color: color-mix(in srgb, var(--text-dim) 85%, transparent);
+    cursor: not-allowed;
+  }
+
+  /* Chrome pinta el autocompletado de amarillo: se reemplaza por la superficie del campo. */
+  .field-input:-webkit-autofill,
+  .field-input:-webkit-autofill:hover,
+  .field-input:-webkit-autofill:focus {
+    -webkit-text-fill-color: var(--text-strong);
+    -webkit-box-shadow: inset 0 0 0 100px var(--field-bg);
+    caret-color: var(--accent);
+  }
+
+  .field-hint {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+
+  /* Texto secundario dentro de un panel, fuera de un campo: misma lectura, otro contexto. */
+  .note {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--text-dim);
+  }
+
+  .field-error {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.375rem;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--danger);
+  }
+
+  .field-error .icon {
+    margin-top: 0.15rem;
+  }
+
+  /* --- Avisos de estado del formulario --------------------------------- */
+
+  .auth-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.75rem 0.875rem;
+    border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+    border-radius: var(--radius-control);
+    background-color: color-mix(in srgb, var(--danger) 12%, transparent);
+    color: var(--text-strong);
+  }
+
+  .auth-alert__icon {
+    margin-top: 0.1rem;
+    color: var(--danger);
+  }
+
+  .auth-alert__body {
+    font-size: 0.875rem;
+    line-height: 1.5;
   }
 
   .segmented {

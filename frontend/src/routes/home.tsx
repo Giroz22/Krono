@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { SessionEntry } from '@/features/auth/SessionEntry'
 import { TournamentList, type TournamentListState } from '@/features/tournaments/TournamentList'
 import { publicTournamentsQuery } from '@/features/tournaments/publicTournaments'
 import { isSupabaseConfigured } from '@/lib/supabase'
@@ -20,7 +21,8 @@ export function HomePage() {
           <span aria-hidden className="detail-dot" />
         </div>
         <div className="flex items-center gap-4">
-          <span className="label hidden sm:inline">Hockey subacuático</span>
+          <span className="label hidden lg:inline">Hockey subacuático</span>
+          <SessionEntry />
           <ThemeToggle />
         </div>
       </header>
