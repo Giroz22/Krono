@@ -97,6 +97,23 @@ candidatas a v2 y el orquestador decide si un pedido puntual reabre el alcance.
 - Estadísticas individuales avanzadas, scouting, video.
 - Integraciones con federaciones o sistemas externos de ranking.
 
+### 9. Paneles
+
+- **Panel del usuario** (`/panel`): al entrar, cada persona ve los torneos que organiza y los que
+  opera como staff, con estado y fechas, y accede al alta de un torneo nuevo y a su perfil.
+- **Panel de plataforma** (`/admin`): exclusivo del rol de administrador de plataforma. La ruta no
+  existe para quien no lo es (`404`), y no aparece en ningún menú.
+- Capacidades del administrador de plataforma en la v1, y ninguna más:
+  - ver todos los torneos, incluidos borradores y privados;
+  - despublicar un torneo (`status = draft`, `is_public = false`), sin borrarlo;
+  - listar cuentas con nombre visible, email, estado de confirmación y fecha de alta;
+  - otorgar y quitar el rol de administrador de plataforma;
+  - borrar una cuenta, con la cuenta objetivo y el actor excluidos y con confirmación por email;
+  - leer el registro de auditoría de esas acciones.
+- Lo que el administrador **no** puede: impersonar usuarios, leer datos personales más allá del
+  email, borrar torneos ni editar resultados. Cada acción queda en `admin_audit_log`.
+- El primer administrador se siembra por SQL (local y cloud), nunca desde la interfaz.
+
 ## Preguntas abiertas
 
 Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposición.
@@ -121,6 +138,9 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
 - La inscripción de equipos tiene autoservicio desde la página **y** carga por el organizador.
 - Auth con Supabase: email y contraseña **y** Google.
 - Los criterios de desempate de la tabla son configurables por torneo, en orden de prioridad.
+- Existe un rol de **administrador de plataforma**, separado de los permisos por torneo. Vive en
+  `platform_admins` (con quién lo otorgó y cuándo), y todas sus facultades pasan por RLS o RPC
+  `security definer`; esconder el panel en el cliente no cuenta como protección.
 - Las reglas de resultado de un partido (empate válido, alargue, muerte súbita / gol de oro) se
   configuran por torneo y por etapa.
 - La operación de partido en vivo queda para una fase posterior; la v1 gestiona el torneo.

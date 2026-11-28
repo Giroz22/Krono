@@ -118,3 +118,34 @@ export function useSession(): SessionState {
 export async function signOutCurrentUser(): Promise<void> {
   await getSupabase().auth.signOut()
 }
+
+/**
+ * Vuelve a leer `profiles.display_name` para el encabezado después de editarlo en el panel.
+ * No toca la sesión: solo el nombre visible, que es el único dato del perfil que se muestra
+ * fuera de la pantalla de perfil.
+ */
+export async function refreshProfile(): Promise<void> {
+  const current = snapshot
+  if (!isSupabaseConfigured || current.status !== 'authenticated') return
+
+  try {
+    const { data } = await getSupabase()
+      .from('profiles')
+      .select('display_name')
+      .eq('id', current.user.id)
+      .maybeSingle()
+
+    const name = data?.display_name?.trim()
+    const latest = snapshot
+    if (
+      name &&
+      latest.status === 'authenticated' &&
+      latest.user.id === current.user.id &&
+      latest.user.displayName !== name
+    ) {
+      emit({ status: 'authenticated', user: { ...latest.user, displayName: name } })
+    }
+  } catch {
+    // El nombre del encabezado no es crítico: la próxima recarga lo vuelve a intentar.
+  }
+}

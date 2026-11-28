@@ -165,6 +165,12 @@ una etiqueta de dato, no un adorno.
 Ambas familias se auto-hospedan (`@fontsource-variable`), sin llamadas a CDNs externos. Cursivas
 solo para dinamismo puntual, nunca para énfasis estructural.
 
+**Escala auxiliar.** Además de los cuatro papeles anteriores, el sistema tiene dos pasos de texto de
+apoyo que ya usan todas las pantallas y no son titulares: **0.8125rem/1.45** para lo que acompaña a
+un dato (pistas de campo, notas dentro de un panel, texto secundario de una fila) y **0.875rem/1.5**
+para el cuerpo de la tabla densa y de los avisos de acción. Ninguno de los dos se usa como titular ni
+se mezcla con `label`: son lectura continua a tamaño reducido, siempre en `frost-dim` sobre superficie.
+
 ## Layout
 
 Grilla editorial de 12 columnas con contenedor máximo de 72rem. En escritorio el titular ocupa
@@ -237,6 +243,11 @@ valor es inválido, el error en `danger` con icono. Un campo inválido cambia bo
 se anuncia por `aria-describedby`. Foco: anillo turquesa de 2px con 3px de separación, además del
 borde encendido.
 
+**Título de pantalla operativa.** `.screen-title`: la misma tipografía de titular, en escala de
+trabajo (1.5–2rem) y **sin glow ni barra**. Un panel se usa de pie y con prisa: el dato va primero y
+el titular no compite con la tabla. Puede llevar una palabra en `--accent` plano, sin `text-shadow`.
+El `display-title` de 68px queda reservado para portada y pantallas de acceso.
+
 **Aviso de estado.** Bloque dentro del panel para el resultado de un envío: borde y fondo del rol
 correspondiente (error en `danger`, confirmación en `emerald`, información en `turquesa`), icono a
 16px, frase a 14px y una acción de recuperación cuando existe. Se puede enfocar después de un fallo
@@ -257,6 +268,48 @@ activo es verde de tinta con icono blanco. La preferencia se guarda y también s
 
 **Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
 qué va a aparecer ahí. Es información, no relleno.
+
+**Tabla densa (`.data-table`).** La superficie de los datos que se comparan: torneos propios,
+cuentas de la plataforma, registro de auditoría. Encabezado en `label` sobre una hairline
+`--panel-border`, filas separadas por `emerald` al 15 %, cifras tabulares en las columnas de fecha y
+número, y hover apenas teñido al 4 %. `th scope="row"` lleva el dato principal de la fila (nombre,
+fecha) y el resto son `td` con su `data-label` para la versión apilada. Un nombre o un email nunca
+empujan la tabla: la celda corta la palabra antes que desbordar.
+
+**Tabla apilada (`.data-table--stack`).** En menos de 640 px cada fila pasa a ser un bloque: el
+dato principal arriba y debajo cada valor con su rótulo (`::before` con `attr(data-label)`), en una
+columna de 7 rem con tracking reducido a 0.1em. El `thead` queda visualmente oculto pero sigue en el
+árbol de accesibilidad. **No hay scroll horizontal**: en una tablet en la pileta, arrastrar de
+costado esconde justo la columna de estado o la acción, que es lo que se vino a ver. La acción de la
+fila queda siempre visible, alineada al ras del valor.
+
+**Chip de estado (`.chip`).** Estado de un torneo en una línea: palabra + marca. Cuatro marcas
+distintas para cuatro estados — anillo `draft`, círculo lleno `published`, cuadrado lleno
+`in_progress`, cuadrado hueco `finished` — de modo que el color nunca es la única señal. El texto
+manda; el tono solo acompaña (`frost-dim` para lo inactivo, `neon`/tinta para lo publicado,
+`lime` para lo que está en curso).
+
+**Fila de acción (`.row-action`).** Acción dentro de una fila de tabla: mismo alto táctil de 44 px y
+misma tipografía que un control, sin borde hasta el hover, para que una lista de veinte cuentas no
+sea una pared de botones. `data-tone="danger"` la tiñe de `danger` para la acción destructiva, que
+siempre se nombra con palabras ("Borrar cuenta") y nunca se apoya solo en el color.
+
+**Confirmación en línea (`.confirm-inline`).** Reemplaza a `window.confirm`. Abre en su propia fila
+de la tabla, debajo del registro que va a cambiar, con borde `emerald` al 45 % y fondo hundido: la
+persona sigue viendo qué fila está por tocar mientras decide. La acción destructiva pide escribir el
+email exacto de la cuenta objetivo antes de habilitarse, y el foco entra en la confirmación al
+abrirse y vuelve al disparador al cancelar.
+
+**Aviso de acción (`.feedback`).** Resultado de un envío, dentro del bloque donde ocurrió: error en
+`danger`, confirmación en `emerald`, información en `turquesa`, con icono de 16 px y frase de 14 px.
+La confirmación se anuncia con `role="status"` y se va sola; el error usa `role="alert"` y se queda
+hasta la acción siguiente. Es el mismo bloque que `.auth-alert` usa en las pantallas de acceso.
+
+**Navegación de cuenta (`.nav-link`).** Los destinos del encabezado autenticado (`Panel`, y `Admin`
+si la sesión es administradora de plataforma) en `label` con 44 px de alto. La sección actual no
+vuelve a encender el neón —el titular ya es dueño del acento—: se marca con el texto en primer plano
+y una línea `emerald` de 2 px debajo. En el teléfono el encabezado ocupa dos renglones: marca y
+selector de apariencia arriba, navegación y sesión abajo.
 
 **Iconografía.** [Lucide](https://lucide.dev) (`lucide-react`, licencia ISC). Un solo trazo de
 1.5px y `currentColor`, sin excepción. Tamaños: 14px junto a texto de etiqueta, 16px en enlaces y

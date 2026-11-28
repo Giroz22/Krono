@@ -1,21 +1,16 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, Outlet, notFound } from '@tanstack/react-router'
 import { parseRedirectSearch } from '@/features/auth/validation'
+import { resolvePlatformAdmin } from '@/features/platformAdmin/access'
+import { AdminPage } from '@/routes/admin'
 import { HomePage } from '@/routes/home'
 import { LoginPage } from '@/routes/login'
+import { NotFoundPage } from '@/routes/not-found'
+import { PanelPage } from '@/routes/panel'
 import { RegisterPage } from '@/routes/register'
 
 const rootRoute = createRootRoute({
   component: Outlet,
-  notFoundComponent: () => (
-    <main className="mx-auto max-w-2xl px-5 py-16">
-      <h1 className="text-2xl font-semibold">Página no encontrada</h1>
-      <p className="mt-3 text-muted">
-        <a className="underline" href="./">
-          Volver al inicio
-        </a>
-      </p>
-    </main>
-  ),
+  notFoundComponent: NotFoundPage,
 })
 
 /**
@@ -42,7 +37,35 @@ const registerRoute = createRoute({
   component: RegisterPage,
 })
 
-const routeTree = rootRoute.addChildren([homeRoute, loginRoute, registerRoute])
+const panelRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/panel',
+  component: PanelPage,
+})
+
+/**
+ * `/admin` no existe para quien no es administrador de plataforma: el guard corta en la carga de
+ * la ruta, antes de montar nada, y el router responde con su propio 404. `resolvePlatformAdmin`
+ * devuelve `null` cuando no puede saberlo (build sin configurar, corte de red) y en ese caso la
+ * pantalla muestra su estado en vez de un 404 mentiroso.
+ */
+const adminRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/admin',
+  beforeLoad: async () => {
+    const allowed = await resolvePlatformAdmin()
+    if (allowed === false) throw notFound()
+  },
+  component: AdminPage,
+})
+
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  loginRoute,
+  registerRoute,
+  panelRoute,
+  adminRoute,
+])
 
 // En GitHub Pages el sitio vive bajo /<repo>/. Vite lo expone como BASE_URL y el router
 // necesita el mismo prefijo para resolver rutas; en local es '/' y queda vacío.

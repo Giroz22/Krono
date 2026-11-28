@@ -83,6 +83,8 @@ Lo que el cliente calcula es presentación; lo que decide un resultado se calcul
 
 ```text
 profiles            (id → auth.users, display_name, locale)
+platform_admins     (profile_id → profiles, granted_by → profiles, granted_at)
+admin_audit_log     (id, actor_id → profiles, action, target_kind, target_id, detail, created_at)
 tournaments         (id, slug, name, category, format, status, is_public,
                      owner_id → profiles, start_date, end_date, venue,
                      squad_max, lineup_max, self_registration, ruleset)
@@ -146,7 +148,13 @@ seguridad es RLS, y una política faltante es una fuga de datos, no un detalle.
   Un usuario que entra por Google obtiene el mismo perfil que por email: la identidad vive en
   `auth.users` y `profiles` la extiende.
 - Las políticas se apoyan en funciones auxiliares (`app.is_tournament_admin(tournament_id)`,
-  `app.can_score(tournament_id)`) para que la regla exista en un solo lugar.
+  `app.can_score(tournament_id)`, `app.is_platform_admin()`) para que la regla exista en un solo
+  lugar.
+- **Administrador de plataforma**: rol global, en `platform_admins`. Escribe solo por RPC
+  `security definer` que verifican `app.is_platform_admin()` y registran en `admin_audit_log`;
+  las tablas de auditoría y de administradores no aceptan escritura directa del cliente.
+- Las vistas del esquema público se declaran `security_invoker = true` para que la RLS de las
+  tablas de abajo siga siendo el límite real.
 - La `service_role` key nunca entra al cliente, ni al build de Pages, ni a un repositorio.
 
 ## Contrato entre backend y frontend

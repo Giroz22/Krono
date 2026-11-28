@@ -23,7 +23,53 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "profiles": {
+            "admin_audit_log": {
+                  Row: {
+                    "action": string,"actor_id": string | null,"created_at": string,"detail": NonNullable<Json>,"id": number,"target_id": string,"target_kind": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"actor_id"?: string | null,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"target_id": string,"target_kind": string
+                  }
+                  Update: {
+                    "action"?: string,"actor_id"?: string | null,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"target_id"?: string,"target_kind"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_audit_log_actor_id_fkey"
+      columns: ["actor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"platform_admins": {
+                  Row: {
+                    "granted_at": string,"granted_by": string | null,"profile_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "granted_at"?: string,"granted_by"?: string | null,"profile_id": string
+                  }
+                  Update: {
+                    "granted_at"?: string,"granted_by"?: string | null,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "platform_admins_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "platform_admins_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profiles": {
                   Row: {
                     "created_at": string,"display_name": string,"id": string,"locale": string,"updated_at": string
                   }
@@ -59,6 +105,12 @@ isOneToOne: false
       foreignKeyName: "tournament_staff_tournament_id_fkey"
       columns: ["tournament_id"]
 isOneToOne: false
+      referencedRelation: "my_tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_staff_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
       referencedRelation: "tournaments"
       referencedColumns: ["id"]
     }
@@ -86,10 +138,46 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "my_tournaments": {
+                  Row: {
+                    "category": Database["public"]['Enums']["tournament_category"],"created_at": string,"ends_on": string | null,"format": Database["public"]['Enums']["tournament_format"],"id": string,"is_public": boolean,"lineup_max": number,"my_role": string | null,"name": string,"owner_id": string,"self_registration": boolean,"slug": string,"squad_max": number,"starts_on": string | null,"status": Database["public"]['Enums']["tournament_status"],"updated_at": string,"venue": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "category"?: Database["public"]['Enums']["tournament_category"] | null,"created_at"?: string | null,"ends_on"?: string | null,"format"?: Database["public"]['Enums']["tournament_format"] | null,"id"?: string | null,"is_public"?: boolean | null,"lineup_max"?: number | null,"my_role"?: never,"name"?: string | null,"owner_id"?: string | null,"self_registration"?: boolean | null,"slug"?: string | null,"squad_max"?: number | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"] | null,"updated_at"?: string | null,"venue"?: string | null
+                         }
+                        Update: {
+                           "category"?: Database["public"]['Enums']["tournament_category"] | null,"created_at"?: string | null,"ends_on"?: string | null,"format"?: Database["public"]['Enums']["tournament_format"] | null,"id"?: string | null,"is_public"?: boolean | null,"lineup_max"?: number | null,"my_role"?: never,"name"?: string | null,"owner_id"?: string | null,"self_registration"?: boolean | null,"slug"?: string | null,"squad_max"?: number | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"] | null,"updated_at"?: string | null,"venue"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "tournaments_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
-            [_ in never]: never
+            "delete_platform_account":
+{ Args: { "target_profile_id": string }; Returns: undefined
+                           },
+"grant_platform_admin":
+{ Args: { "target_profile_id": string }; Returns: undefined
+                           },
+"list_platform_accounts":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,"display_name": string,"email": string,"email_confirmed_at": string,"id": string,"is_platform_admin": boolean,"tournaments_owned": number
+            }[]
+                           },
+"revoke_platform_admin":
+{ Args: { "target_profile_id": string }; Returns: undefined
+                           },
+"unpublish_tournament":
+{ Args: { "target_tournament_id": string }; Returns: undefined
+                           }
           }
           Enums: {
             "staff_role": "admin"|"scorer"|"registrar","tournament_category": "men"|"women"|"mixed"|"master"|"youth","tournament_format": "round_robin"|"single_elimination"|"groups_playoff","tournament_status": "draft"|"published"|"in_progress"|"finished"
