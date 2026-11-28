@@ -168,4 +168,79 @@ describe('/panel', () => {
     expect(screen.queryByText('Todavía no tenés torneos.')).not.toBeInTheDocument()
     expect(screen.getByLabelText('— torneos en tu panel')).toHaveTextContent('—')
   })
+
+  it('sube una foto a la carpeta propia y la guarda en el perfil', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    mocks.client = panelClient([])
+    const client = mocks.client as FakeSupabase
+
+    renderRoute(<PanelPage />, '/panel')
+
+    const input = await screen.findByLabelText('Subir foto')
+    await user.upload(input, new File([new Uint8Array(8)], 'foto.png', { type: 'image/png' }))
+
+    await waitFor(() => {
+      expect(client.uploads).toHaveLength(1)
+    })
+    const path = client.uploads[0]!.path
+    expect(path.startsWith('user-ana/')).toBe(true)
+    expect(client.uploads[0]!.bucket).toBe('avatars')
+    expect(client.writes).toContainEqual({ table: 'profiles', patch: { avatar_path: path } })
+    expect(await screen.findByRole('status')).toHaveTextContent('Listo: cambiamos tu foto de perfil.')
+  })
+
+  it('rechaza un formato que no es imagen del bucket antes de subir', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    mocks.client = panelClient([])
+    const client = mocks.client as FakeSupabase
+
+    renderRoute(<PanelPage />, '/panel')
+
+    const input = await screen.findByLabelText('Subir foto')
+    await user.upload(input, new File([new Uint8Array(8)], 'anim.gif', { type: 'image/gif' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/PNG, JPEG o WebP/i)
+    expect(client.uploads).toHaveLength(0)
+    expect(client.writes).toHaveLength(0)
+  })
+
+  it('rechaza una imagen de más de 2 MB antes de subir', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    mocks.client = panelClient([])
+    const client = mocks.client as FakeSupabase
+
+    renderRoute(<PanelPage />, '/panel')
+
+    const input = await screen.findByLabelText('Subir foto')
+    await user.upload(
+      input,
+      new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'grande.png', { type: 'image/png' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/2 MB/i)
+    expect(client.uploads).toHaveLength(0)
+  })
+
+  it('con foto guardada ofrece quitarla y deja la columna en null', async () => {
+    mocks.client = createFakeSupabase({
+      tables: {
+        my_tournaments: [],
+        profiles: [
+          { id: 'user-ana', display_name: 'Ana', locale: 'es', avatar_path: 'user-ana/foto.png' },
+        ],
+        platform_admins: [],
+      },
+    })
+    const client = mocks.client as FakeSupabase
+
+    renderRoute(<PanelPage />, '/panel')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar foto' }))
+
+    await waitFor(() => {
+      expect(client.writes).toContainEqual({ table: 'profiles', patch: { avatar_path: null } })
+    })
+    expect(client.removals).toEqual([{ bucket: 'avatars', paths: ['user-ana/foto.png'] }])
+    expect(await screen.findByRole('status')).toHaveTextContent('Quitamos tu foto de perfil.')
+  })
 })

@@ -14,6 +14,8 @@ export type FakeSupabaseConfig = {
   tables?: Record<string, TableResponse>
   rpcs?: Record<string, { data?: unknown; error?: unknown }>
   session?: { user: { id: string; email?: string | null } } | null
+  /** Error que devuelve cualquier subida a Storage, para probar el fallo de red. */
+  storageError?: { message: string } | null
 }
 
 export type FakeSupabase = ReturnType<typeof createFakeSupabase>
@@ -26,6 +28,8 @@ function normalize(response: TableResponse | undefined): { rows: Row[]; error: u
 
 export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
   const writes: { table: string; patch: Row }[] = []
+  const uploads: { bucket: string; path: string; file: unknown; options: unknown }[] = []
+  const removals: { bucket: string; paths: string[] }[] = []
 
   class FakeQuery implements PromiseLike<{ data: unknown; error: unknown }> {
     private filters: ((row: Row) => boolean)[] = []
@@ -101,6 +105,8 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
 
   return {
     writes,
+    uploads,
+    removals,
     from(table: string) {
       return new FakeQuery(table, normalize(config.tables?.[table]))
     },
@@ -112,6 +118,27 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
       getSession: async () => ({ data: { session: config.session ?? null }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
       signOut: async () => ({ error: null }),
+    },
+    storage: {
+      from(bucket: string) {
+        return {
+          // Misma forma que Supabase: la URL pública se arma con el bucket y la ruta guardada.
+          getPublicUrl: (path: string) => ({
+            data: {
+              publicUrl: `https://fake.supabase.co/storage/v1/object/public/${bucket}/${path}`,
+            },
+          }),
+          upload: async (path: string, file: unknown, options?: unknown) => {
+            if (config.storageError) return { data: null, error: config.storageError }
+            uploads.push({ bucket, path, file, options })
+            return { data: { path, id: path, fullPath: `${bucket}/${path}` }, error: null }
+          },
+          remove: async (paths: string[]) => {
+            removals.push({ bucket, paths })
+            return { data: paths.map((name) => ({ name })), error: null }
+          },
+        }
+      },
     },
   }
 }

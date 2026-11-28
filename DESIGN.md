@@ -305,11 +305,32 @@ abrirse y vuelve al disparador al cancelar.
 La confirmación se anuncia con `role="status"` y se va sola; el error usa `role="alert"` y se queda
 hasta la acción siguiente. Es el mismo bloque que `.auth-alert` usa en las pantallas de acceso.
 
-**Navegación de cuenta (`.nav-link`).** Los destinos del encabezado autenticado (`Panel`, y `Admin`
-si la sesión es administradora de plataforma) en `label` con 44 px de alto. La sección actual no
-vuelve a encender el neón —el titular ya es dueño del acento—: se marca con el texto en primer plano
-y una línea `emerald` de 2 px debajo. En el teléfono el encabezado ocupa dos renglones: marca y
-selector de apariencia arriba, navegación y sesión abajo.
+**Encabezado (`.site-header`).** Uno solo para la portada y los dos paneles; las pantallas de acceso
+no lo usan. Dos zonas y nada más: a la izquierda la marca (KRONO con el punto dorado, como enlace a la
+portada) y a la derecha el selector de apariencia más la entrada de sesión. Una sola fila en todos los
+anchos, de 72 px de alto: la marca no se comprime y el resto sí. No lleva navegación de secciones —la
+sección activa se marca en el contenido— ni rótulos de disciplina. Sin sesión, la derecha termina en
+`Entrar`; con sesión, en la entrada de cuenta.
+
+**Entrada de cuenta (`.account-trigger`, `.account-menu`).** Único control de la persona: avatar de 32
+px, nombre visible y chevron; al abrirlo, un desplegable con el nombre completo, el email y los
+destinos (Mi panel, Mi perfil, Administración solo para la sesión administradora, y Salir, separado
+por una hairline). `aria-haspopup` y `aria-expanded` en el disparador; el foco entra en el primer
+destino, vuelve al disparador con Escape y el menú se cierra al tabular afuera o al hacer clic en otra
+parte. La lista es un `ul` de enlaces y botones reales: sin `role="menu"` no se promete el patrón
+completo de menús. El nombre del disparador se trunca con elipsis —el completo vive en el `title` y en
+el menú— así un nombre largo nunca ensancha el encabezado. A 390 el desplegable mide 18 rem como
+máximo y se alinea al borde derecho: nunca desborda ni empuja la página.
+
+**Avatar (`.avatar`).** Foto de perfil recortada en círculo, con borde `panel-border` y, cuando no hay
+foto, las iniciales del nombre visible sobre el petróleo del sistema: 32 px en el encabezado, 96 px en
+el perfil, siempre al doble de densidad. Es decorativo cuando el nombre está al lado (`alt` vacío) y
+lleva nombre accesible cuando está solo. La URL se arma al leer desde `profiles.avatar_path`; si la
+imagen falla, las iniciales quedan en su lugar sin romper la pantalla.
+
+**Navegación de sección (`.nav-link`).** Destinos dentro de una pantalla —los bloques del panel de
+plataforma— en `label` con 44 px de alto. La sección actual no vuelve a encender el neón —el titular
+ya es dueño del acento—: se marca con el texto en primer plano y una línea `emerald` de 2 px debajo.
 
 **Iconografía.** [Lucide](https://lucide.dev) (`lucide-react`, licencia ISC). Un solo trazo de
 1.5px y `currentColor`, sin excepción. Tamaños: 14px junto a texto de etiqueta, 16px en enlaces y

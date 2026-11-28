@@ -6,6 +6,7 @@ import { AppShell } from '@/components/AppShell'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { useSession } from '@/features/auth/session'
 import { isSupabaseConfigured } from '@/lib/supabase'
+import { PROFILE_SECTION_ID, scrollToSection } from '@/lib/anchors'
 import { MyTournaments } from '@/features/panel/MyTournaments'
 import { ProfilePanel } from '@/features/panel/ProfilePanel'
 import { myTournamentsQuery } from '@/features/panel/data'
@@ -25,6 +26,13 @@ export function PanelPage() {
     if (session.status !== 'anonymous') return
     void navigate({ to: '/login', search: { redirect: '/panel' }, replace: true })
   }, [session.status, navigate])
+
+  // El menú de cuenta enlaza a `/panel#mi-perfil`: con enrutado del lado del cliente el hash
+  // solo no dispara el salto nativo, así que se busca la sección cuando el contenido ya existe.
+  useEffect(() => {
+    if (session.status !== 'authenticated') return
+    if (window.location.hash === `#${PROFILE_SECTION_ID}`) scrollToSection(PROFILE_SECTION_ID)
+  }, [session.status])
 
   if (!isSupabaseConfigured) {
     return (
@@ -89,7 +97,7 @@ export function PanelPage() {
           </div>
         </section>
 
-        <section aria-labelledby="mi-perfil" className="mt-14">
+        <section id={PROFILE_SECTION_ID} aria-labelledby="mi-perfil" className="mt-14 scroll-mt-8">
           <div className="flex items-end justify-between gap-4 pb-3">
             <h2 id="mi-perfil" className="label">
               Mi perfil

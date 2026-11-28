@@ -15,6 +15,14 @@ export type SessionUser = {
   email: string | null
   /** `profiles.display_name`: es público y es el nombre con el que se ve al organizador. */
   displayName: string | null
+  /** `profiles.avatar_path`: la **ruta** dentro del bucket `avatars`, nunca una URL. */
+  avatarPath: string | null
+}
+
+/** Lo que se lee de `profiles` para el encabezado: nombre visible y foto. */
+type ProfileSnapshot = {
+  display_name: string | null
+  avatar_path: string | null
 }
 
 export type SessionState =
@@ -45,6 +53,37 @@ function displayNameFromSession(session: Session): string | null {
   return email ? (email.split('@')[0] ?? null) : null
 }
 
+async function readProfile(userId: string): Promise<ProfileSnapshot | null> {
+  try {
+    const { data } = await getSupabase()
+      .from('profiles')
+      .select('display_name, avatar_path')
+      .eq('id', userId)
+      .maybeSingle()
+
+    return data ? { display_name: data.display_name, avatar_path: data.avatar_path } : null
+  } catch {
+    // Si el perfil no se puede leer, queda lo derivado de la sesión: no es un error de acceso.
+    return null
+  }
+}
+
+/**
+ * Aplica lo leído de `profiles` sobre la sesión vigente, si sigue siendo la misma persona.
+ * Nombre y foto se emiten juntos: el encabezado cambia con una sola notificación.
+ */
+function mergeProfile(userId: string, profile: ProfileSnapshot): void {
+  const current = snapshot
+  if (current.status !== 'authenticated' || current.user.id !== userId) return
+
+  const displayName = profile.display_name?.trim() || current.user.displayName
+  const avatarPath = profile.avatar_path
+
+  if (displayName === current.user.displayName && avatarPath === current.user.avatarPath) return
+
+  emit({ status: 'authenticated', user: { ...current.user, displayName, avatarPath } })
+}
+
 async function applySession(session: Session | null) {
   if (!session) {
     emit({ status: 'anonymous' })
@@ -55,30 +94,13 @@ async function applySession(session: Session | null) {
     id: session.user.id,
     email: session.user.email ?? null,
     displayName: displayNameFromSession(session),
+    avatarPath: null,
   }
   emit({ status: 'authenticated', user })
 
-  // El perfil vive en `profiles`; el nombre del metadato solo cubre el rato hasta que llega.
-  try {
-    const { data } = await getSupabase()
-      .from('profiles')
-      .select('display_name')
-      .eq('id', user.id)
-      .maybeSingle()
-
-    const name = data?.display_name?.trim()
-    const current = snapshot
-    if (
-      name &&
-      current.status === 'authenticated' &&
-      current.user.id === user.id &&
-      current.user.displayName !== name
-    ) {
-      emit({ status: 'authenticated', user: { ...current.user, displayName: name } })
-    }
-  } catch {
-    // Si el perfil no se puede leer, queda el nombre derivado del email: no es un error de acceso.
-  }
+  // El perfil vive en `profiles`; el metadato de Auth solo cubre el rato hasta que llega.
+  const profile = await readProfile(user.id)
+  if (profile) mergeProfile(user.id, profile)
 }
 
 function start() {
@@ -120,32 +142,14 @@ export async function signOutCurrentUser(): Promise<void> {
 }
 
 /**
- * Vuelve a leer `profiles.display_name` para el encabezado después de editarlo en el panel.
- * No toca la sesión: solo el nombre visible, que es el único dato del perfil que se muestra
- * fuera de la pantalla de perfil.
+ * Vuelve a leer nombre visible y foto para el encabezado después de editarlos en el panel.
+ * No toca la sesión: los dos datos del perfil que se ven fuera de `/panel` cambian sin
+ * recargar la página ni volver a entrar.
  */
 export async function refreshProfile(): Promise<void> {
   const current = snapshot
   if (!isSupabaseConfigured || current.status !== 'authenticated') return
 
-  try {
-    const { data } = await getSupabase()
-      .from('profiles')
-      .select('display_name')
-      .eq('id', current.user.id)
-      .maybeSingle()
-
-    const name = data?.display_name?.trim()
-    const latest = snapshot
-    if (
-      name &&
-      latest.status === 'authenticated' &&
-      latest.user.id === current.user.id &&
-      latest.user.displayName !== name
-    ) {
-      emit({ status: 'authenticated', user: { ...latest.user, displayName: name } })
-    }
-  } catch {
-    // El nombre del encabezado no es crítico: la próxima recarga lo vuelve a intentar.
-  }
+  const profile = await readProfile(current.user.id)
+  if (profile) mergeProfile(current.user.id, profile)
 }

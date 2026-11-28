@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { AdminPage } from '@/routes/admin'
 import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
@@ -64,8 +65,11 @@ describe('/admin', () => {
     expect(screen.getByRole('heading', { name: 'Cuentas' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Auditoría' })).toBeInTheDocument()
     expect(screen.queryByText('Página no encontrada')).not.toBeInTheDocument()
-    // El enlace de navegación existe solo para quien corresponde.
-    expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument()
+    // La administración no vive suelta en el encabezado: aparece dentro del menú de cuenta, y
+    // solo para una sesión administradora.
+    expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Ana/ }))
+    expect(await screen.findByRole('link', { name: 'Administración' })).toBeInTheDocument()
   })
 
   it('responde 404 a una sesión que no es administradora', async () => {
@@ -77,7 +81,7 @@ describe('/admin', () => {
       expect(screen.getByRole('heading', { name: /página no encontrada/i })).toBeInTheDocument()
     })
     expect(screen.queryByRole('heading', { name: 'Cuentas' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /administración/i })).not.toBeInTheDocument()
   })
 
   it('responde 404 sin sesión: la ruta no se anuncia a quien no entró', async () => {

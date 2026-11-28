@@ -1,11 +1,14 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, TriangleAlert } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { Avatar } from '@/components/Avatar'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { refreshProfile } from '@/features/auth/session'
 import { MAX_DISPLAY_NAME_LENGTH } from '@/features/auth/validation'
+import { avatarFileError } from '@/lib/avatar'
 import { getSupabase } from '@/lib/supabase'
+import { clearAvatar, uploadAvatar } from './avatarActions'
 import { PANEL_LOCALES, localeLabel, myProfileQuery, type PanelLocale } from './data'
 
 const MIN_DISPLAY_NAME_LENGTH = 2
@@ -22,23 +25,38 @@ function nameError(value: string): string | null {
 }
 
 /**
- * Mi perfil: lo único editable de la cuenta en la v1.
+ * Mi perfil: lo editable de la cuenta en la v1 — foto, nombre visible e idioma.
  *
  * El nombre visible es público (aparece como organizador) y el idioma es una preferencia de la
  * cuenta. Se guarda de verdad contra `profiles`; RLS solo permite escribir la fila propia.
+ *
+ * La foto son dos escrituras ordenadas: el objeto en Storage y la ruta en `profiles.avatar_path`.
+ * Después de guardar se refresca la sesión, así el encabezado cambia sin recargar la página.
  */
 export function ProfilePanel({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
   const query = useQuery(myProfileQuery(profileId))
-  const { feedback, announce } = useFeedback()
+  const formNotice = useFeedback()
+  const avatarNotice = useFeedback()
 
   const [displayName, setDisplayName] = useState('')
   const [locale, setLocale] = useState<PanelLocale>('es')
   const [touched, setTouched] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
+  const fileRef = useRef<HTMLInputElement>(null)
   const nameId = `profile-name-${useId()}`
   const localeId = `profile-locale-${useId()}`
+  const avatarInputId = `profile-avatar-${useId()}`
+
+  const avatarPath = query.data?.avatar_path ?? null
+  const avatarName = query.data?.display_name ?? displayName
+
+  const refreshSavedProfile = async () => {
+    await queryClient.invalidateQueries({ queryKey: ['panel', 'profile', profileId] })
+    // Nombre y foto del encabezado cambian sin volver a entrar.
+    await refreshProfile()
+  }
 
   // El perfil llega después del primer render: se copia al formulario una sola vez por dato.
   useEffect(() => {
@@ -56,26 +74,72 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
       if (error) throw new Error(error.message)
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['panel', 'profile', profileId] })
-      // El encabezado muestra el nombre: se refresca sin volver a entrar.
-      await refreshProfile()
-      announce({ tone: 'success', message: 'Guardamos tu perfil.' })
+      await refreshSavedProfile()
+      formNotice.announce({ tone: 'success', message: 'Guardamos tu perfil.' })
     },
     onError: () => {
-      announce({
+      formNotice.announce({
         tone: 'error',
         message: 'No pudimos guardar tu perfil. Revisá la conexión e intentá de nuevo.',
       })
     },
   })
 
+  const uploadPhoto = useMutation({
+    mutationFn: (file: File) => uploadAvatar(profileId, file, avatarPath),
+    onSuccess: async () => {
+      await refreshSavedProfile()
+      avatarNotice.announce({ tone: 'success', message: 'Listo: cambiamos tu foto de perfil.' })
+    },
+    onError: () => {
+      avatarNotice.announce({
+        tone: 'error',
+        message: 'No pudimos subir la foto. Revisá la conexión e intentá de nuevo.',
+      })
+    },
+    onSettled: () => {
+      // El input se vacía para que elegir el mismo archivo otra vez vuelva a disparar el cambio.
+      if (fileRef.current) fileRef.current.value = ''
+    },
+  })
+
+  const removePhoto = useMutation({
+    mutationFn: () => clearAvatar(profileId, avatarPath),
+    onSuccess: async () => {
+      await refreshSavedProfile()
+      avatarNotice.announce({ tone: 'success', message: 'Quitamos tu foto de perfil.' })
+    },
+    onError: () => {
+      avatarNotice.announce({
+        tone: 'error',
+        message: 'No pudimos quitar la foto. Revisá la conexión e intentá de nuevo.',
+      })
+    },
+  })
+
   const error = (touched || submitted) ? nameError(displayName) : null
+  const photoBusy = uploadPhoto.isPending || removePhoto.isPending
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSubmitted(true)
     if (nameError(displayName)) return
     save.mutate({ display_name: displayName.trim(), locale })
+  }
+
+  function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    if (!file) return
+
+    const problem = avatarFileError(file)
+    if (problem) {
+      // El archivo no se sube: se dice por qué y el input vuelve a su estado vacío.
+      event.target.value = ''
+      avatarNotice.announce({ tone: 'error', message: problem })
+      return
+    }
+
+    uploadPhoto.mutate(file)
   }
 
   if (query.isPending) return <LoadingPanel label="Cargando tu perfil…" />
@@ -99,6 +163,59 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
 
   return (
     <div className="panel px-5 py-6 sm:px-7">
+      <section aria-labelledby={`${avatarInputId}-title`} className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+        <Avatar name={avatarName} path={avatarPath} size={96} alt={`Foto de perfil de ${avatarName}`} />
+
+        <div className="flex min-w-0 flex-col gap-3">
+          <h3 id={`${avatarInputId}-title`} className="label">
+            Foto de perfil
+          </h3>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {/* La etiqueta es el control visible; el input real sigue enfocable por teclado. */}
+            <label
+              className="control-quiet avatar-upload"
+              htmlFor={avatarInputId}
+              aria-disabled={photoBusy}
+              aria-busy={uploadPhoto.isPending}
+            >
+              {uploadPhoto.isPending ? 'Subiendo…' : avatarPath ? 'Cambiar foto' : 'Subir foto'}
+            </label>
+            <input
+              ref={fileRef}
+              id={avatarInputId}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handlePhoto}
+              disabled={photoBusy}
+              aria-describedby={`${avatarInputId}-hint`}
+              className="avatar-upload__input"
+            />
+
+            {avatarPath ? (
+              <button
+                type="button"
+                className="control-quiet"
+                onClick={() => removePhoto.mutate()}
+                disabled={photoBusy}
+                aria-busy={removePhoto.isPending}
+              >
+                {removePhoto.isPending ? 'Quitando…' : 'Quitar foto'}
+              </button>
+            ) : null}
+          </div>
+
+          <p className="field-hint" id={`${avatarInputId}-hint`}>
+            PNG, JPEG o WebP, hasta 2 MB. Se recorta en círculo y se ve en el encabezado y en tu
+            perfil.
+          </p>
+
+          <ActionFeedback feedback={avatarNotice.feedback} />
+        </div>
+      </section>
+
+      <hr className="rule my-6" />
+
       <form noValidate onSubmit={handleSubmit} aria-busy={save.isPending} className="flex flex-col gap-6">
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="field">
@@ -156,7 +273,7 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
           </div>
         </div>
 
-        <ActionFeedback feedback={feedback} />
+        <ActionFeedback feedback={formNotice.feedback} />
 
         <div className="flex flex-wrap items-center gap-4">
           <button type="submit" className="control-primary" disabled={save.isPending} aria-busy={save.isPending}>

@@ -92,6 +92,34 @@ Códigos de error estables (el frontend traduce códigos, no mensajes):
 | `KR008` | `not_a_platform_admin` | Intentó quitar un rol que la cuenta no tiene. |
 | `42501` | — | Sin sesión (`anon`) o sin privilegio sobre la función/tabla. |
 
+## Foto de perfil
+
+La foto de perfil son dos piezas: una columna con la **ruta** del objeto y un bucket de Storage con
+sus políticas.
+
+- `public.profiles.avatar_path text` (nullable) guarda la ruta dentro del bucket, por ejemplo
+  `<uid>/foto.png`. **Nunca una URL**: el cliente arma la URL pública con el bucket y el cambio de
+dominio o de proyecto no invalida la fila.
+- Constraint `profiles_avatar_path_valid`: si no es nula, la ruta empieza con `id::text || '/'`,
+  no contiene `..` y no pasa de 200 caracteres. Cada persona escribe solo en su carpeta.
+- Escribir `avatar_path` no necesita política nueva ni RPC: la política existente
+  `profiles_update_self` (`id = auth.uid()`) ya cubre la columna.
+- Bucket `avatars`: público (la foto se ve en la página pública del torneo, sin sesión), límite de
+  **2 MiB** por archivo y solo `image/png`, `image/jpeg`, `image/webp`.
+
+Políticas sobre `storage.objects`, todas acotadas a `bucket_id = 'avatars'`:
+
+| Operación | Roles | Regla |
+| --- | --- | --- |
+| `select` (`avatars_select_public`) | `anon`, `authenticated` | lectura total del bucket: es público |
+| `insert` (`avatars_insert_own`) | `authenticated` | `(storage.foldername(name))[1] = auth.uid()::text` |
+| `update` (`avatars_update_own`) | `authenticated` | misma regla en `using` y en `with check` |
+| `delete` (`avatars_delete_own`) | `authenticated` | misma regla |
+
+Lectura pública no implica escritura pública: nadie puede pisar ni borrar la carpeta de otra
+persona, y `anon` no escribe. Storage aplica el límite de tamaño y de mime antes de llegar a la
+tabla.
+
 ## Validación antes de cerrar
 
 - `pnpm db:reset` reproducible desde cero, sin error.
