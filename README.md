@@ -25,7 +25,9 @@ vive en la base de datos y se expone por RPC. El detalle y el porqué están en
 
 ## Estado
 
-Definiciones cerradas y documentación de arranque escrita. El código todavía no existe.
+**Fase 0 — configuración.** El monorepo está armado, el backend corre localmente sobre Supabase con
+RLS y tests en verde, y el frontend compila, pasa sus tests y muestra la portada pública vacía
+contra la base local.
 
 | Documento | Qué define |
 | --- | --- |
@@ -35,11 +37,54 @@ Definiciones cerradas y documentación de arranque escrita. El código todavía 
 | [`docs/rules-cmas.md`](docs/rules-cmas.md) | Reglamento CMAS v13 codificado. Normativo. |
 | [`AGENTS.md`](AGENTS.md) | Reglas del repositorio para los agentes. |
 
+## Estructura
+
+```text
+frontend/   SPA de React (Vite + Tailwind v4 + TanStack). Se publica en GitHub Pages.
+backend/    Supabase: migraciones, RLS, RPC, tests pgTAP y seed.
+docs/       Producto, alcance, arquitectura y reglamento.
+.agents/    Skills de diseño (Impeccable, Intent).
+.pi/        Agentes del equipo y plantillas de prompts.
+```
+
+Cada herramienta propia del proyecto usa su carpeta de primer nivel (`mcp/`, `cli/`, …).
+
 ## Requisitos
 
-- Node 26 y pnpm
-- [Supabase CLI](https://supabase.com/docs/guides/cli) — **pendiente de instalar**
-- Docker (para el Supabase local)
+- Node 26 y pnpm 12
+- Docker (para el Supabase local; el CLI viene como devDependency de `backend/`)
+
+## Puesta en marcha
+
+```bash
+pnpm install
+pnpm db:start     # Supabase local: Postgres, Auth y Studio
+pnpm db:reset     # migraciones + seed
+pnpm db:types     # tipos TypeScript del esquema
+pnpm dev          # http://localhost:5173
+```
+
+Validación:
+
+```bash
+pnpm db:test                                  # pgTAP del backend
+pnpm --filter @krono/frontend typecheck       # tipos del frontend
+pnpm --filter @krono/frontend test            # Vitest
+```
+
+### Variables de entorno del frontend
+
+`frontend/.env.local` (no se versiona) con `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`. En un
+build de Pages se toman de los secretos del repositorio. Sin ellas la portada muestra un aviso en
+lugar de romperse.
+
+## Despliegue
+
+`.github/workflows/deploy-frontend.yml` compila `frontend/`, copia `index.html` a `404.html` y
+publica en GitHub Pages.
+
+> **Bloqueante actual:** GitHub Pages en repositorios privados requiere un plan pago. Con cuenta
+gratuita el repositorio debe ser público para publicar el sitio.
 
 ## Equipo de agentes
 

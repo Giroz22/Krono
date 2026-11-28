@@ -31,8 +31,27 @@ reincidencia: se leen de ahí y, cuando el documento no alcanza, se pregunta.
 | `.pi/agents/` | Definición de los tres agentes del equipo. |
 | `.agents/skills/` | Skills de diseño: Impeccable e Intent. Solo las usa el agente frontend. |
 | `frontend/` | SPA de React (Vite + Tailwind + TanStack). Se publica en GitHub Pages. |
-| `supabase/` | Migraciones, políticas RLS, funciones RPC, Edge Functions, tests y seed. |
+| `backend/` | Backend: `supabase/` con migraciones, políticas RLS, funciones RPC, tests y seed. |
 | `.github/workflows/` | Build y deploy a Pages. |
+
+## Convención de carpetas
+
+Cada pieza del producto ocupa su propia carpeta de primer nivel: `frontend/`, `backend/` y, cuando
+exista, `mcp/` para un servidor MCP, `cli/` para una herramienta de línea de comandos, etc. Nada
+de mezclar capas en una carpeta compartida. Un paquete nuevo se declara en `pnpm-workspace.yaml`
+y se vincula con `pnpm --filter`.
+
+## Comandos
+
+| Comando | Qué hace |
+| --- | --- |
+| `pnpm install` | Instala todo el workspace |
+| `pnpm db:start` / `pnpm db:stop` | Levanta o baja el Supabase local (Docker) |
+| `pnpm db:reset` | Aplica migraciones + seed desde cero |
+| `pnpm db:types` | Regenera `frontend/src/lib/database.types.ts` |
+| `pnpm db:test` | Corre los tests pgTAP del backend |
+| `pnpm dev` | SPA en <http://localhost:5173> |
+| `pnpm build` | Build de producción |
 
 ## Restricciones innegociables del despliegue
 
@@ -81,8 +100,8 @@ principal y el trabajo se hace en esta sesión respetando los mismos límites.
 ## Calidad antes de cerrar
 
 - Backend: `supabase db reset` reproducible desde cero y `supabase test db` en verde.
-- Frontend: build sin errores de tipos, y verificación visual en navegador real (no basta con
-  "compila"): captura a 1440 y 390 de cada superficie tocada.
+- Frontend: `pnpm --filter @krono/frontend typecheck` y `test` en verde, y verificación visual en
+  navegador real (no basta con "compila"): captura a 1440 y 390 de cada superficie tocada.
 - Un cambio sin validación ejecutada se reporta como no verificado, nunca como terminado.
 
 ## Memoria

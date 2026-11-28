@@ -1,0 +1,20 @@
+{
+  "name": "krono",
+  "private": true,
+  "packageManager": "pnpm@12.22.0",
+  "scripts": {
+    "dev": "pnpm --filter @krono/frontend dev",
+    "build": "pnpm --filter @krono/frontend build",
+    "lint": "pnpm -r lint",
+    "test": "pnpm -r test",
+    "db:start": "pnpm --filter @krono/backend db:start",
+    "db:stop": "pnpm --filter @krono/backend db:stop",
+    "db:reset": "pnpm --filter @krono/backend db:reset",
+    "db:types": "pnpm --filter @krono/backend db:types",
+    "db:test": "pnpm --filter @krono/backend db:test",
+    "setup": "pnpm install && pnpm db:start && pnpm db:reset && pnpm db:types"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

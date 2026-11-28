@@ -1,0 +1,5 @@
+-- Datos sintéticos para desarrollo local.
+--
+-- Deliberadamente vacío en torneos: la portada pública de la v1 se valida contra una
+-- lista vacía (estado "todavía no hay torneos"). Los datos de demostración se agregan
+-- cuando existan equipos y fixture, siempre marcados como sintéticos.

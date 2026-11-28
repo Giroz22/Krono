@@ -40,20 +40,25 @@ frontend/
     routes/          # rutas tipadas (TanStack Router)
     features/        # tournaments, teams, rosters, registrations, fixtures, standings
     components/      # piezas compartidas
-    lib/             # cliente Supabase, i18n, formateo, auth
+    lib/             # cliente Supabase, tips generados, i18n, formateo
     styles/          # tokens y capas de Tailwind
   e2e/               # Playwright
 
-supabase/
-  migrations/        # esquema, políticas RLS, funciones, catálogo de sanciones
-  functions/         # Edge Functions (Deno)
-  tests/             # pgTAP sobre el dominio
-  seed.sql           # datos sintéticos, marcados como tales
-  config.toml
+backend/
+  supabase/
+    migrations/      # esquema, políticas RLS, funciones, catálogo de sanciones
+    functions/       # Edge Functions (Deno)
+    tests/           # pgTAP sobre el dominio
+    seed.sql         # datos sintéticos, marcados como tales
+    config.toml
 
 .github/workflows/   # build y deploy a Pages
 docs/
 ```
+
+Cada herramienta propia del proyecto ocupa su carpeta de primer nivel (`mcp/`, `cli/`, …). El CLI de
+Supabase vive como devDependency de `backend/`, así que todos los comandos de base de datos corren
+con la versión fijada del repo, no con una instalación global.
 
 ## Dónde vive cada cosa
 
@@ -159,29 +164,36 @@ El contrato no es un documento aparte: es el **esquema** y la **firma de las fun
 
 ```text
 push a main
-  └─ GitHub Actions
-       ├─ instala dependencias y corre tests
+  └─ GitHub Actions (.github/workflows/deploy-frontend.yml)
+       ├─ pnpm install --frozen-lockfile
+       ├─ tests del frontend
        ├─ vite build con VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_BASE_PATH
        ├─ copia dist/index.html a dist/404.html   (fallback de SPA en Pages)
        └─ deploy a GitHub Pages
 ```
 
-- El base path debe coincidir con el nombre del repositorio en Pages; se inyecta en build, no se
-  hardcodea.
+- El base path se inyecta en build con `VITE_BASE_PATH=/<repo>/`, no se hardcodea en el código.
+- `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` son **secretos del repositorio** en GitHub. Un
+  build sin ellos no rompe: la portada muestra el aviso "todavía no está conectado a su base de
+  datos".
 - Solo variables públicas en el build. Cualquier cosa que parezca secreta va a una Edge Function.
 - Las migraciones se aplican con `supabase db push` desde el entorno local o un workflow manual,
   nunca automáticamente desde un push a `main` en la v1.
+- **Requisito de plan:** GitHub Pages en repositorios **privados** requiere un plan pago. Con
+  cuenta gratuita, el repositorio tiene que ser público para publicar el sitio.
 
 ## Desarrollo local
 
 ```bash
-supabase start          # Postgres, Auth y Studio locales
-supabase db reset       # migraciones + seed sintético
+pnpm install
+pnpm db:start           # Postgres, Auth y Studio locales (Docker)
+pnpm db:reset           # migraciones + seed sintético
+pnpm db:types           # tipos TypeScript para el cliente
 pnpm dev                # SPA contra el Supabase local
-supabase gen types typescript --local > frontend/src/lib/database.types.ts
 ```
 
-Requiere el CLI de Supabase instalado (no está en la máquina todavía).
+El CLI de Supabase es una devDependency de `backend/` (versión fijada en el repo); no hace falta
+instalarlo global. El estado del stack local se consulta con `pnpm --filter @krono/backend status`.
 
 ## Riesgos aceptados
 
