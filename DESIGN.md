@@ -218,9 +218,12 @@ neón. Es el único lugar donde el subrayado aparece.
 **Regla.** Línea de 1px con degradado que se apaga en los extremos.
 
 **Selector de apariencia (segmented).** Dos opciones, `Noche` y `Día`, dentro de un contenedor de
-borde fino. Cada opción mide 44px de alto. El estado activo **no** se llena de neón de noche: se
-tiñe al 18% con texto neón, porque el titular ya es dueño del acento. De día el activo es verde
-de tinta con texto blanco. La preferencia se guarda y también se puede forzar con `?theme=light`.
+borde fino. Cada opción es un cuadrado de 44px con su icono a 16px: **no lleva texto visible**, el
+nombre accesible viaja en texto oculto (`sr-only`) para que un lector de pantalla siga anunciando
+`Noche` y `Día`, y el `title` da la frase de ayuda al mouse. El estado activo **no** se llena de neón
+de noche: se tiñe al 18% con el icono en neón, porque el titular ya es dueño del acento. De día el
+activo es verde de tinta con icono blanco. La preferencia se guarda y también se puede forzar con
+`?theme=light`.
 
 **Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
 qué va a aparecer ahí. Es información, no relleno.
@@ -228,7 +231,8 @@ qué va a aparecer ahí. Es información, no relleno.
 **Iconografía.** [Lucide](https://lucide.dev) (`lucide-react`, licencia ISC). Un solo trazo de
 1.5px y `currentColor`, sin excepción. Tamaños: 14px junto a texto de etiqueta, 16px en enlaces y
 controles, 20px cuando un icono encabeza un bloque. Los iconos acompañan una palabra, no la
-reemplazan: un icono sin etiqueta solo se acepta en un control con `aria-label`. Nunca emojis,
+reemplazan: un icono sin etiqueta visible solo se acepta en un control cuyo nombre accesible siga
+existiendo (texto oculto o `aria-label`). Nunca emojis,
 glifos Unicode ni iconos de dos familias distintas en la misma pantalla. Todo icono puramente
 decorativo lleva `aria-hidden`.
 

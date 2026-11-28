@@ -31,8 +31,8 @@ export function ThemeToggle() {
           onClick={() => choose(value)}
           className="segmented-item"
         >
-          <Icon aria-hidden className="icon" size={14} />
-          {label}
+          <Icon aria-hidden className="icon" size={16} />
+          <span className="sr-only">{label}</span>
         </button>
       ))}
     </div>

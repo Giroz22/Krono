@@ -43,4 +43,14 @@ describe('ThemeToggle', () => {
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark')
   })
+
+  it('es solo iconos: el nombre accesible vive en texto oculto', () => {
+    render(<ThemeToggle />)
+
+    for (const name of ['Noche', 'Día']) {
+      const option = screen.getByRole('button', { name })
+      expect(option.querySelector('span')).toHaveClass('sr-only')
+      expect(option.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    }
+  })
 })
