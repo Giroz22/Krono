@@ -6,76 +6,165 @@
    DARK NEON PREMIUM — sistema de diseño de Krono.
    El mundo se llama "Pileta iluminada": agua y estructura vistas de noche,
    bajo reflectores, con las líneas de calle marcadas en neón.
-   Los tokens son normativos; ver DESIGN.md en la raíz del repo.
+
+   Dos superficies, un solo sistema:
+   - Noche (por defecto): la identidad completa, con luz y glow.
+   - Día / exterior: mismo tipografía, misma grilla, alto contraste y cero
+     glow, para operar bajo el sol de la pileta.
+
+   Los nombres de los tokens son roles, no colores literales: `frost` es
+   "texto principal" en ambas superficies. Los valores cambian con el tema.
+   Ver DESIGN.md en la raíz del repo.
    ========================================================================== */
 
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-base: #050908;
+  --surface-raised: #101714;
+  --surface-deep: #063c40;
+
+  --text-strong: #f5f7f5;
+  --text-dim: #b4c7bf;
+
+  --accent: #00ff55;
+  --accent-soft: #7cfc00;
+  --accent-line: #00a84f;
+  --accent-focus: #00cfcb;
+  --detail: #d9a52e;
+  --detail-alt: #b45bff;
+
+  --page-light: radial-gradient(1200px 600px at 50% -10%, rgba(0, 207, 203, 0.07), transparent 70%),
+    radial-gradient(1000px 520px at 50% 104%, rgba(0, 168, 79, 0.07), transparent 70%),
+    radial-gradient(700px 420px at 94% 86%, rgba(6, 60, 64, 0.5), transparent 70%);
+
+  --panel-border: color-mix(in srgb, var(--accent-line) 32%, transparent);
+  --panel-inset: inset 0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent);
+  --panel-shadow: 0 22px 60px -52px color-mix(in srgb, var(--accent-line) 80%, transparent);
+  --panel-blur: blur(2px);
+  --panel-bg: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+
+  --rule-paint: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--accent-line) 45%, transparent) 18%,
+    color-mix(in srgb, var(--accent-line) 45%, transparent) 82%,
+    transparent
+  );
+
+  --accent-glow: 0 0 28px color-mix(in srgb, var(--accent) 38%, transparent),
+    0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+  --control-bg: color-mix(in srgb, var(--accent) 8%, transparent);
+  --control-border: color-mix(in srgb, var(--accent) 45%, transparent);
+  --control-bg-hover: color-mix(in srgb, var(--accent) 16%, transparent);
+  --control-bg-active: color-mix(in srgb, var(--accent) 24%, transparent);
+  --control-halo: 0 0 34px -12px color-mix(in srgb, var(--accent) 70%, transparent);
+  --selection-bg: var(--accent);
+  --selection-text: var(--surface-base);
+
+  /* El titular es dueño del neón: el control activo se enciende a media luz. */
+  --segment-active-bg: color-mix(in srgb, var(--accent) 18%, transparent);
+  --segment-active-text: var(--accent);
+  --segment-active-border: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --surface-base: #f3f6f3;
+  --surface-raised: #ffffff;
+  --surface-deep: #e2eae5;
+
+  --text-strong: #07100c;
+  --text-dim: #3a4a43;
+
+  /* El neón puro no se lee sobre claro: se oscurece hasta ser verde de tinta. */
+  --accent: #00723a;
+  --accent-soft: #00672f;
+  --accent-line: #00a84f;
+  --accent-focus: #00767e;
+  --detail: #7a5710;
+  --detail-alt: #6b2f9e;
+
+  --page-light: none;
+
+  --panel-border: #ccd8d1;
+  --panel-inset: inset 0 0 0 transparent;
+  --panel-shadow: none;
+  --panel-blur: none;
+  --panel-bg: var(--surface-raised);
+
+  --rule-paint: linear-gradient(90deg, transparent, #c2d0c8 12%, #c2d0c8 88%, transparent);
+
+  --accent-glow: none;
+  --control-bg: var(--surface-raised);
+  --control-border: #b9c9c0;
+  --control-bg-hover: #eef5f0;
+  --control-bg-active: #e2ece6;
+  --control-halo: none;
+  --selection-bg: #07100c;
+  --selection-text: #00ff55;
+
+  --segment-active-bg: var(--accent);
+  --segment-active-text: #ffffff;
+  --segment-active-border: var(--accent);
+}
+
+@theme inline {
+  --color-void: var(--surface-base);
+  --color-carbon: var(--surface-raised);
+  --color-carbon-raised: var(--surface-deep);
+  --color-petrol: var(--surface-deep);
+  --color-neon: var(--accent);
+  --color-lime: var(--accent-soft);
+  --color-emerald: var(--accent-line);
+  --color-turquoise: var(--accent-focus);
+  --color-frost: var(--text-strong);
+  --color-frost-dim: var(--text-dim);
+  --color-gold: var(--detail);
+  --color-violet: var(--detail-alt);
+}
+
 @theme {
-  /* Superficies */
-  --color-void: #050908;
-  --color-carbon: #101714;
-  --color-carbon-raised: #16211d;
-  --color-petrol: #063c40;
-
-  /* Acento principal */
-  --color-neon: #00ff55;
-  --color-lime: #7cfc00;
-  --color-emerald: #00a84f;
-  --color-turquoise: #00cfcb;
-
-  /* Texto */
-  --color-frost: #f5f7f5;
-  --color-frost-dim: #b4c7bf;
-
-  /* Detalles premium */
-  --color-gold: #d9a52e;
-  --color-violet: #b45bff;
-
-  /* Tipografía */
   --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* Formas */
   --radius-panel: 14px;
   --radius-control: 10px;
 }
 
 @layer base {
   html {
-    background-color: var(--color-void);
-    color-scheme: dark;
+    background-color: var(--surface-base);
     -webkit-text-size-adjust: 100%;
   }
 
   body {
-    background-color: var(--color-void);
-    color: var(--color-frost);
+    background-color: var(--surface-base);
+    background-image: var(--page-light);
+    background-attachment: fixed;
+    color: var(--text-strong);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     min-height: 100dvh;
-
-    /* Luz de pileta: profundidad ambiental, nunca un degradado plano. */
-    background-image:
-      radial-gradient(1200px 600px at 50% -10%, rgba(0, 207, 203, 0.07), transparent 70%),
-      radial-gradient(1000px 520px at 50% 104%, rgba(0, 168, 79, 0.07), transparent 70%),
-      radial-gradient(700px 400px at 92% 88%, rgba(6, 60, 64, 0.55), transparent 70%);
-    background-attachment: fixed;
   }
 
   ::selection {
-    background-color: var(--color-neon);
-    color: var(--color-void);
+    background-color: var(--selection-bg);
+    color: var(--selection-text);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-turquoise);
+    outline: 2px solid var(--accent-focus);
     outline-offset: 3px;
     border-radius: 2px;
   }
 
   * {
-    caret-color: var(--color-neon);
-    scrollbar-color: color-mix(in srgb, var(--color-emerald) 55%, transparent) var(--color-void);
+    caret-color: var(--accent);
+    scrollbar-color: color-mix(in srgb, var(--accent-line) 55%, transparent) var(--surface-base);
     scrollbar-width: thin;
   }
 
@@ -85,13 +174,13 @@
   }
 
   ::-webkit-scrollbar-track {
-    background-color: var(--color-void);
+    background-color: var(--surface-base);
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--color-emerald) 55%, transparent);
+    background-color: color-mix(in srgb, var(--accent-line) 55%, transparent);
     border-radius: 999px;
-    border: 2px solid var(--color-void);
+    border: 2px solid var(--surface-base);
   }
 
   h1,
@@ -114,28 +203,20 @@
 }
 
 @layer components {
-  /* Superficie de contenido: borde fino luminoso, brillo interior y luz derramada. */
+  /* Superficie de contenido: borde fino y, de noche, luz derramada. */
   .panel {
-    background-color: color-mix(in srgb, var(--color-carbon) 92%, transparent);
-    border: 1px solid color-mix(in srgb, var(--color-emerald) 32%, transparent);
+    background-color: var(--panel-bg);
+    border: 1px solid var(--panel-border);
     border-radius: var(--radius-panel);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--color-neon) 12%, transparent),
-      0 22px 60px -52px color-mix(in srgb, var(--color-emerald) 80%, transparent);
-    backdrop-filter: blur(2px);
+    box-shadow: var(--panel-inset), var(--panel-shadow);
+    backdrop-filter: var(--panel-blur);
   }
 
   /* Línea divisoria editorial: se enciende en el centro y se apaga en los bordes. */
   .rule {
     height: 1px;
     border: 0;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--color-emerald) 45%, transparent) 18%,
-      color-mix(in srgb, var(--color-emerald) 45%, transparent) 82%,
-      transparent
-    );
+    background: var(--rule-paint);
   }
 
   .label {
@@ -144,7 +225,7 @@
     font-weight: 500;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: color-mix(in srgb, var(--color-frost-dim) 88%, var(--color-emerald));
+    color: color-mix(in srgb, var(--text-dim) 88%, var(--accent-line));
   }
 
   .display-title {
@@ -157,23 +238,49 @@
   }
 
   .neon-word {
-    color: var(--color-neon);
-    text-shadow:
-      0 0 28px color-mix(in srgb, var(--color-neon) 38%, transparent),
-      0 0 2px color-mix(in srgb, var(--color-neon) 60%, transparent);
+    position: relative;
+    color: var(--accent);
+    text-shadow: var(--accent-glow);
+  }
+
+  /* De día el neón no puede ser texto: la palabra queda en tinta verde y el neón
+     pasa a ser una barra de marcador debajo, con aire propio para no chocar con la
+     línea siguiente (leading 0.94). */
+  [data-theme="light"] .neon-word {
+    color: var(--accent);
+    padding-bottom: 0.1em;
+    background-image: linear-gradient(#00ff55, #00ff55);
+    background-size: 100% 0.085em;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    text-shadow: none;
+  }
+
+  .detail-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--detail);
+    box-shadow: 0 0 12px 2px color-mix(in srgb, var(--detail) 40%, transparent);
+  }
+
+  [data-theme="light"] .detail-dot {
+    background-color: #00ff55;
+    box-shadow: none;
   }
 
   .link-quiet {
-    color: var(--color-frost-dim);
+    color: var(--text-dim);
     text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--color-emerald) 70%, transparent);
+    text-decoration-color: color-mix(in srgb, var(--accent-line) 70%, transparent);
     text-underline-offset: 4px;
     transition: color 160ms ease, text-decoration-color 160ms ease;
   }
 
   .link-quiet:hover {
-    color: var(--color-neon);
-    text-decoration-color: var(--color-neon);
+    color: var(--accent);
+    text-decoration-color: var(--accent);
   }
 
   .control {
@@ -183,9 +290,9 @@
     min-height: 44px;
     padding: 0 1.25rem;
     border-radius: var(--radius-control);
-    border: 1px solid color-mix(in srgb, var(--color-neon) 45%, transparent);
-    background-color: color-mix(in srgb, var(--color-neon) 8%, transparent);
-    color: var(--color-frost);
+    border: 1px solid var(--control-border);
+    background-color: var(--control-bg);
+    color: var(--text-strong);
     font-family: var(--font-display);
     font-size: 0.8125rem;
     font-weight: 600;
@@ -199,13 +306,53 @@
   }
 
   .control:hover {
-    background-color: color-mix(in srgb, var(--color-neon) 16%, transparent);
-    border-color: var(--color-neon);
-    box-shadow: 0 0 34px -12px color-mix(in srgb, var(--color-neon) 70%, transparent);
+    background-color: var(--control-bg-hover);
+    border-color: var(--accent);
+    box-shadow: var(--control-halo);
   }
 
   .control:active {
-    background-color: color-mix(in srgb, var(--color-neon) 24%, transparent);
+    background-color: var(--control-bg-active);
+  }
+
+  .segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+  }
+
+  .segmented-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+  }
+
+  .segmented-item:hover {
+    color: var(--text-strong);
+    background-color: var(--control-bg-hover);
+  }
+
+  .segmented-item[aria-pressed="true"] {
+    background-color: var(--segment-active-bg);
+    border-color: var(--segment-active-border);
+    color: var(--segment-active-text);
   }
 
   /* Momento de entrada único: el contenido se enciende, no "aparece". */

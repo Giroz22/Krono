@@ -50,7 +50,7 @@ Configurado a nivel de proyecto en `.pi/mcp.json` contra el servidor hospedado, 
 | [`docs/SCOPE-V1.md`](docs/SCOPE-V1.md) | Qué entra en la v1, qué no, y las preguntas abiertas. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Stack, dónde vive cada cosa, modelo de datos y deploy. |
 | [`docs/rules-cmas.md`](docs/rules-cmas.md) | Reglamento CMAS v13 codificado. Normativo. |
-| [`DESIGN.md`](DESIGN.md) | Sistema visual **DARK NEON PREMIUM**: paleta, tipografía, profundidad y componentes. |
+| [`DESIGN.md`](DESIGN.md) | Sistema visual **DARK NEON PREMIUM**: paleta, tipografía, profundidad, componentes y las dos superficies (noche / exterior). |
 | [`AGENTS.md`](AGENTS.md) | Reglas del repositorio para los agentes. |
 
 ## Estructura

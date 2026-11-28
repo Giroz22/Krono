@@ -14,6 +14,13 @@ colors:
   frost-dim: "#b4c7bf"
   gold: "#d9a52e"
   violet: "#b45bff"
+  outdoor-surface: "#f3f6f3"
+  outdoor-raised: "#ffffff"
+  outdoor-text: "#07100c"
+  outdoor-text-dim: "#3a4a43"
+  outdoor-accent: "#00723a"
+  outdoor-line: "#ccd8d1"
+  outdoor-detail: "#7a5710"
 typography:
   display:
     fontFamily: "Space Grotesk Variable, ui-sans-serif, system-ui, sans-serif"
@@ -83,6 +90,12 @@ El contraste es alto y deliberado. El verde neón es el protagonista cromático 
 pequeñas y precisas: una palabra del titular, un borde encendido, un foco. El resto del sistema
 vive en negro profundo, carbón y blanco frío.
 
+El sistema tiene **dos superficies** y una sola identidad. La **noche** es la apariencia por
+defecto y la que se ve en la portada. La **exterior** (día) es la misma grilla, la misma
+tipografía y el mismo verde, con alto contraste y sin glow, para operar bajo el sol de la pileta
+donde el negro con neón es ilegible. El usuario elige la apariencia en el encabezado y la
+preferencia se recuerda.
+
 La dirección fue fijada por el usuario (brief *DARK NEON PREMIUM*) antes de escribir la primera
 pantalla. Este documento la traduce a tokens y reglas para que cualquier pantalla nueva —de
 frontend, de mesa de control o de consulta pública— pertenezca al mismo sistema en lugar de
@@ -106,6 +119,25 @@ caer en gris neutro.
 **Detalles premium.** `gold #d9a52e` para un detalle por pantalla como máximo: un contador, un
 punto, una marca. `violet #b45bff` para acentos secundarios y selección de texto. Si una pantalla
 necesita los dos en el mismo bloque, hay uno de más.
+
+### Superficie exterior (día)
+
+Mismos roles, valores distintos. El token cambia de valor, nunca de nombre: `frost` sigue siendo
+"texto principal".
+
+| Rol | Noche | Exterior |
+| --- | --- | --- |
+| Fondo de página | `void #050908` | `#f3f6f3` (verde muy claro, no blanco puro: menos brillo al sol) |
+| Superficie | `carbon #101714` | `#ffffff` |
+| Texto principal | `frost #f5f7f5` | `#07100c` |
+| Texto secundario | `frost-dim #b4c7bf` | `#3a4a43` |
+| Acento de texto | `neon #00ff55` | `#00723a` (verde de tinta: 4.5:1 sobre el fondo claro) |
+| Línea estructural | `emerald #00a84f` | `#ccd8d1` |
+| Detalle premium | `gold #d9a52e` | `#7a5710` |
+
+El `#00ff55` sigue existiendo de día, pero nunca como texto: aparece como **barra de marcador**
+debajo de la palabra de acento y como punto de marca junto al logotipo. Es la firma cromática que
+sobrevive a la luz.
 
 Reglas duras: nada de pasteles. Ningún texto pierde el contraste mínimo (4.5:1 en cuerpo, 3:1 en
 texto grande) por conseguir un efecto. El color nunca es la única señal de un estado.
@@ -152,6 +184,10 @@ La profundidad viene de la luz, no de la sombra dura. Se declara una sola vez po
   sobre el negro. Profundidad ambiental, sin texturas ruidosas ni grano.
 - **Foco:** anillo de 2px en `turquoise` con 3px de separación, siempre visible por teclado.
 
+**De día no hay sombras ni desenfoques.** La profundidad se declara con bordes sólidos de 1px y
+fondo blanco sobre el gris verdoso de la página. El glow se apaga por completo: al sol no se ve y
+ensucia el contraste. `backdrop-filter` también se apaga.
+
 Prohibido: sombras duras de offset sin desenfoque, halos sin desplazamiento usados como adorno, y
 más de un nivel de sombra en la misma pantalla.
 
@@ -182,6 +218,11 @@ neón. Es el único lugar donde el subrayado aparece.
 
 **Regla.** Línea de 1px con degradado que se apaga en los extremos.
 
+**Selector de apariencia (segmented).** Dos opciones, `Noche` y `Día`, dentro de un contenedor de
+borde fino. Cada opción mide 44px de alto. El estado activo **no** se llena de neón de noche: se
+tiñe al 18% con texto neón, porque el titular ya es dueño del acento. De día el activo es verde
+de tinta con texto blanco. La preferencia se guarda y también se puede forzar con `?theme=light`.
+
 **Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
 qué va a aparecer ahí. Es información, no relleno.
 
@@ -199,6 +240,10 @@ qué va a aparecer ahí. Es información, no relleno.
 **Don't**
 
 - No usar verde neón como fondo extenso, ni texto degradado, ni halos sin dirección.
+- No usar `#00ff55` como color de texto sobre fondo claro: ahí el acento es tinta verde y el neón
+  queda para la barra, el punto o el relleno.
+- No encender el mismo elemento dos veces por superficie: si el titular tiene neón, el control
+  activo se atenúa.
 - No saturar: si una pantalla ya tiene neón en el titular y en el borde del panel, el botón no
   vuelve a encenderse.
 - No reemplazar información por decoración. La legibilidad gana siempre.
@@ -208,5 +253,6 @@ qué va a aparecer ahí. Es información, no relleno.
   sintéticos.
 - No usar una cara del sistema como voz display: las familias se auto-hospedan y son parte del
   sistema.
-- No romper la identidad al cambiar de pantalla: fondo oscuro, luz neón, verde protagonista,
-  alto contraste, tipografía contundente y acabados premium se mantienen siempre.
+- No romper la identidad al cambiar de pantalla ni de superficie: verde protagonista, alto
+  contraste, tipografía contundente y acabados premium se mantienen siempre; lo que cambia entre
+  noche y día es la luz, no el sistema.

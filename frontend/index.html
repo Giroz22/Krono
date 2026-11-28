@@ -1,14 +1,38 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="dark light" />
     <title>Krono · Torneos de hockey subacuático</title>
     <meta
       name="description"
       content="Fixture, tabla de posiciones y sanciones de torneos de hockey subacuático, en un solo lugar."
     />
+    <script>
+      // Aplica el tema guardado antes del primer paint para no destellar el tema equivocado.
+      ;(function () {
+        var theme = null
+        // 1) ?theme=light|dark permite abrir la apariencia exterior desde un enlace.
+        try {
+          var fromUrl = new URLSearchParams(window.location.search).get('theme')
+          if (fromUrl === 'light' || fromUrl === 'dark') theme = fromUrl
+        } catch (error) {
+          theme = null
+        }
+        // 2) Preferencia guardada. Sin preferencia, la identidad de noche es el default:
+        //    la apariencia exterior se elige, no se hereda del sistema.
+        if (!theme) {
+          try {
+            var stored = localStorage.getItem('krono-theme')
+            if (stored === 'light' || stored === 'dark') theme = stored
+          } catch (error) {
+            theme = null
+          }
+        }
+        document.documentElement.setAttribute('data-theme', theme || 'dark')
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

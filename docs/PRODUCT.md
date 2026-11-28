@@ -163,3 +163,5 @@ Restricciones que siguen vigentes:
 - La información nunca depende solo del color (estado de un partido, sanción activa, equipo
   clasificado).
 - Textos en español e inglés; el contenido de usuario no se incrusta en el código.
+- Dos apariencias del mismo sistema: **noche** (por defecto) y **exterior** (alto contraste, sin
+  glow) para operar bajo el sol de la pileta. La persona elige, y la preferencia se recuerda.

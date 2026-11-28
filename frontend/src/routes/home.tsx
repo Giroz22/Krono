@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { TournamentList, type TournamentListState } from '@/features/tournaments/TournamentList'
 import { publicTournamentsQuery } from '@/features/tournaments/publicTournaments'
 import { isSupabaseConfigured } from '@/lib/supabase'
@@ -12,12 +13,15 @@ const facts = [
 export function HomePage() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
-      <header className="flex items-center justify-between gap-4 py-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 py-5">
         <div className="flex items-center gap-3">
           <span className="font-display text-base font-bold uppercase tracking-[0.34em]">Krono</span>
-          <span aria-hidden className="size-1.5 rounded-full bg-gold shadow-[0_0_12px_2px] shadow-gold/40" />
+          <span aria-hidden className="detail-dot" />
         </div>
-        <span className="label">Hockey subacuático</span>
+        <div className="flex items-center gap-4">
+          <span className="label hidden sm:inline">Hockey subacuático</span>
+          <ThemeToggle />
+        </div>
       </header>
 
       <hr className="rule" />
@@ -32,7 +36,7 @@ export function HomePage() {
               <span aria-hidden className="block">
                 Los torneos de hockey
               </span>
-              <span aria-hidden className="neon-word block">
+              <span aria-hidden className="neon-word block w-fit">
                 subacuático
               </span>
               <span aria-hidden className="block">
