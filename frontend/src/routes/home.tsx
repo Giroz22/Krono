@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { ArrowUpRight } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { TournamentList, type TournamentListState } from '@/features/tournaments/TournamentList'
 import { publicTournamentsQuery } from '@/features/tournaments/publicTournaments'
@@ -85,8 +86,12 @@ export function HomePage() {
         <hr className="rule" />
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-frost-dim">Krono — gestión de torneos de hockey subacuático</p>
-          <a href="https://github.com/Giroz22/Krono" className="link-quiet text-sm">
+          <a
+            href="https://github.com/Giroz22/Krono"
+            className="link-quiet inline-flex items-center gap-1.5 text-sm"
+          >
             Código fuente
+            <ArrowUpRight aria-hidden className="icon" size={14} />
           </a>
         </div>
       </footer>

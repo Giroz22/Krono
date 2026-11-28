@@ -1,9 +1,15 @@
 import { useState } from 'react'
+import { Moon, Sun } from 'lucide-react'
 import { applyTheme, readTheme, type Theme } from '@/lib/theme'
 
-const options: { value: Theme; label: string; title: string }[] = [
-  { value: 'dark', label: 'Noche', title: 'Apariencia de noche, con luz neón' },
-  { value: 'light', label: 'Día', title: 'Apariencia exterior, alto contraste y sin brillos' },
+const options: {
+  value: Theme
+  label: string
+  title: string
+  Icon: typeof Moon
+}[] = [
+  { value: 'dark', label: 'Noche', title: 'Apariencia de noche, con luz neón', Icon: Moon },
+  { value: 'light', label: 'Día', title: 'Apariencia exterior, alto contraste y sin brillos', Icon: Sun },
 ]
 
 export function ThemeToggle() {
@@ -16,16 +22,17 @@ export function ThemeToggle() {
 
   return (
     <div role="group" aria-label="Apariencia" className="segmented">
-      {options.map((option) => (
+      {options.map(({ value, label, title, Icon }) => (
         <button
-          key={option.value}
+          key={value}
           type="button"
-          title={option.title}
-          aria-pressed={theme === option.value}
-          onClick={() => choose(option.value)}
+          title={title}
+          aria-pressed={theme === value}
+          onClick={() => choose(value)}
           className="segmented-item"
         >
-          {option.label}
+          <Icon aria-hidden className="icon" size={14} />
+          {label}
         </button>
       ))}
     </div>

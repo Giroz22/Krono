@@ -135,9 +135,8 @@ Mismos roles, valores distintos. El token cambia de valor, nunca de nombre: `fro
 | Línea estructural | `emerald #00a84f` | `#ccd8d1` |
 | Detalle premium | `gold #d9a52e` | `#7a5710` |
 
-El `#00ff55` sigue existiendo de día, pero nunca como texto: aparece como **barra de marcador**
-debajo de la palabra de acento y como punto de marca junto al logotipo. Es la firma cromática que
-sobrevive a la luz.
+El `#00ff55` sigue existiendo de día, pero nunca como texto: aparece como punto de marca junto al
+logotipo y como relleno de estados activos pequeños. Es la firma cromática que sobrevive a la luz.
 
 Reglas duras: nada de pasteles. Ningún texto pierde el contraste mínimo (4.5:1 en cuerpo, 3:1 en
 texto grande) por conseguir un efecto. El color nunca es la única señal de un estado.
@@ -225,6 +224,13 @@ de tinta con texto blanco. La preferencia se guarda y también se puede forzar c
 
 **Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
 qué va a aparecer ahí. Es información, no relleno.
+
+**Iconografía.** [Lucide](https://lucide.dev) (`lucide-react`, licencia ISC). Un solo trazo de
+1.5px y `currentColor`, sin excepción. Tamaños: 14px junto a texto de etiqueta, 16px en enlaces y
+controles, 20px cuando un icono encabeza un bloque. Los iconos acompañan una palabra, no la
+reemplazan: un icono sin etiqueta solo se acepta en un control con `aria-label`. Nunca emojis,
+glifos Unicode ni iconos de dos familias distintas en la misma pantalla. Todo icono puramente
+decorativo lleva `aria-hidden`.
 
 ## Do's and Don'ts
 

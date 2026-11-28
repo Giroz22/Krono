@@ -243,17 +243,22 @@
     text-shadow: var(--accent-glow);
   }
 
-  /* De día el neón no puede ser texto: la palabra queda en tinta verde y el neón
-     pasa a ser una barra de marcador debajo, con aire propio para no chocar con la
-     línea siguiente (leading 0.94). */
+  /* De día el neón no puede ser texto: la palabra queda en tinta verde y sin glow. */
   [data-theme="light"] .neon-word {
     color: var(--accent);
-    padding-bottom: 0.1em;
-    background-image: linear-gradient(#00ff55, #00ff55);
-    background-size: 100% 0.085em;
-    background-position: 0 100%;
-    background-repeat: no-repeat;
     text-shadow: none;
+  }
+
+  /* Iconografía: un solo trazo y un solo peso en todo el sistema. */
+  .icon {
+    flex: none;
+    stroke-width: 1.5;
+  }
+
+  .notice-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   .detail-dot {
@@ -328,6 +333,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.4rem;
     min-height: 44px;
     padding: 0 0.75rem;
     border: 1px solid transparent;

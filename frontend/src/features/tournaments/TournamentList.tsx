@@ -1,3 +1,5 @@
+import type { LucideIcon } from 'lucide-react'
+import { CalendarRange, PlugZap, TriangleAlert } from 'lucide-react'
 import type { PublicTournament } from '@/lib/labels'
 import { categoryLabel, dateRangeLabel } from '@/lib/labels'
 
@@ -25,7 +27,11 @@ export function TournamentList(props: { state: TournamentListState }) {
 
   if (state.kind === 'unconfigured') {
     return (
-      <Notice label="Configuración" title="Este sitio todavía no está conectado a su base de datos.">
+      <Notice
+        icon={PlugZap}
+        label="Configuración"
+        title="Este sitio todavía no está conectado a su base de datos."
+      >
         Falta cargar la URL y la clave pública de Supabase en el build. Es un paso de despliegue,
         no un problema de tu conexión.
       </Notice>
@@ -34,7 +40,7 @@ export function TournamentList(props: { state: TournamentListState }) {
 
   if (state.kind === 'error') {
     return (
-      <Notice label="Error de conexión" title="No pudimos cargar los torneos.">
+      <Notice icon={TriangleAlert} label="Error de conexión" title="No pudimos cargar los torneos.">
         <p>La consulta a la base falló. Podés reintentar ahora.</p>
         <button type="button" onClick={state.onRetry} className="control mt-5">
           Reintentar
@@ -45,7 +51,7 @@ export function TournamentList(props: { state: TournamentListState }) {
 
   if (state.tournaments.length === 0) {
     return (
-      <Notice label="Sin actividad" title="Todavía no hay torneos publicados.">
+      <Notice icon={CalendarRange} label="Sin actividad" title="Todavía no hay torneos publicados.">
         Cuando alguien publique un torneo, va a aparecer acá con su fixture, su tabla de posiciones
         y sus sanciones.
       </Notice>
@@ -72,11 +78,21 @@ export function TournamentList(props: { state: TournamentListState }) {
   )
 }
 
-function Notice(props: { label: string; title: string; children: React.ReactNode }) {
+function Notice(props: {
+  icon: LucideIcon
+  label: string
+  title: string
+  children: React.ReactNode
+}) {
+  const Icon = props.icon
+
   return (
     <div className="panel px-5 py-6 sm:px-7 sm:py-8">
       <div className="sm:grid sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:gap-8">
-        <p className="label sm:pt-1">{props.label}</p>
+        <p className="label flex items-center gap-2 self-start sm:pt-0.5">
+          <Icon aria-hidden className="icon" size={14} />
+          {props.label}
+        </p>
         <div>
           <p className="mt-2 font-display text-lg font-semibold text-frost sm:mt-0 sm:text-xl">
             {props.title}
