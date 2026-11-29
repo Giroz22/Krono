@@ -184,15 +184,18 @@ Las líneas divisorias son parte de la estructura, no decoración: una regla baj
 otra antes del pie, con un degradado que se apaga en los bordes. Las cuadrículas geométricas
 aparecen como separadores de ficha y columnas de texto, nunca como overlay sobre toda la página.
 
-**Área privada.** Las tres pantallas de la sesión (`/panel`, `/panel/ajustes`, `/admin`) suman una
-navegación lateral dentro del mismo contenedor de 72rem: **232 px de columna, 24 px de aire y el
-resto para el contenido**. La columna **acompaña el flujo de la página** —no es fija ni pegajosa,
-no flota— y la separa una línea vertical de 1 px en `emerald` al 20 % con los extremos apagados,
-la misma regla del sistema girada; no es el borde y la sombra de un panel. Abajo de 1024 px los
-mismos destinos pasan a una fila bajo el encabezado, con una hairline abajo y sin drawer ni menú
-desplegable. La barra se puede **ocultar**: entonces el contenido usa todo el ancho, sin franja
-vacía ni riel de iconos. Como abierta la columna de contenido queda 256 px más angosta, las tablas
-densas se apilan por el ancho de **su panel**, no por el de la ventana.
+**Área privada.** Las tres pantallas de la sesión (`/panel`, `/panel/ajustes`, `/admin`) comparten
+un **riel de navegación de alto completo**: 232 px pegados al borde izquierdo de la ventana, desde
+el borde superior del viewport hasta el inferior (`100dvh`), con superficie propia —el carbón del
+sistema, blanco de día— y una línea vertical de 1 px en `emerald` al 20 % con los extremos apagados
+como separador. **No es una columna dentro del ancho de contenido**: el encabezado y el contenido se
+corren con `padding-inline-start` cuando el riel está abierto, así ninguno tapa al otro y no hace
+falta apilar con `z-index`. El riel se **oculta deslizándose** hacia la izquierda en 200 ms `ease`
+—sin deslizamiento en `prefers-reduced-motion`— y, oculto, el contenido usa todo el ancho. Abajo de
+1024 px no hay ancho que descontar sin dejar el contenido sin sitio: el mismo riel pasa a
+**overlay** de `min(280px, 86vw)` sobre un scrim oscuro, con el scroll del fondo bloqueado, el foco
+atrapado y el cierre por scrim o `Escape`. Como abierto el riel deja 232 px menos, las tablas densas
+se apilan por el ancho de **su panel**, no por el de la ventana.
 
 ## Elevation & Depth
 
@@ -204,6 +207,8 @@ La profundidad viene de la luz, no de la sombra dura. Se declara una sola vez po
 - **Fondo:** tres radiales de baja opacidad (turquesa arriba, esmeralda abajo, petróleo al costado)
   sobre el negro. Profundidad ambiental, sin texturas ruidosas ni grano.
 - **Foco:** anillo de 2px en `turquoise` con 3px de separación, siempre visible por teclado.
+- **Scrim del overlay:** velo del fondo de la página al 72 % de noche y tinta al 42 % de día, con el
+  mismo desenfoque del panel. Aparece en 180 ms y es la única capa que se apila sobre el contenido.
 
 **De día no hay sombras ni desenfoques.** La profundidad se declara con bordes sólidos de 1px y
 fondo blanco sobre el gris verdoso de la página. El glow se apaga por completo: al sol no se ve y
@@ -321,10 +326,11 @@ hasta la acción siguiente. Es el mismo bloque que `.auth-alert` usa en las pant
 
 **Encabezado (`.site-header`).** Uno solo para la portada y los dos paneles; las pantallas de acceso
 no lo usan. Dos zonas y nada más: a la izquierda la marca (KRONO con el punto dorado, como enlace a la
-portada) y a la derecha el selector de apariencia más la entrada de sesión. Una sola fila en todos los
-anchos, de 72 px de alto: la marca no se comprime y el resto sí. No lleva navegación de secciones —la
-sección activa se marca en el contenido— ni rótulos de disciplina. Sin sesión, la derecha termina en
-`Entrar`; con sesión, en la entrada de cuenta.
+portada) y a la derecha el selector de apariencia más la entrada de sesión. En el área privada, el
+control del riel se suma **antes de la marca** (`.nav-toggle`). Una sola fila en todos los anchos, de
+72 px de alto: la marca no se comprime y el resto sí. No lleva navegación de secciones —la sección
+activa se marca en el riel y en el contenido— ni rótulos de disciplina. Sin sesión, la derecha termina
+en `Entrar`; con sesión, en la entrada de cuenta.
 
 **Entrada de cuenta (`.account-trigger`, `.account-menu`).** Único control de la persona: avatar de 32
 px, nombre visible y chevron; al abrirlo, un desplegable con el nombre completo, el email y los
@@ -346,27 +352,30 @@ imagen falla, las iniciales quedan en su lugar sin romper la pantalla.
 plataforma— en `label` con 44 px de alto. La sección actual no vuelve a encender el neón —el titular
 ya es dueño del acento—: se marca con el texto en primer plano y una línea `emerald` de 2 px debajo.
 
-**Marco del área privada (`.panel-layout`, `.panel-nav`).** Una sola navegación para `/panel`,
-`/panel/ajustes` y `/admin`: `<nav aria-label>` con una lista real de enlaces. En escritorio es la
-columna de 232 px con la línea vertical al costado; abajo de 1024 px es la misma lista en fila, con
-el tracking de `label` reducido a 0.1em y 8 px de padding para que los tres destinos entren a 390 px
-sin desbordar. Cada destino lleva su icono Lucide de 16 px con `aria-hidden` y 44 px de alto. El
-apartado actual usa `aria-current="page"`, texto en primer plano y una línea `emerald` de 2 px —el
-mismo gesto que `.nav-link`, en las dos orientaciones—; el neón queda para el titular.
-*Administración* solo existe para una sesión administradora: la ruta responde 404 a quien no lo es y
-la barra tampoco anuncia la puerta. Al pie, en escritorio, un enlace discreto vuelve a la portada; en
-la fila angosta no aparece, porque la marca del encabezado ya hace ese trabajo.
+**Riel de navegación (`.panel-rail`, `.panel-nav`).** Una sola navegación para `/panel`,
+`/panel/ajustes` y `/admin`: `<nav aria-label>` con una lista real de enlaces. Arriba, el rótulo del
+bloque en `label` (*Navegación*); después los tres destinos, cada uno con su icono Lucide de 16 px
+con `aria-hidden` y 44 px de alto; al pie, anclado abajo por `margin-block-start: auto`, un enlace
+discreto vuelve a la portada sobre una regla. El apartado actual usa `aria-current="page"`, texto en
+primer plano y una línea `emerald` de 2 px bajo la etiqueta —el mismo gesto que `.nav-link`, en las
+dos orientaciones—; el neón queda para el titular. *Administración* solo existe para una sesión
+administradora: la ruta responde 404 a quien no lo es y el riel tampoco anuncia la puerta. Cerrado,
+el riel sigue en el DOM —`aria-controls` tiene que resolver— pero sale del árbol accesible y del
+orden de tabulación (`aria-hidden` + `inert`). En pantalla angosta el mismo riel es `role="dialog"`
+con `aria-modal="true"` y nombre *Navegación*: el foco entra en el primer destino, no escapa del
+overlay y vuelve al botón del encabezado al cerrar.
 
-**Control de la navegación (`.nav-toggle`).** Botón de 44 px en el encabezado, a la izquierda del
-selector de apariencia y **solo en las rutas con sesión**: no está en la portada ni en el acceso.
-Lleva `aria-expanded`, `aria-controls` al `nav` y el nombre accesible en el `aria-label` —*Ocultar
+**Control del riel (`.nav-toggle`).** Botón de 44 px en el encabezado, **a la izquierda de la
+marca**, y solo en las rutas con sesión: no está en la portada ni en el acceso. Lleva
+`aria-expanded`, `aria-controls` al `nav` y el nombre accesible en el `aria-label` —*Ocultar
 navegación* / *Mostrar navegación*—; el icono cambia entre `PanelLeftClose` y `PanelLeftOpen`, un
-solo trazo y `aria-hidden`. Ocultar es ocultar: el `aside` sale del árbol visual, la grilla vuelve a
-una columna y el contenido toma todo el ancho. La elección se guarda (`localStorage`) y se lee antes
-del primer render, así cambiar de apartado no muestra la barra para esconderla después. Con la
-barra oculta el contenido ofrece **Volver a la portada** al pie, para que ninguna ruta pierda la
-salida; abierta, el enlace vive solo en la barra. El control sigue en el orden natural del teclado
-en los dos estados y el foco visible es el del sistema.
+solo trazo y `aria-hidden`, y se tiñe de `emerald` cuando el riel está abierto. Sin caja hasta el
+hover: el encabezado ya tiene dos controles con borde a la derecha y una tercera caja delante de
+KRONO competiría con la marca. Como el encabezado se corre con el riel, el botón sigue visible con
+la navegación abierta y el contenido no repite la salida a la portada. La preferencia de escritorio
+se guarda (`localStorage`) y se lee antes del primer render, así cambiar de apartado no muestra el
+riel para esconderlo después; el overlay de pantalla angosta no se persiste y arranca cerrado,
+porque un diálogo que se abre solo tapa lo que la persona vino a ver.
 
 **Iconografía.** [Lucide](https://lucide.dev) (`lucide-react`, licencia ISC). Un solo trazo de
 1.5px y `currentColor`, sin excepción. Tamaños: 14px junto a texto de etiqueta, 16px en enlaces y

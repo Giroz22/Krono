@@ -2,17 +2,18 @@ import { Link } from '@tanstack/react-router'
 import { Settings, ShieldCheck, Trophy } from 'lucide-react'
 
 /**
- * Navegación del área privada (`/panel`, `/panel/ajustes` y `/admin`).
+ * Destinos del riel del área privada (`/panel`, `/panel/ajustes` y `/admin`).
  *
- * Son dos o tres destinos, no un menú: en escritorio es una columna fija pegajosa y en pantalla
- * angosta la misma lista en fila bajo el encabezado. No hay drawer ni hamburguesa —esconder dos
- * enlaces detrás de un control agrega un estado que nadie recuerda—.
+ * Son dos o tres destinos, no un menú: una lista real de enlaces, sin hamburguesa ni
+ * desplegables. `Administración` solo existe para una sesión administradora: la ruta responde 404
+ * a quien no lo es y el riel tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se
+ * muestra.
  *
- * `Administración` solo existe para una sesión administradora: la ruta responde 404 a quien no lo
- * es y la barra tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se muestra.
+ * La salida a la portada vive al pie del riel, anclada abajo (`margin-block-start: auto`): el
+ * riel tiene el alto de la ventana y no deja el enlace colgando a media altura.
  *
- * El `id` es el que el botón del encabezado apunta con `aria-controls`; el `nav` queda en el DOM
- * aunque la barra esté oculta, para que esa referencia no se rompa.
+ * El `id` es el que el botón del encabezado apunta con `aria-controls`; el `nav` sigue en el DOM
+ * aunque el riel esté oculto, para que esa referencia no se rompa.
  */
 export function PanelNav({ isAdmin, navId }: { isAdmin: boolean; navId: string }) {
   return (
@@ -49,9 +50,12 @@ export function PanelNav({ isAdmin, navId }: { isAdmin: boolean; navId: string }
         ) : null}
       </ul>
 
-      <Link to="/" className="link-quiet panel-nav__home">
-        Volver a la portada
-      </Link>
+      <div className="panel-nav__foot">
+        <hr className="rule" />
+        <Link to="/" className="link-quiet panel-nav__home">
+          Volver a la portada
+        </Link>
+      </div>
     </nav>
   )
 }

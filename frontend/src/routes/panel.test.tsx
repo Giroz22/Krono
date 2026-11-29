@@ -195,7 +195,7 @@ describe('/panel', () => {
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
 
-  it('la navegación se puede ocultar y volver a mostrar, y se recuerda', async () => {
+  it('el riel se puede ocultar y volver a mostrar, y la preferencia se recuerda', async () => {
     mocks.client = panelClient([])
 
     renderPanel()
@@ -203,30 +203,55 @@ describe('/panel', () => {
     const toggle = await screen.findByRole('button', { name: 'Ocultar navegación' })
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
 
+    const rail = document.querySelector('.panel-rail') as HTMLElement
+    expect(rail).toHaveAttribute('data-state', 'open')
+    expect(rail).not.toHaveAttribute('aria-hidden')
+
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
-    // `aria-controls` apunta al `nav` real, que también está en el orden natural del teclado.
+    // `aria-controls` apunta al `nav` real, que sigue en el DOM aunque el riel esté oculto.
     expect(toggle).toHaveAttribute('aria-controls', nav.id)
-    // Con la barra abierta la portada vive ahí; el contenido no la repite.
-    const main = document.querySelector('.panel-layout__main') as HTMLElement
-    expect(within(main).queryByRole('link', { name: 'Volver a la portada' })).not.toBeInTheDocument()
+    // La salida a la portada vive en el riel, una sola vez en toda la pantalla.
+    expect(screen.getAllByRole('link', { name: 'Volver a la portada' })).toHaveLength(1)
+    expect(rail).toContainElement(screen.getByRole('link', { name: 'Volver a la portada' }))
 
     await userEvent.click(toggle)
 
     const reopen = screen.getByRole('button', { name: 'Mostrar navegación' })
     expect(reopen).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('navigation', { name: 'Secciones de tu cuenta' })).not.toBeInTheDocument()
+    // Oculto es oculto: sale del árbol accesible y del orden de tabulación, sin desmontarse.
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-state', 'closed')
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('aria-hidden', 'true')
+    expect(
+      screen.queryByRole('navigation', { name: 'Secciones de tu cuenta' }),
+    ).not.toBeInTheDocument()
     expect(window.localStorage.getItem('krono-panel-nav')).toBe('closed')
-    // Oculta no deja el contenido sin salida: la portada se ofrece dentro del contenido.
-    expect(within(main).getByRole('link', { name: 'Volver a la portada' })).toHaveAttribute(
-      'href',
-      '/',
-    )
+    // El contenido no repite la salida: el riel de alto completo la tiene y el botón está siempre.
+    const main = document.querySelector('.panel-main') as HTMLElement
+    expect(within(main).queryByRole('link', { name: 'Volver a la portada' })).not.toBeInTheDocument()
 
     await userEvent.click(reopen)
 
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-state', 'open')
     expect(screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })).toBeInTheDocument()
     expect(window.localStorage.getItem('krono-panel-nav')).toBe('open')
-    expect(within(main).queryByRole('link', { name: 'Volver a la portada' })).not.toBeInTheDocument()
+  })
+
+  it('el botón del riel vive en el encabezado, antes de la marca', async () => {
+    mocks.client = panelClient([])
+
+    renderPanel()
+
+    const toggle = await screen.findByRole('button', { name: 'Ocultar navegación' })
+    const brand = screen.getByRole('link', { name: 'Krono, ir a la portada' })
+    const header = screen.getByRole('banner')
+
+    expect(header).toContainElement(toggle)
+    // Es la primera parada del teclado: va antes de la marca en el orden del documento.
+    expect(
+      toggle.compareDocumentPosition(brand) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    // Y el riel queda fuera del encabezado: no lo tapa ni al revés.
+    expect(header).not.toContainElement(document.querySelector('.panel-rail') as HTMLElement)
   })
 
   it('arranca con la navegación oculta si así se eligió antes', async () => {
@@ -236,6 +261,7 @@ describe('/panel', () => {
     renderPanel()
 
     expect(await screen.findByRole('button', { name: 'Mostrar navegación' })).toBeInTheDocument()
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-state', 'closed')
     expect(screen.queryByRole('navigation', { name: 'Secciones de tu cuenta' })).not.toBeInTheDocument()
   })
 

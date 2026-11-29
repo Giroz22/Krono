@@ -75,6 +75,16 @@
   --segment-active-bg: color-mix(in srgb, var(--accent) 18%, transparent);
   --segment-active-text: var(--accent);
   --segment-active-border: color-mix(in srgb, var(--accent) 55%, transparent);
+
+  /* Riel del área privada: ancho de la columna de navegación, luz que entra desde arriba —el
+     reflector de la pileta sobre la pared— y el velo del overlay en pantalla angosta. */
+  --rail-width: 232px;
+  --rail-sheen: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 7%, transparent),
+    transparent 34%
+  );
+  --scrim-bg: color-mix(in srgb, #020705 72%, transparent);
 }
 
 [data-theme="light"] {
@@ -124,6 +134,10 @@
   --segment-active-bg: var(--accent);
   --segment-active-text: #ffffff;
   --segment-active-border: var(--accent);
+
+  /* De día no hay reflectores: el riel es una superficie plana y el velo, tinta sobre claro. */
+  --rail-sheen: none;
+  --scrim-bg: color-mix(in srgb, #07100c 42%, transparent);
 }
 
 @theme inline {
@@ -1192,66 +1206,129 @@
     box-shadow: inset 0 -2px 0 var(--accent-line);
   }
 
-  /* --- Navegación del área privada --------------------------------------- */
+  /* --- Riel de navegación del área privada ------------------------------- */
 
-  /* El área privada (`/panel`, `/panel/ajustes`, `/admin`) comparte una sola navegación:
-     columna fija pegajosa en escritorio y la misma lista en fila bajo el encabezado en pantalla
-     angosta. Sin drawer ni hamburguesa: son dos o tres destinos y esconderlos detrás de un
-     control agrega un estado que nadie recuerda.
+  /* El riel es una superficie propia de alto completo: arranca en el borde superior del viewport
+     y muere en el inferior, pegado al borde izquierdo. No es una columna de la grilla de
+     contenido. Por eso el encabezado y el contenido se corren con `padding-inline-start` —no hay
+     pelea de `z-index`: son dos columnas que conviven— y el botón del encabezado queda siempre
+     visible con el riel abierto. */
 
-     La columna se separa con la línea vertical fina del sistema (`emerald` al 20 %, la misma de
-     la portada), no con el borde y la sombra de un panel. */
-
-  .panel-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    padding-block-start: 0.5rem;
-  }
-
-  .panel-layout__aside {
-    position: relative;
+  .app-shell__body {
     min-width: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--accent-line) 20%, transparent);
+    transition: padding-inline-start 200ms ease;
   }
 
-  .panel-layout__main {
-    min-width: 0;
-    padding-block-start: 1.5rem;
+  .panel-rail {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    width: var(--rail-width);
+    height: 100dvh;
+    padding: 1.75rem 1.5rem 1.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--panel-bg);
+    background-image: var(--rail-sheen);
+    backdrop-filter: var(--panel-blur);
+    box-shadow: var(--panel-inset);
+    /* Oculto no es "sin columna": el riel se va hacia la izquierda y el contenido toma todo. */
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
   }
 
-  /* La fila sangra media unidad de padding por lado: el primer destino arranca alineado con el
-     titular de abajo, no un dedo más adentro. */
+  .panel-rail[data-state="open"] {
+    transform: none;
+  }
+
+  /* La línea vertical del sistema como separador: `emerald` al 20 % apagándose en los extremos,
+     el mismo gesto que las horizontales. No es el borde de un panel: no hay radio ni sombra. */
+  .panel-rail::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 1px;
+    background: linear-gradient(
+      180deg,
+      transparent,
+      color-mix(in srgb, var(--accent-line) 20%, transparent) 6%,
+      color-mix(in srgb, var(--accent-line) 20%, transparent) 94%,
+      transparent
+    );
+  }
+
+  .panel-rail__panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* El rótulo del bloque, no un adorno: dice qué es esta columna antes de leer los destinos.
+     Arranca a la altura del centro del encabezado, así riel y marca comparten línea de base. */
+  .panel-rail__label {
+    flex: none;
+    margin: 0;
+  }
+
+  /* Renglón del rótulo: en pantalla angosta suma la salida visible del overlay. */
+  .panel-rail__head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+  }
+
+  .panel-rail__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: -0.75rem -0.75rem -0.75rem 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-dim);
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+
+  .panel-rail__close:hover {
+    color: var(--text-strong);
+    background-color: var(--control-bg-hover);
+  }
+
   .panel-nav {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    column-gap: 0.25rem;
-    margin-inline: -0.5rem;
-    padding-block: 0.25rem;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
   }
 
   .panel-nav__list {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
+    gap: 0.125rem;
     margin: 0;
     padding: 0;
     list-style: none;
-    min-width: 0;
   }
 
   .panel-nav__link {
     display: inline-flex;
+    align-self: flex-start;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.625rem;
     min-height: 44px;
-    padding: 0 0.5rem;
     font-family: var(--font-display);
     font-size: 0.6875rem;
     font-weight: 600;
-    /* Un tracking más corto que el de escritorio: los tres destinos tienen que entrar en una
-       fila a 390 px sin desbordar ni esconderse detrás de un control. */
-    letter-spacing: 0.1em;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--text-dim);
     transition: color 160ms ease;
@@ -1270,8 +1347,9 @@
     color: var(--text-strong);
   }
 
-  /* El apartado actual no vuelve a encender el neón —el titular ya lo usa—: texto en primer
-     plano y una línea esmeralda, el mismo gesto que `.nav-link` dentro de una pantalla. */
+  /* El apartado actual no vuelve a encender el neón —el titular ya es dueño del acento—: texto
+     en primer plano y una línea `emerald` de 2 px bajo la etiqueta, el mismo gesto que
+     `.nav-link` en las dos orientaciones. */
   .panel-nav__link[aria-current="page"] {
     color: var(--text-strong);
     box-shadow: inset 0 -2px 0 var(--accent-line);
@@ -1281,23 +1359,28 @@
     color: var(--accent-line);
   }
 
-  /* Salida a la portada: al pie de la columna en escritorio. En la fila angosta no aparece —la
-     marca del encabezado ya vuelve a la portada y un tercer renglón para un destino repetido
-     cuesta más de lo que da—. */
+  /* La salida a la portada se ancla al pie: el riel tiene el alto de la ventana y no deja un
+     enlace colgando a media altura. */
+  .panel-nav__foot {
+    flex: none;
+    margin-block-start: auto;
+    padding-block-start: 2rem;
+  }
+
   .panel-nav__home {
-    display: none;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block-start: 0.75rem;
+    font-size: 0.8125rem;
   }
 
-  /* Con la barra oculta la portada se ofrece dentro del contenido, una sola vez y sin barra. */
-  .panel-layout__foot {
-    margin-top: 3rem;
-    font-size: 0.875rem;
-  }
+  /* --- Control del riel -------------------------------------------------- */
 
-  /* --- Control de la navegación ------------------------------------------ */
-
-  /* Mismo alto táctil y misma frontera que la entrada de cuenta, sin texto visible: el nombre
-     accesible viaja en `aria-label` y el `title` da la frase al mouse. */
+  /* Alto táctil completo y nombre accesible en `aria-label`; sin caja hasta el hover, porque el
+     encabezado ya tiene dos controles con borde a la derecha y una tercera caja delante de la
+     marca competiría con el logo. Abierto, el icono se tiñe de `emerald`: el estado se lee, no
+     se adivina. */
   .nav-toggle {
     display: inline-flex;
     flex: none;
@@ -1305,18 +1388,17 @@
     justify-content: center;
     width: 44px;
     min-height: 44px;
-    border: 1px solid var(--panel-border);
+    margin-inline: -0.5rem -0.125rem;
+    border: 0;
     border-radius: var(--radius-control);
     background-color: transparent;
     color: var(--text-dim);
     transition:
-      border-color 160ms ease,
       background-color 160ms ease,
       color 160ms ease;
   }
 
   .nav-toggle:hover {
-    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
     background-color: var(--control-bg-hover);
     color: var(--text-strong);
   }
@@ -1325,71 +1407,62 @@
     color: var(--accent-line);
   }
 
+  /* --- Overlay del riel (pantallas angostas) ----------------------------- */
+
+  /* Abajo de 1024 px el riel no puede descontar ancho: no quedaría contenido. Se vuelve overlay
+     —scrim detrás, `min(280px, 86vw)`— y el cierre vive en el scrim y en `Escape`; el scroll del
+     fondo lo bloquea y la trampa de foco la pone `PanelRail`. Es el único apilamiento del
+     sistema y por eso el `z-index` está acá y no repartido por la página. */
+  .panel-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background-color: var(--scrim-bg);
+    backdrop-filter: var(--panel-blur);
+    animation: scrim-in 180ms ease both;
+  }
+
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (max-width: 1023.98px) {
+    .panel-rail {
+      /* Solo acá hay capas: el riel es un diálogo sobre el scrim. En escritorio no compite con
+         nada porque el contenido se corre. */
+      z-index: 50;
+      width: min(280px, 86vw);
+    }
+  }
+
+  /* --- Contenido del área privada ---------------------------------------- */
+
+  .panel-main {
+    min-width: 0;
+    padding-block-start: 1.5rem;
+  }
+
+  /* Con el riel abierto el encabezado y el contenido se corren: nada se apila, nada se tapa. */
   @media (min-width: 1024px) {
-    .panel-layout {
-      grid-template-columns: 232px minmax(0, 1fr);
-      column-gap: 1.5rem;
+    .app-shell[data-nav="open"] .app-shell__body {
+      padding-inline-start: var(--rail-width);
+    }
+
+    .panel-main {
       padding-block-start: 2.5rem;
     }
+  }
 
-    /* La línea vertical es la del sistema: `emerald` al 20 % y un degradado que se apaga en los
-       extremos, igual que las horizontales. No es el borde de un panel: no hay sombra. */
-    .panel-layout__aside {
-      border-bottom: 0;
-      padding-inline-end: 1.5rem;
-    }
-
-    .panel-layout__aside::after {
-      content: "";
-      position: absolute;
-      inset-block: 0;
-      inset-inline-end: 0;
-      width: 1px;
-      background: linear-gradient(
-        180deg,
-        transparent,
-        color-mix(in srgb, var(--accent-line) 20%, transparent) 6%,
-        color-mix(in srgb, var(--accent-line) 20%, transparent) 94%,
-        transparent
-      );
-    }
-
-    .panel-layout__main {
-      padding-block-start: 0;
-    }
-
-    /* Oculta, la columna no reserva su ancho: el contenido usa todo el ancho de contenido. */
-    .panel-layout[data-nav="closed"] {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    /* La barra acompaña el flujo de la página: no es fija ni flota sobre el contenido. */
-    .panel-nav {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
-      margin-inline: 0;
-      padding-block: 0;
-    }
-
-    .panel-nav__list {
-      flex-direction: column;
-      flex-wrap: nowrap;
-      align-items: stretch;
-    }
-
-    .panel-nav__link {
-      width: 100%;
-      padding-inline: 0;
-      letter-spacing: 0.18em;
-    }
-
-    .panel-nav__home {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      margin-block-start: 1.5rem;
-      font-size: 0.8125rem;
+  /* Sin deslizamiento: el riel aparece donde va. */
+  @media (prefers-reduced-motion: reduce) {
+    .panel-rail,
+    .app-shell__body {
+      transition: none;
     }
   }
 
