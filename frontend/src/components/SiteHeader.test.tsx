@@ -37,9 +37,9 @@ function headerClient(options: { isAdmin?: boolean } = {}): FakeSupabase {
 
 /** El router resuelve la ruta en un tick: se espera al encabezado antes de consultar. */
 async function mountHeader(): Promise<void> {
-  // La ruta no importa: el encabezado es el mismo en todas. Se monta donde `renderRoute`
-  // coloca la pantalla de prueba y se espera al router.
-  renderRoute(<SiteHeader />, '/panel')
+  // La ruta no importa: el encabezado es el mismo en todas. Se monta en el apartado índice del
+  // panel y se espera al router.
+  renderRoute({ panel: <SiteHeader /> }, '/panel')
   await screen.findByRole('banner')
 }
 
@@ -86,7 +86,7 @@ describe('SiteHeader', () => {
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('link', { name: 'Mi panel' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mi perfil' })).toHaveAttribute('href', '/panel#mi-perfil')
+    expect(screen.getByRole('link', { name: 'Mi perfil' })).toHaveAttribute('href', '/panel/ajustes')
     expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
     // Y no queda ningún enlace suelto: el menú es la única navegación de cuenta.
     expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()

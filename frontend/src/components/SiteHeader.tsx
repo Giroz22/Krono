@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { SessionEntry } from '@/features/auth/SessionEntry'
@@ -13,7 +14,7 @@ import { SessionEntry } from '@/features/auth/SessionEntry'
  * Las pantallas de acceso (AuthShell) quedan fuera: ahí el encabezado compite con el formulario,
  * que es la única tarea de esas rutas.
  */
-export function SiteHeader() {
+export function SiteHeader({ navToggle }: { navToggle?: ReactNode }) {
   return (
     <header className="site-header">
       <Link to="/" aria-label="Krono, ir a la portada" className="site-brand">
@@ -22,6 +23,7 @@ export function SiteHeader() {
       </Link>
 
       <div className="site-header__end">
+        {navToggle}
         <ThemeToggle />
         <SessionEntry />
       </div>

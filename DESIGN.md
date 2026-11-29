@@ -184,6 +184,16 @@ Las líneas divisorias son parte de la estructura, no decoración: una regla baj
 otra antes del pie, con un degradado que se apaga en los bordes. Las cuadrículas geométricas
 aparecen como separadores de ficha y columnas de texto, nunca como overlay sobre toda la página.
 
+**Área privada.** Las tres pantallas de la sesión (`/panel`, `/panel/ajustes`, `/admin`) suman una
+navegación lateral dentro del mismo contenedor de 72rem: **232 px de columna, 24 px de aire y el
+resto para el contenido**. La columna **acompaña el flujo de la página** —no es fija ni pegajosa,
+no flota— y la separa una línea vertical de 1 px en `emerald` al 20 % con los extremos apagados,
+la misma regla del sistema girada; no es el borde y la sombra de un panel. Abajo de 1024 px los
+mismos destinos pasan a una fila bajo el encabezado, con una hairline abajo y sin drawer ni menú
+desplegable. La barra se puede **ocultar**: entonces el contenido usa todo el ancho, sin franja
+vacía ni riel de iconos. Como abierta la columna de contenido queda 256 px más angosta, las tablas
+densas se apilan por el ancho de **su panel**, no por el de la ventana.
+
 ## Elevation & Depth
 
 La profundidad viene de la luz, no de la sombra dura. Se declara una sola vez por superficie:
@@ -274,14 +284,18 @@ cuentas de la plataforma, registro de auditoría. Encabezado en `label` sobre un
 `--panel-border`, filas separadas por `emerald` al 15 %, cifras tabulares en las columnas de fecha y
 número, y hover apenas teñido al 4 %. `th scope="row"` lleva el dato principal de la fila (nombre,
 fecha) y el resto son `td` con su `data-label` para la versión apilada. Un nombre o un email nunca
-empujan la tabla: la celda corta la palabra antes que desbordar.
+empujan la tabla: la celda corta la palabra antes que desbordar. Las celdas llevan 10 px de aire
+lateral y el rótulo de columna puede bajar a dos renglones: una tabla de seis columnas no puede
+permitirse rótulos que la desborden.
 
-**Tabla apilada (`.data-table--stack`).** En menos de 640 px cada fila pasa a ser un bloque: el
-dato principal arriba y debajo cada valor con su rótulo (`::before` con `attr(data-label)`), en una
-columna de 7 rem con tracking reducido a 0.1em. El `thead` queda visualmente oculto pero sigue en el
-árbol de accesibilidad. **No hay scroll horizontal**: en una tablet en la pileta, arrastrar de
-costado esconde justo la columna de estado o la acción, que es lo que se vino a ver. La acción de la
-fila queda siempre visible, alineada al ras del valor.
+**Tabla apilada (`.data-table--stack`).** Cuando el panel que la contiene baja de 820 px —el panel
+es el contenedor de la consulta, no la ventana— cada fila pasa a ser un bloque: el dato principal
+arriba y debajo cada valor con su rótulo (`::before` con `attr(data-label)`), en una columna de
+7 rem con tracking reducido a 0.1em. El `thead` queda visualmente oculto pero sigue en el árbol de
+accesibilidad. **No hay scroll horizontal**: en una tablet en la pileta, arrastrar de costado
+esconde justo la columna de estado o la acción, que es lo que se vino a ver. La acción de la fila
+queda siempre visible, alineada al ras del valor. El umbral se mide contra el panel porque en el
+área privada la barra lateral deja una columna más angosta a la misma ventana.
 
 **Chip de estado (`.chip`).** Estado de un torneo en una línea: palabra + marca. Cuatro marcas
 distintas para cuatro estados — anillo `draft`, círculo lleno `published`, cuadrado lleno
@@ -331,6 +345,28 @@ imagen falla, las iniciales quedan en su lugar sin romper la pantalla.
 **Navegación de sección (`.nav-link`).** Destinos dentro de una pantalla —los bloques del panel de
 plataforma— en `label` con 44 px de alto. La sección actual no vuelve a encender el neón —el titular
 ya es dueño del acento—: se marca con el texto en primer plano y una línea `emerald` de 2 px debajo.
+
+**Marco del área privada (`.panel-layout`, `.panel-nav`).** Una sola navegación para `/panel`,
+`/panel/ajustes` y `/admin`: `<nav aria-label>` con una lista real de enlaces. En escritorio es la
+columna de 232 px con la línea vertical al costado; abajo de 1024 px es la misma lista en fila, con
+el tracking de `label` reducido a 0.1em y 8 px de padding para que los tres destinos entren a 390 px
+sin desbordar. Cada destino lleva su icono Lucide de 16 px con `aria-hidden` y 44 px de alto. El
+apartado actual usa `aria-current="page"`, texto en primer plano y una línea `emerald` de 2 px —el
+mismo gesto que `.nav-link`, en las dos orientaciones—; el neón queda para el titular.
+*Administración* solo existe para una sesión administradora: la ruta responde 404 a quien no lo es y
+la barra tampoco anuncia la puerta. Al pie, en escritorio, un enlace discreto vuelve a la portada; en
+la fila angosta no aparece, porque la marca del encabezado ya hace ese trabajo.
+
+**Control de la navegación (`.nav-toggle`).** Botón de 44 px en el encabezado, a la izquierda del
+selector de apariencia y **solo en las rutas con sesión**: no está en la portada ni en el acceso.
+Lleva `aria-expanded`, `aria-controls` al `nav` y el nombre accesible en el `aria-label` —*Ocultar
+navegación* / *Mostrar navegación*—; el icono cambia entre `PanelLeftClose` y `PanelLeftOpen`, un
+solo trazo y `aria-hidden`. Ocultar es ocultar: el `aside` sale del árbol visual, la grilla vuelve a
+una columna y el contenido toma todo el ancho. La elección se guarda (`localStorage`) y se lee antes
+del primer render, así cambiar de apartado no muestra la barra para esconderla después. Con la
+barra oculta el contenido ofrece **Volver a la portada** al pie, para que ninguna ruta pierda la
+salida; abierta, el enlace vive solo en la barra. El control sigue en el orden natural del teclado
+en los dos estados y el foco visible es el del sistema.
 
 **Iconografía.** [Lucide](https://lucide.dev) (`lucide-react`, licencia ISC). Un solo trazo de
 1.5px y `currentColor`, sin excepción. Tamaños: 14px junto a texto de etiqueta, 16px en enlaces y

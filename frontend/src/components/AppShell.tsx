@@ -9,14 +9,23 @@ import { SiteHeader } from '@/components/SiteHeader'
  * El encabezado es uno solo (`SiteHeader`) y no sabe en qué ruta está: la sección activa se marca
  * en el contenido de cada pantalla, donde no compite con la navegación de cuenta.
  */
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  navToggle,
+}: {
+  children: ReactNode
+  /** Control propio del área privada (mostrar u ocultar la navegación); la portada no lo tiene. */
+  navToggle?: ReactNode
+}) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
-      <SiteHeader />
+      <SiteHeader navToggle={navToggle} />
 
       <hr className="rule" />
 
-      <main className="flex-1 pb-4">{children}</main>
+      {/* Sin <main> acá: en el área privada la navegación no puede quedar dentro del landmark
+          principal. Cada pantalla (o `PanelShell`) declara el suyo. */}
+      <div className="flex-1 pb-4">{children}</div>
 
       <footer className="mt-16 pb-8">
         <hr className="rule" />

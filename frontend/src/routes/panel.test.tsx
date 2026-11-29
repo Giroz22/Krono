@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { PanelPage } from '@/routes/panel'
-import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
+import { useSearch } from '@tanstack/react-router'
+import { PanelLayout } from '@/routes/panel'
+import { PanelIndexPage } from '@/routes/panel-index'
+import { createFakeSupabase, type FakeSupabase, type TableResponse } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
+
+/**
+ * `/panel` (Mis torneos) dentro de su layout: la tabla, su vacío y su error, más la navegación
+ * del área privada —guard de sesión, apartado activo y el destino de administración—.
+ */
 
 const mocks = vi.hoisted(() => ({
   client: null as unknown,
@@ -23,17 +30,33 @@ vi.mock('@/features/auth/session', () => ({
 
 const session = {
   status: 'authenticated',
-  user: { id: 'user-ana', email: 'ana@krono.test', displayName: 'Ana' },
+  user: { id: 'user-ana', email: 'ana@krono.test', displayName: 'Ana', avatarPath: null },
 }
 
-function panelClient(tournaments: Record<string, unknown>[]): FakeSupabase {
+function panelClient(
+  tournaments: TableResponse,
+  options: { isAdmin?: boolean } = {},
+): FakeSupabase {
   return createFakeSupabase({
     tables: {
       my_tournaments: tournaments,
       profiles: [{ id: 'user-ana', display_name: 'Ana', locale: 'es' }],
-      platform_admins: [],
+      platform_admins: options.isAdmin ? [{ profile_id: 'user-ana' }] : [],
     },
   })
+}
+
+/** Lo único que importa de `/login` en este test: la ruta pedida que viaja en `?redirect=`. */
+function LoginProbe() {
+  const search = useSearch({ from: '/login' })
+  return <p>{`login:${search.redirect ?? 'sin-redirect'}`}</p>
+}
+
+function renderPanel(path = '/panel') {
+  return renderRoute(
+    { panelLayout: <PanelLayout />, panel: <PanelIndexPage />, login: <LoginProbe /> },
+    path,
+  )
 }
 
 describe('/panel', () => {
@@ -46,20 +69,10 @@ describe('/panel', () => {
     mocks.client = null
   })
 
-  it('saluda con el nombre visible de la persona', async () => {
-    mocks.client = panelClient([])
-
-    renderRoute(<PanelPage />, '/panel')
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Hola, Ana' })).toBeInTheDocument()
-    })
-  })
-
   it('sin torneos muestra un vacío honesto, sin botón de crear', async () => {
     mocks.client = panelClient([])
 
-    renderRoute(<PanelPage />, '/panel')
+    renderPanel()
 
     await waitFor(() => {
       expect(screen.getByText('Todavía no tenés torneos.')).toBeInTheDocument()
@@ -115,11 +128,12 @@ describe('/panel', () => {
       },
     ])
 
-    renderRoute(<PanelPage />, '/panel')
+    renderPanel()
 
     await waitFor(() => {
       expect(screen.getByText('Copa Primavera')).toBeInTheDocument()
     })
+    expect(screen.getByRole('heading', { name: 'Mis torneos' })).toBeInTheDocument()
     expect(screen.getByText('Copa Otoño')).toBeInTheDocument()
     expect(screen.getByText('Publicado')).toBeInTheDocument()
     expect(screen.getByText('Borrador')).toBeInTheDocument()
@@ -129,36 +143,10 @@ describe('/panel', () => {
     expect(screen.queryByText('Todavía no tenés torneos.')).not.toBeInTheDocument()
   })
 
-  it('guarda el perfil contra profiles', async () => {
-    const client = panelClient([])
-    mocks.client = client
-
-    renderRoute(<PanelPage />, '/panel')
-
-    const nameInput = await screen.findByLabelText('Nombre visible')
-    await userEvent.clear(nameInput)
-    await userEvent.type(nameInput, 'Ana Gómez')
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar perfil' }))
-
-    await waitFor(() => {
-      expect(client.writes).toContainEqual({
-        table: 'profiles',
-        patch: { display_name: 'Ana Gómez', locale: 'es' },
-      })
-    })
-    expect(await screen.findByRole('status')).toHaveTextContent('Guardamos tu perfil.')
-  })
-
   it('si la consulta falla lo dice y ofrece reintentar', async () => {
-    mocks.client = createFakeSupabase({
-      tables: {
-        my_tournaments: { rows: [], error: { message: 'upstream unavailable' } },
-        profiles: [{ id: 'user-ana', display_name: 'Ana', locale: 'es' }],
-        platform_admins: [],
-      },
-    })
+    mocks.client = panelClient({ rows: [], error: { message: 'upstream unavailable' } })
 
-    renderRoute(<PanelPage />, '/panel')
+    renderPanel()
 
     await waitFor(() => {
       expect(screen.getByText('No pudimos cargar tus torneos.')).toBeInTheDocument()
@@ -169,78 +157,95 @@ describe('/panel', () => {
     expect(screen.getByLabelText('— torneos en tu panel')).toHaveTextContent('—')
   })
 
-  it('sube una foto a la carpeta propia y la guarda en el perfil', async () => {
-    const user = userEvent.setup({ applyAccept: false })
+  it('sin sesión redirige a /login conservando la ruta pedida', async () => {
+    mocks.session = { status: 'anonymous' }
     mocks.client = panelClient([])
-    const client = mocks.client as FakeSupabase
 
-    renderRoute(<PanelPage />, '/panel')
-
-    const input = await screen.findByLabelText('Subir foto')
-    await user.upload(input, new File([new Uint8Array(8)], 'foto.png', { type: 'image/png' }))
+    renderPanel('/panel')
 
     await waitFor(() => {
-      expect(client.uploads).toHaveLength(1)
+      expect(screen.getByText('login:/panel')).toBeInTheDocument()
     })
-    const path = client.uploads[0]!.path
-    expect(path.startsWith('user-ana/')).toBe(true)
-    expect(client.uploads[0]!.bucket).toBe('avatars')
-    expect(client.writes).toContainEqual({ table: 'profiles', patch: { avatar_path: path } })
-    expect(await screen.findByRole('status')).toHaveTextContent('Listo: cambiamos tu foto de perfil.')
   })
 
-  it('rechaza un formato que no es imagen del bucket antes de subir', async () => {
-    const user = userEvent.setup({ applyAccept: false })
+  it('marca el apartado actual con aria-current y solo con él', async () => {
     mocks.client = panelClient([])
-    const client = mocks.client as FakeSupabase
 
-    renderRoute(<PanelPage />, '/panel')
+    renderPanel('/panel')
 
-    const input = await screen.findByLabelText('Subir foto')
-    await user.upload(input, new File([new Uint8Array(8)], 'anim.gif', { type: 'image/gif' }))
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
+    expect(nav).toBeInTheDocument()
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/PNG, JPEG o WebP/i)
-    expect(client.uploads).toHaveLength(0)
-    expect(client.writes).toHaveLength(0)
+    const current = nav.querySelectorAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]).toHaveTextContent('Mis torneos')
+    expect(screen.getByRole('link', { name: 'Ajustes' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Volver a la portada' })).toBeInTheDocument()
   })
 
-  it('rechaza una imagen de más de 2 MB antes de subir', async () => {
-    const user = userEvent.setup({ applyAccept: false })
+  it('Administración solo aparece para una sesión administradora', async () => {
+    mocks.client = panelClient([], { isAdmin: false })
+
+    renderPanel()
+
+    const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
+    await waitFor(() => {
+      expect(nav.querySelectorAll('a')).toHaveLength(3)
+    })
+    expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
+  })
+
+  it('la navegación se puede ocultar y volver a mostrar, y se recuerda', async () => {
     mocks.client = panelClient([])
-    const client = mocks.client as FakeSupabase
 
-    renderRoute(<PanelPage />, '/panel')
+    renderPanel()
 
-    const input = await screen.findByLabelText('Subir foto')
-    await user.upload(
-      input,
-      new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'grande.png', { type: 'image/png' }),
+    const toggle = await screen.findByRole('button', { name: 'Ocultar navegación' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
+    // `aria-controls` apunta al `nav` real, que también está en el orden natural del teclado.
+    expect(toggle).toHaveAttribute('aria-controls', nav.id)
+    // Con la barra abierta la portada vive ahí; el contenido no la repite.
+    const main = document.querySelector('.panel-layout__main') as HTMLElement
+    expect(within(main).queryByRole('link', { name: 'Volver a la portada' })).not.toBeInTheDocument()
+
+    await userEvent.click(toggle)
+
+    const reopen = screen.getByRole('button', { name: 'Mostrar navegación' })
+    expect(reopen).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('navigation', { name: 'Secciones de tu cuenta' })).not.toBeInTheDocument()
+    expect(window.localStorage.getItem('krono-panel-nav')).toBe('closed')
+    // Oculta no deja el contenido sin salida: la portada se ofrece dentro del contenido.
+    expect(within(main).getByRole('link', { name: 'Volver a la portada' })).toHaveAttribute(
+      'href',
+      '/',
     )
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/2 MB/i)
-    expect(client.uploads).toHaveLength(0)
+    await userEvent.click(reopen)
+
+    expect(screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })).toBeInTheDocument()
+    expect(window.localStorage.getItem('krono-panel-nav')).toBe('open')
+    expect(within(main).queryByRole('link', { name: 'Volver a la portada' })).not.toBeInTheDocument()
   })
 
-  it('con foto guardada ofrece quitarla y deja la columna en null', async () => {
-    mocks.client = createFakeSupabase({
-      tables: {
-        my_tournaments: [],
-        profiles: [
-          { id: 'user-ana', display_name: 'Ana', locale: 'es', avatar_path: 'user-ana/foto.png' },
-        ],
-        platform_admins: [],
-      },
-    })
-    const client = mocks.client as FakeSupabase
+  it('arranca con la navegación oculta si así se eligió antes', async () => {
+    window.localStorage.setItem('krono-panel-nav', 'closed')
+    mocks.client = panelClient([])
 
-    renderRoute(<PanelPage />, '/panel')
+    renderPanel()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Quitar foto' }))
+    expect(await screen.findByRole('button', { name: 'Mostrar navegación' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Secciones de tu cuenta' })).not.toBeInTheDocument()
+  })
+
+  it('con rol de administrador suma el destino de administración', async () => {
+    mocks.client = panelClient([], { isAdmin: true })
+
+    renderPanel()
 
     await waitFor(() => {
-      expect(client.writes).toContainEqual({ table: 'profiles', patch: { avatar_path: null } })
+      expect(screen.getByRole('link', { name: 'Administración' })).toBeInTheDocument()
     })
-    expect(client.removals).toEqual([{ bucket: 'avatars', paths: ['user-ana/foto.png'] }])
-    expect(await screen.findByRole('status')).toHaveTextContent('Quitamos tu foto de perfil.')
   })
 })

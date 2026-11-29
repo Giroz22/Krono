@@ -279,7 +279,6 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
           <button type="submit" className="control-primary" disabled={save.isPending} aria-busy={save.isPending}>
             {save.isPending ? 'Guardando…' : 'Guardar perfil'}
           </button>
-          <span className="note">Tu email no se edita desde acá.</span>
         </div>
       </form>
     </div>

@@ -3,7 +3,6 @@ import { Link } from '@tanstack/react-router'
 import { ChevronDown, LayoutDashboard, LogOut, ShieldHalf, UserRound } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { usePlatformAdminFlag } from '@/features/platformAdmin/access'
-import { PROFILE_SECTION_ID, scrollToSection } from '@/lib/anchors'
 import { signOutCurrentUser, type SessionUser } from './session'
 
 /**
@@ -95,11 +94,6 @@ export function AccountMenu({ user }: { user: SessionUser }) {
     close()
   }
 
-  function goToProfile() {
-    close()
-    scrollToSection(PROFILE_SECTION_ID)
-  }
-
   return (
     <div ref={root} className="account" onKeyDown={handleKeyDown} onBlur={handleBlur}>
       <button
@@ -134,12 +128,7 @@ export function AccountMenu({ user }: { user: SessionUser }) {
               </Link>
             </li>
             <li>
-              <Link
-                to="/panel"
-                hash={PROFILE_SECTION_ID}
-                className="account-menu__item"
-                onClick={goToProfile}
-              >
+              <Link to="/panel/ajustes" className="account-menu__item" onClick={() => close()}>
                 <UserRound aria-hidden className="icon" size={16} />
                 Mi perfil
               </Link>

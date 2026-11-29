@@ -5,7 +5,9 @@ import { AdminPage } from '@/routes/admin'
 import { HomePage } from '@/routes/home'
 import { LoginPage } from '@/routes/login'
 import { NotFoundPage } from '@/routes/not-found'
-import { PanelPage } from '@/routes/panel'
+import { PanelLayout } from '@/routes/panel'
+import { PanelIndexPage } from '@/routes/panel-index'
+import { PanelSettingsPage } from '@/routes/panel-settings'
 import { RegisterPage } from '@/routes/register'
 
 const rootRoute = createRootRoute({
@@ -37,10 +39,27 @@ const registerRoute = createRoute({
   component: RegisterPage,
 })
 
-const panelRoute = createRoute({
+/**
+ * Área privada: una ruta de layout con la barra lateral y el guard de sesión, y dos hijas
+ * (`/panel` y `/panel/ajustes`) que lo heredan. Pasar de una a otra no desmonta el marco, así
+ * que la barra no cambia de ancho ni de lugar.
+ */
+const panelLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/panel',
-  component: PanelPage,
+  component: PanelLayout,
+})
+
+const panelIndexRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/',
+  component: PanelIndexPage,
+})
+
+const panelSettingsRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/ajustes',
+  component: PanelSettingsPage,
 })
 
 /**
@@ -63,7 +82,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   loginRoute,
   registerRoute,
-  panelRoute,
+  panelLayoutRoute.addChildren([panelIndexRoute, panelSettingsRoute]),
   adminRoute,
 ])
 

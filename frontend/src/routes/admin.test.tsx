@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { AdminPage } from '@/routes/admin'
 import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
 
 /**
  * Guard de `/admin`: para quien no es administrador de plataforma la ruta no existe y se responde
- * con el 404 del router, sin ningún indicio de que el panel está ahí.
+ * con el 404 del router —fuera del marco del área privada, no un cartel dentro de la barra—.
+ * Quien sí lo es ve el panel montado en la misma navegación que `/panel`.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -28,7 +28,7 @@ vi.mock('@/features/auth/session', () => ({
 
 const adminSession = {
   status: 'authenticated',
-  user: { id: 'user-admin', email: 'ana@krono.test', displayName: 'Ana' },
+  user: { id: 'user-admin', email: 'ana@krono.test', displayName: 'Ana', avatarPath: null },
 }
 
 function adminClient(options: { isAdmin: boolean }): FakeSupabase {
@@ -41,6 +41,10 @@ function adminClient(options: { isAdmin: boolean }): FakeSupabase {
     },
     rpcs: { list_platform_accounts: { data: [] } },
   })
+}
+
+function renderAdmin() {
+  return renderRoute({ admin: <AdminPage /> }, '/admin')
 }
 
 describe('/admin', () => {
@@ -56,7 +60,7 @@ describe('/admin', () => {
   it('muestra el panel a la sesión administradora', async () => {
     mocks.client = adminClient({ isAdmin: true })
 
-    renderRoute(<AdminPage />, '/admin')
+    renderAdmin()
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Administración de plataforma' })).toBeInTheDocument()
@@ -65,30 +69,39 @@ describe('/admin', () => {
     expect(screen.getByRole('heading', { name: 'Cuentas' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Auditoría' })).toBeInTheDocument()
     expect(screen.queryByText('Página no encontrada')).not.toBeInTheDocument()
-    // La administración no vive suelta en el encabezado: aparece dentro del menú de cuenta, y
-    // solo para una sesión administradora.
-    expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /Ana/ }))
-    expect(await screen.findByRole('link', { name: 'Administración' })).toBeInTheDocument()
+
+    // Los tres bloques conservan su navegación en página...
+    expect(screen.getByRole('link', { name: 'Torneos' })).toHaveAttribute('href', '#torneos')
+    expect(screen.getByRole('link', { name: 'Cuentas' })).toHaveAttribute('href', '#cuentas')
+    expect(screen.getByRole('link', { name: 'Auditoría' })).toHaveAttribute('href', '#auditoria')
+
+    // ...y la administración es un apartado más de la barra del área privada, marcado como actual.
+    const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
+    const current = nav.querySelectorAll('[aria-current="page"]')
+    expect(current).toHaveLength(1)
+    expect(current[0]).toHaveTextContent('Administración')
   })
 
   it('responde 404 a una sesión que no es administradora', async () => {
     mocks.client = adminClient({ isAdmin: false })
 
-    renderRoute(<AdminPage />, '/admin')
+    renderAdmin()
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /página no encontrada/i })).toBeInTheDocument()
     })
     expect(screen.queryByRole('heading', { name: 'Cuentas' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /administración/i })).not.toBeInTheDocument()
+    // El 404 no está montado en la barra: no hay navegación del área privada alrededor.
+    expect(
+      screen.queryByRole('navigation', { name: 'Secciones de tu cuenta' }),
+    ).not.toBeInTheDocument()
   })
 
   it('responde 404 sin sesión: la ruta no se anuncia a quien no entró', async () => {
     mocks.session = { status: 'anonymous' }
     mocks.client = adminClient({ isAdmin: false })
 
-    renderRoute(<AdminPage />, '/admin')
+    renderAdmin()
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /página no encontrada/i })).toBeInTheDocument()
