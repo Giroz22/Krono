@@ -5,14 +5,17 @@ import { PanelFrame } from '@/components/PanelFrame'
 import { renderRoute } from '@/test/renderRoute'
 
 /**
- * El riel del área privada tiene dos comportamientos para el mismo estado.
+ * El riel del área privada tiene dos formas en escritorio —expandido y minimizado— y un tercer
+ * comportamiento en pantalla angosta.
  *
- * En escritorio es una columna: se oculta deslizándose y el contenido se corre. No hay scrim ni
- * trampa de foco —no es modal—; `Escape` es solo un atajo.
+ * En escritorio el riel nunca desaparece: se achica a iconos y el control que lo alterna vive
+ * adentro, en su renglón superior. No hay scrim ni trampa de foco —no es modal—; `Escape`
+ * minimiza, que es la salida rápida del teclado.
  *
  * Abajo de 1024 px no hay ancho que descontar, así que es un overlay: `role="dialog"`, scrim,
- * scroll del fondo bloqueado, foco atrapado dentro y devuelto al botón al cerrar. Se simula el
- * ancho angosto con `matchMedia`; sin él (jsdom no lo implementa) el hook devuelve escritorio.
+ * scroll del fondo bloqueado, foco atrapado dentro y devuelto al botón del encabezado al cerrar
+ * —cerrado no hay riel donde poner el control—. Se simula el ancho angosto con `matchMedia`; sin
+ * él (jsdom no lo implementa) el hook devuelve escritorio.
  */
 
 function stubViewport(narrow: boolean): void {
@@ -61,23 +64,56 @@ describe('riel del área privada', () => {
     document.body.style.paddingInlineEnd = ''
   })
 
-  it('en escritorio no es modal: sin diálogo ni scrim, con Escape como atajo', async () => {
+  it('en escritorio no es modal: el control vive en el riel y Escape lo minimiza', async () => {
     renderFrame()
 
-    const toggle = await screen.findByRole('button', { name: 'Ocultar navegación' })
+    const toggle = await screen.findByRole('button', { name: 'Minimizar navegación' })
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    // El control está dentro de la superficie que gobierna, no en el encabezado.
+    expect(rail()).toContainElement(toggle)
+    expect(rail()).toHaveAttribute('data-compact', 'false')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(scrim()).toBeNull()
 
-    // El foco no entra solo: abrir no interrumpe lo que la persona estaba haciendo.
+    // El foco no entra solo: minimizar no interrumpe lo que la persona estaba haciendo.
     expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveFocus()
 
     toggle.focus()
     await userEvent.keyboard('{Escape}')
 
-    expect(screen.getByRole('button', { name: 'Mostrar navegación' })).toHaveFocus()
-    expect(rail()).toHaveAttribute('data-state', 'closed')
-    expect(window.localStorage.getItem('krono-panel-nav')).toBe('closed')
+    const expand = await screen.findByRole('button', { name: 'Expandir navegación' })
+    expect(expand).toHaveAttribute('aria-expanded', 'false')
+    // Minimizado no es oculto: el riel sigue visible y en el árbol accesible.
+    expect(rail()).toHaveAttribute('data-state', 'open')
+    expect(rail()).toHaveAttribute('data-compact', 'true')
+    expect(rail()).not.toHaveAttribute('aria-hidden')
+    expect(screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })).toBeInTheDocument()
+    expect(window.localStorage.getItem('krono-panel-nav')).toBe('compact')
+  })
+
+  it('minimizado conserva los nombres accesibles y vuelve a expandirse con el mismo control', async () => {
+    window.localStorage.setItem('krono-panel-nav', 'compact')
+    renderFrame()
+
+    const expand = await screen.findByRole('button', { name: 'Expandir navegación' })
+    expect(rail()).toHaveAttribute('data-compact', 'true')
+    // El texto no se borra: se oculta visualmente, así el nombre del enlace no cambia de estado.
+    const destination = screen.getByRole('link', { name: 'Mis torneos' })
+    expect(destination).toHaveAttribute('title', 'Mis torneos')
+    expect(screen.getByRole('link', { name: 'Volver a la portada' })).toHaveAttribute(
+      'title',
+      'Volver a la portada',
+    )
+
+    await userEvent.click(expand)
+
+    expect(rail()).toHaveAttribute('data-compact', 'false')
+    expect(screen.getByRole('button', { name: 'Minimizar navegación' })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(window.localStorage.getItem('krono-panel-nav')).toBe('expanded')
+    expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('title')
   })
 
   it('a 390 arranca cerrado y no toca la preferencia de escritorio', async () => {
@@ -158,7 +194,7 @@ describe('riel del área privada', () => {
   it('el riel muestra el rótulo, los destinos y la salida al pie', async () => {
     renderFrame()
 
-    await screen.findByRole('button', { name: 'Ocultar navegación' })
+    await screen.findByRole('button', { name: 'Minimizar navegación' })
 
     expect(screen.getByText('Navegación')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('aria-current', 'page')

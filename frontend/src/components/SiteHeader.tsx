@@ -6,15 +6,16 @@ import { SessionEntry } from '@/features/auth/SessionEntry'
 /**
  * Único encabezado de la aplicación: portada, `/panel` y `/admin` usan este.
  *
- * Dos zonas y nada más. A la izquierda el control del riel —solo en las rutas con sesión— y la
- * marca (KRONO con el punto dorado, como enlace a la portada); a la derecha el selector de
- * apariencia y el destino de la persona, que es `Entrar` sin sesión y la entrada de cuenta con
- * sesión. Los enlaces sueltos a `Panel` y `Admin` ya no viven acá: con una sola puerta de cuenta
- * no se duplica la navegación, y la sección activa se marca en el riel y en el contenido.
+ * Dos zonas y nada más. A la izquierda el control del riel —solo en las rutas con sesión y solo
+ * en pantalla angosta, donde el riel cerrado no tiene dónde poner el suyo— y la marca (KRONO con
+ * el punto dorado, como enlace a la portada); a la derecha el selector de apariencia y el destino
+ * de la persona, que es `Entrar` sin sesión y la entrada de cuenta con sesión. Los enlaces sueltos
+ * a `Panel` y `Admin` ya no viven acá: con una sola puerta de cuenta no se duplica la navegación,
+ * y la sección activa se marca en el riel y en el contenido.
  *
- * El control va delante de la marca, no después: en el área privada es la primera parada del
- * teclado y queda pegado al logo al que pertenece. Como el encabezado se corre con el riel, el
- * botón sigue visible con la navegación abierta.
+ * En pantalla angosta el control va delante de la marca, no después: ahí es la primera parada
+ * del teclado y el único acceso al riel, que está fuera de pantalla. En escritorio no hay control
+ * en el encabezado: el riel minimizado lo lleva adentro y junto al rótulo.
  *
  * Las pantallas de acceso (AuthShell) quedan fuera: ahí el encabezado compite con el formulario,
  * que es la única tarea de esas rutas.

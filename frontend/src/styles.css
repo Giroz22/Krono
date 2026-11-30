@@ -79,6 +79,8 @@
   /* Riel del área privada: ancho de la columna de navegación, luz que entra desde arriba —el
      reflector de la pileta sobre la pared— y el velo del overlay en pantalla angosta. */
   --rail-width: 232px;
+  /* Riel minimizado: 44 px de alto táctil más el aire de los dos lados. */
+  --rail-compact-width: 72px;
   --rail-sheen: linear-gradient(
     180deg,
     color-mix(in srgb, var(--accent) 7%, transparent),
@@ -1219,6 +1221,20 @@
     transition: padding-inline-start 200ms ease;
   }
 
+  /* Utilidad de accesibilidad: el contenido sigue en el árbol para lectores de pantalla, pero
+     no ocupa lugar ni se ve. El texto de los destinos no se borra al minimizar el riel. */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
   .panel-rail {
     position: fixed;
     inset-block: 0;
@@ -1234,13 +1250,24 @@
     background-image: var(--rail-sheen);
     backdrop-filter: var(--panel-blur);
     box-shadow: var(--panel-inset);
-    /* Oculto no es "sin columna": el riel se va hacia la izquierda y el contenido toma todo. */
+    /* Cerrado (solo pantalla angosta) no es "sin columna": el riel se va hacia la izquierda y
+       el contenido toma todo. */
     transform: translateX(-100%);
-    transition: transform 200ms ease;
+    transition:
+      transform 200ms ease,
+      width 200ms ease,
+      padding 200ms ease;
   }
 
   .panel-rail[data-state="open"] {
     transform: none;
+  }
+
+  /* Minimizado: la misma superficie, sin etiquetas. El ancho se descuenta igual que el
+     expandido —`AppShell` corre el cuerpo— así que nada se superpone. */
+  .panel-rail[data-compact="true"] {
+    width: var(--rail-compact-width);
+    padding-inline: 0.875rem;
   }
 
   /* La línea vertical del sistema como separador: `emerald` al 20 % apagándose en los extremos,
@@ -1282,6 +1309,12 @@
     justify-content: space-between;
     gap: 0.5rem;
     margin: 0 0 1rem;
+  }
+
+  /* Minimizado el renglón es solo el control: se centra sobre la columna de iconos y queda a la
+     misma altura que el rótulo oculto, así el riel no salta al alternar. */
+  .panel-rail[data-compact="true"] .panel-rail__head {
+    justify-content: center;
   }
 
   .panel-rail__close {
@@ -1359,6 +1392,44 @@
     color: var(--accent-line);
   }
 
+  /* --- Riel minimizado: solo iconos -------------------------------------- */
+
+  /* Cada icono ocupa su renglón completo y se centra en la columna; el nombre accesible sigue
+     siendo el texto completo (`sr-only`), no el icono. `display: flex` es lo que estira el área
+     táctil: `align-self` no aplica dentro del `<li>`, que no es flex. */
+  .panel-rail[data-compact="true"] .panel-nav__link {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Sin etiquetas no hay subrayado que marcar: el apartado actual se lee con el icono encendido
+     y la misma línea `emerald` de 2 px, ahora vertical y pegada al borde del riel. Se estira el
+     renglón hacia el borde con un margen negativo y se devuelve con relleno, así el icono queda
+     centrado igual que los demás. Sin relleno: el neón es del titular y de esa línea. */
+  .panel-rail[data-compact="true"] .panel-nav__link[aria-current="page"] {
+    width: calc(100% + 0.875rem);
+    margin-inline-start: -0.875rem;
+    padding-inline-start: 0.875rem;
+    box-shadow: inset 2px 0 0 var(--accent-line);
+  }
+
+  /* El icono es la única etiqueta: no se apaga al 78 % como cuando acompaña texto. */
+  .panel-rail[data-compact="true"] .panel-nav__link .icon {
+    color: var(--text-dim);
+  }
+
+  .panel-rail[data-compact="true"] .panel-nav__link:hover .icon,
+  .panel-rail[data-compact="true"] .panel-nav__link[aria-current="page"] .icon {
+    color: var(--accent-line);
+  }
+
+  .panel-rail[data-compact="true"] .panel-nav__home {
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+
   /* La salida a la portada se ancla al pie: el riel tiene el alto de la ventana y no deja un
      enlace colgando a media altura. */
   .panel-nav__foot {
@@ -1378,8 +1449,8 @@
   /* --- Control del riel -------------------------------------------------- */
 
   /* Alto táctil completo y nombre accesible en `aria-label`; sin caja hasta el hover, porque el
-     encabezado ya tiene dos controles con borde a la derecha y una tercera caja delante de la
-     marca competiría con el logo. Abierto, el icono se tiñe de `emerald`: el estado se lee, no
+     riel ya tiene la línea del sistema como separador y una caja alrededor del control
+     competiría con los destinos. Expandido, el icono se tiñe de `emerald`: el estado se lee, no
      se adivina. */
   .nav-toggle {
     display: inline-flex;
@@ -1405,6 +1476,12 @@
 
   .nav-toggle[aria-expanded="true"] {
     color: var(--accent-line);
+  }
+
+  /* Minimizado el control es el único ocupante del renglón: sin los márgenes negativos que
+     alineaban la caja con el rótulo, queda centrado en la columna de iconos. */
+  .panel-rail[data-compact="true"] .nav-toggle {
+    margin-inline: 0;
   }
 
   /* --- Overlay del riel (pantallas angostas) ----------------------------- */
@@ -1449,8 +1526,12 @@
 
   /* Con el riel abierto el encabezado y el contenido se corren: nada se apila, nada se tapa. */
   @media (min-width: 1024px) {
-    .app-shell[data-nav="open"] .app-shell__body {
+    .app-shell[data-nav="expanded"] .app-shell__body {
       padding-inline-start: var(--rail-width);
+    }
+
+    .app-shell[data-nav="compact"] .app-shell__body {
+      padding-inline-start: var(--rail-compact-width);
     }
 
     .panel-main {

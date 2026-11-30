@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { X } from 'lucide-react'
 import { PanelNav } from '@/components/PanelNav'
+import { PanelNavToggle } from '@/components/PanelNavToggle'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -8,35 +9,48 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
  * Riel de navegación del área privada: una sola superficie de alto completo, pegada al borde
  * izquierdo del viewport, con la línea vertical del sistema como separador.
  *
- * Se oculta deslizándose hacia la izquierda, fuera de pantalla. El contenido —encabezado
+ * En escritorio tiene **dos formas** y las dos son estado visible: expandido (232 px, con
+ * etiquetas) y **minimizado** (solo iconos, 72 px). El control que alterna vive en el renglón
+ * superior del propio riel: minimizado no hay un lugar afuera donde ponerlo, y en expandido
+ * acompaña al rótulo en vez de competir con la marca en el encabezado. El contenido —encabezado
  * incluido— se corre con `padding-inline-start` (lo hace `AppShell`), así que el riel y el
  * encabezado nunca se tapan: no hay pelea de `z-index`, solo dos columnas que conviven.
  *
  * Abajo de 1024 px no hay ancho que descontar sin dejar el contenido sin sitio, así que el mismo
  * riel se comporta como **overlay**: scrim oscuro detrás, ancho `min(280px, 86vw)`, scroll del
- * fondo bloqueado, `role="dialog"` con trampa de foco y cierre por scrim o `Escape`. Al cerrar,
- * el foco vuelve al botón del encabezado que lo abrió. En escritorio no es modal: no hay trampa
- * ni scrim, solo `Escape` como atajo.
+ * fondo bloqueado, `role="dialog"` con trampa de foco y cierre por scrim, `Escape` o el botón del
+ * renglón superior. Al cerrar, el foco vuelve al botón del encabezado que lo abrió, porque ahí no
+ * hay riel donde volver. En escritorio no es modal: no hay trampa ni scrim.
  *
- * Cerrado sigue montado —`aria-controls` tiene que resolver y la transición necesita el
- * elemento—, pero `aria-hidden` + `inert` lo sacan del árbol accesible y del orden de tabulación.
+ * Cerrado (solo pantalla angosta) sigue montado —`aria-controls` tiene que resolver y la
+ * transición necesita el elemento—, pero `aria-hidden` + `inert` lo sacan del árbol accesible y
+ * del orden de tabulación.
  */
 export function PanelRail({
   isAdmin,
   navId,
   open,
+  compact,
   modal,
+  onToggle,
   onClose,
   returnFocusTo,
+  toggleRef,
 }: {
   isAdmin: boolean
   navId: string
   open: boolean
+  /** Riel minimizado: solo iconos. Nunca en el overlay de pantalla angosta. */
+  compact: boolean
   /** Pantalla angosta: el riel es un diálogo, no una columna. */
   modal: boolean
+  /** Alterna expandido/minimizado en escritorio. */
+  onToggle: () => void
   onClose: () => void
-  /** Botón del encabezado que abrió el riel: recibe el foco al cerrar. */
+  /** Botón del encabezado que abrió el overlay: recibe el foco al cerrar. */
   returnFocusTo: RefObject<HTMLButtonElement | null>
+  /** El propio control del riel, para devolverle el foco si hiciera falta. */
+  toggleRef: RefObject<HTMLButtonElement | null>
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const wasOpen = useRef(open)
@@ -75,7 +89,7 @@ export function PanelRail({
     document.addEventListener('keydown', onKeyDown)
     const unlock = modal && panel ? lockPageScroll() : undefined
 
-    // Con el riel recién abierto en pantalla angosta, el foco entra en el primer destino: la
+    // Con el overlay recién abierto en pantalla angosta, el foco entra en el primer destino: la
     // pantalla de atrás ya está inerte para el teclado.
     if (modal) {
       // El foco entra en el primer destino, no en el botón de cerrar: quien abre la navegación
@@ -92,13 +106,14 @@ export function PanelRail({
     }
   }, [open, modal, onClose])
 
-  // El foco no se queda en un riel que ya no está: vuelve al control que lo abrió.
+  // El foco no se queda en un overlay que ya no está: vuelve al control del encabezado.
   useEffect(() => {
-    if (wasOpen.current && !open) returnFocusTo.current?.focus()
+    if (wasOpen.current && !open && modal) returnFocusTo.current?.focus()
     wasOpen.current = open
-  }, [open, returnFocusTo])
+  }, [open, modal, returnFocusTo])
 
   const dialog = modal && open
+  const showLabel = !compact
 
   return (
     <>
@@ -107,6 +122,7 @@ export function PanelRail({
       <aside
         className="panel-rail"
         data-state={open ? 'open' : 'closed'}
+        data-compact={compact ? 'true' : 'false'}
         aria-hidden={open ? undefined : true}
         inert={!open}
       >
@@ -118,9 +134,13 @@ export function PanelRail({
           aria-label={dialog ? 'Navegación' : undefined}
         >
           <div className="panel-rail__head">
-            <p className="label panel-rail__label">Navegación</p>
-            {/* En pantalla angosta el riel tapa el botón del encabezado: sin una salida visible,
-                cerrar depende de saber que se toca afuera. */}
+            {/* Minimizado el rótulo no tiene ancho, pero sigue en el árbol accesible: dice qué
+                es esta columna antes de leer los destinos. */}
+            <p className={showLabel ? 'label panel-rail__label' : 'label panel-rail__label sr-only'}>
+              Navegación
+            </p>
+            {/* En pantalla angosta el overlay tapa el botón del encabezado: sin una salida
+                visible, cerrar depende de saber que se toca afuera. */}
             {modal ? (
               <button
                 type="button"
@@ -130,9 +150,18 @@ export function PanelRail({
               >
                 <X aria-hidden className="icon" size={16} />
               </button>
-            ) : null}
+            ) : (
+              <PanelNavToggle
+                expanded={!compact}
+                controls={navId}
+                onToggle={onToggle}
+                buttonRef={toggleRef}
+                expandedLabel="Minimizar navegación"
+                collapsedLabel="Expandir navegación"
+              />
+            )}
           </div>
-          <PanelNav isAdmin={isAdmin} navId={navId} />
+          <PanelNav isAdmin={isAdmin} navId={navId} compact={compact} />
         </div>
       </aside>
     </>

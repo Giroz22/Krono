@@ -8,8 +8,9 @@ import { SiteHeader } from '@/components/SiteHeader'
  *
  * El área privada suma un **riel de alto completo** que vive fuera de este ancho de contenido:
  * es `fixed` contra el borde izquierdo del viewport y el cuerpo se corre con
- * `padding-inline-start`. Por eso el encabezado y el contenido no se tapan nunca con el riel —
- * no hay apilamiento, hay dos columnas— y por eso el riel no es un hijo de esta caja.
+ * `padding-inline-start`, con el ancho que corresponda al estado del riel —expandido o
+ * minimizado—. Por eso el encabezado y el contenido no se tapan nunca con el riel —no hay
+ * apilamiento, hay dos columnas— y por eso el riel no es un hijo de esta caja.
  *
  * El encabezado es uno solo (`SiteHeader`) y no sabe en qué ruta está: la sección activa se marca
  * en el contenido de cada pantalla y en el riel, donde no compite con la navegación de cuenta.
@@ -18,22 +19,22 @@ export function AppShell({
   children,
   navToggle,
   navRail,
-  navOpen = true,
+  navState,
 }: {
   children: ReactNode
-  /** Control propio del área privada (mostrar u ocultar el riel); la portada no lo tiene. */
+  /** Control del encabezado: solo en pantalla angosta, donde el riel cerrado no tiene dónde vivir. */
   navToggle?: ReactNode
   /** Riel de navegación de alto completo; se dibuja fuera del contenedor de contenido. */
   navRail?: ReactNode
-  /** Estado del riel cuando existe: corre el cuerpo y decide el deslizamiento. */
-  navOpen?: boolean
+  /** Forma del riel cuando existe: `expanded` (232 px), `compact` (solo iconos) o `closed` (overlay cerrado). */
+  navState?: 'expanded' | 'compact' | 'closed'
 }) {
   const hasRail = Boolean(navRail)
 
   return (
     <div
       className={hasRail ? 'app-shell' : undefined}
-      data-nav={hasRail ? (navOpen ? 'open' : 'closed') : undefined}
+      data-nav={hasRail ? (navState ?? 'expanded') : undefined}
     >
       {navRail}
 

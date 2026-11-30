@@ -185,17 +185,19 @@ otra antes del pie, con un degradado que se apaga en los bordes. Las cuadrícula
 aparecen como separadores de ficha y columnas de texto, nunca como overlay sobre toda la página.
 
 **Área privada.** Las tres pantallas de la sesión (`/panel`, `/panel/ajustes`, `/admin`) comparten
-un **riel de navegación de alto completo**: 232 px pegados al borde izquierdo de la ventana, desde
-el borde superior del viewport hasta el inferior (`100dvh`), con superficie propia —el carbón del
-sistema, blanco de día— y una línea vertical de 1 px en `emerald` al 20 % con los extremos apagados
-como separador. **No es una columna dentro del ancho de contenido**: el encabezado y el contenido se
-corren con `padding-inline-start` cuando el riel está abierto, así ninguno tapa al otro y no hace
-falta apilar con `z-index`. El riel se **oculta deslizándose** hacia la izquierda en 200 ms `ease`
-—sin deslizamiento en `prefers-reduced-motion`— y, oculto, el contenido usa todo el ancho. Abajo de
-1024 px no hay ancho que descontar sin dejar el contenido sin sitio: el mismo riel pasa a
-**overlay** de `min(280px, 86vw)` sobre un scrim oscuro, con el scroll del fondo bloqueado, el foco
-atrapado y el cierre por scrim o `Escape`. Como abierto el riel deja 232 px menos, las tablas densas
-se apilan por el ancho de **su panel**, no por el de la ventana.
+un **riel de navegación de alto completo**: pegado al borde izquierdo de la ventana, desde el borde
+superior del viewport hasta el inferior (`100dvh`), con superficie propia —el carbón del sistema,
+blanco de día— y una línea vertical de 1 px en `emerald` al 20 % con los extremos apagados como
+separador. En escritorio mide 232 px **expandido** y 72 px **minimizado** (solo iconos); nunca
+desaparece, así que el control que alterna entre las dos formas vive dentro del propio riel.
+**No es una columna dentro del ancho de contenido**: el encabezado y el contenido se corren con
+`padding-inline-start` con el ancho de la forma actual, así ninguno tapa al otro y no hace falta
+apilar con `z-index`; el cambio de ancho se anima en 200 ms `ease`, con la misma curva que el
+resto. Abajo de 1024 px no hay ancho que descontar sin dejar el contenido sin sitio: el mismo riel
+pasa a **overlay** de `min(280px, 86vw)` sobre un scrim oscuro, con el scroll del fondo bloqueado,
+el foco atrapado y el cierre por scrim, botón o `Escape`; ahí sí se oculta del todo y el control
+está en el encabezado. Como el riel deja menos ancho, las tablas densas se apilan por el ancho de
+**su panel**, no por el de la ventana.
 
 ## Elevation & Depth
 
@@ -359,22 +361,33 @@ con `aria-hidden` y 44 px de alto; al pie, anclado abajo por `margin-block-start
 discreto vuelve a la portada sobre una regla. El apartado actual usa `aria-current="page"`, texto en
 primer plano y una línea `emerald` de 2 px bajo la etiqueta —el mismo gesto que `.nav-link`, en las
 dos orientaciones—; el neón queda para el titular. *Administración* solo existe para una sesión
-administradora: la ruta responde 404 a quien no lo es y el riel tampoco anuncia la puerta. Cerrado,
-el riel sigue en el DOM —`aria-controls` tiene que resolver— pero sale del árbol accesible y del
-orden de tabulación (`aria-hidden` + `inert`). En pantalla angosta el mismo riel es `role="dialog"`
-con `aria-modal="true"` y nombre *Navegación*: el foco entra en el primer destino, no escapa del
-overlay y vuelve al botón del encabezado al cerrar.
+administradora: la ruta responde 404 a quien no lo es y el riel tampoco anuncia la puerta.
 
-**Control del riel (`.nav-toggle`).** Botón de 44 px en el encabezado, **a la izquierda de la
-marca**, y solo en las rutas con sesión: no está en la portada ni en el acceso. Lleva
-`aria-expanded`, `aria-controls` al `nav` y el nombre accesible en el `aria-label` —*Ocultar
-navegación* / *Mostrar navegación*—; el icono cambia entre `PanelLeftClose` y `PanelLeftOpen`, un
-solo trazo y `aria-hidden`, y se tiñe de `emerald` cuando el riel está abierto. Sin caja hasta el
-hover: el encabezado ya tiene dos controles con borde a la derecha y una tercera caja delante de
-KRONO competiría con la marca. Como el encabezado se corre con el riel, el botón sigue visible con
-la navegación abierta y el contenido no repite la salida a la portada. La preferencia de escritorio
-se guarda (`localStorage`) y se lee antes del primer render, así cambiar de apartado no muestra el
-riel para esconderlo después; el overlay de pantalla angosta no se persiste y arranca cerrado,
+En escritorio el riel tiene **dos formas visibles**: expandido (232 px) y **minimizado** (72 px,
+solo iconos). Minimizado no es oculto: el riel sigue en el DOM, en el árbol accesible y tabulable,
+y las etiquetas se ocultan con `.sr-only`, así el nombre de cada enlace no cambia con el estado; el
+`title` da la misma palabra al mouse. Sin etiquetas, el apartado actual se marca con el icono en
+`emerald` y la misma línea de 2 px, ahora vertical y pegada al borde del riel, sin relleno. El
+ancho que descuenta el contenido cambia con la forma (`--rail-width` / `--rail-compact-width`) y
+el cambio de ancho se anima con la misma curva que el resto de las transiciones.
+
+Cerrado —solo en pantalla angosta— el riel sigue en el DOM (`aria-controls` tiene que resolver)
+pero sale del árbol accesible y del orden de tabulación (`aria-hidden` + `inert`). Ahí el mismo
+riel es `role="dialog"` con `aria-modal="true"` y nombre *Navegación*: el foco entra en el primer
+destino, no escapa del overlay y vuelve al botón del encabezado al cerrar.
+
+**Control del riel (`.nav-toggle`).** Botón de 44 px con `aria-expanded`, `aria-controls` al `nav`
+y el nombre accesible en el `aria-label`, en las rutas con sesión: no está en la portada ni en el
+acceso. **Vive dentro del riel**, en su renglón superior: en escritorio alterna expandido y
+minimizado —*Minimizar navegación* / *Expandir navegación*— y ocupa el lugar del rótulo cuando
+el riel está minimizado; en pantalla angosta cierra el overlay —*Ocultar navegación* / *Mostrar
+navegación*— y, como el riel cerrado no tiene dónde ponerlo, ahí el botón vuelve al encabezado, a
+la izquierda de la marca. El icono cambia entre `PanelLeftClose` y `PanelLeftOpen`, un solo trazo y
+`aria-hidden`, y se tiñe de `emerald` cuando el riel está expandido. Sin caja hasta el hover: una
+caja alrededor del control competiría con los destinos. La preferencia de escritorio se guarda
+(`localStorage`, `expanded` / `compact`, con `open` / `closed` del esquema anterior leídos como los
+mismos dos estados) y se lee antes del primer render, así cambiar de apartado no muestra el riel
+expandido para achicarlo después; el overlay de pantalla angosta no se persiste y arranca cerrado,
 porque un diálogo que se abre solo tapa lo que la persona vino a ver.
 
 **Iconografía.** [Lucide](https://lucide.dev) (`lucide-react`, licencia ISC). Un solo trazo de

@@ -195,20 +195,22 @@ describe('/panel', () => {
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
 
-  it('el riel se puede ocultar y volver a mostrar, y la preferencia se recuerda', async () => {
+  it('el riel se puede minimizar y expandir, y la preferencia se recuerda', async () => {
     mocks.client = panelClient([])
+    window.localStorage.setItem('krono-panel-nav', 'expanded')
 
     renderPanel()
 
-    const toggle = await screen.findByRole('button', { name: 'Ocultar navegación' })
+    const toggle = await screen.findByRole('button', { name: 'Minimizar navegación' })
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
 
     const rail = document.querySelector('.panel-rail') as HTMLElement
     expect(rail).toHaveAttribute('data-state', 'open')
-    expect(rail).not.toHaveAttribute('aria-hidden')
+    expect(rail).toHaveAttribute('data-compact', 'false')
+    expect(rail).toContainElement(toggle)
 
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
-    // `aria-controls` apunta al `nav` real, que sigue en el DOM aunque el riel esté oculto.
+    // `aria-controls` apunta al `nav` real, que sigue en el DOM en los dos estados.
     expect(toggle).toHaveAttribute('aria-controls', nav.id)
     // La salida a la portada vive en el riel, una sola vez en toda la pantalla.
     expect(screen.getAllByRole('link', { name: 'Volver a la portada' })).toHaveLength(1)
@@ -216,53 +218,65 @@ describe('/panel', () => {
 
     await userEvent.click(toggle)
 
-    const reopen = screen.getByRole('button', { name: 'Mostrar navegación' })
-    expect(reopen).toHaveAttribute('aria-expanded', 'false')
-    // Oculto es oculto: sale del árbol accesible y del orden de tabulación, sin desmontarse.
-    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-state', 'closed')
-    expect(document.querySelector('.panel-rail')).toHaveAttribute('aria-hidden', 'true')
+    const expand = screen.getByRole('button', { name: 'Expandir navegación' })
+    expect(expand).toHaveAttribute('aria-expanded', 'false')
+    // Minimizado no es oculto: el riel sigue visible, en el árbol accesible y en el tabulado.
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-state', 'open')
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-compact', 'true')
     expect(
-      screen.queryByRole('navigation', { name: 'Secciones de tu cuenta' }),
-    ).not.toBeInTheDocument()
-    expect(window.localStorage.getItem('krono-panel-nav')).toBe('closed')
-    // El contenido no repite la salida: el riel de alto completo la tiene y el botón está siempre.
+      screen.getByRole('navigation', { name: 'Secciones de tu cuenta' }),
+    ).toBeInTheDocument()
+    // El texto de los destinos se oculta visualmente, no se borra: el nombre no cambia.
+    expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('title', 'Mis torneos')
+    expect(window.localStorage.getItem('krono-panel-nav')).toBe('compact')
+    // El contenido no repite la salida: el riel de alto completo la tiene.
     const main = document.querySelector('.panel-main') as HTMLElement
     expect(within(main).queryByRole('link', { name: 'Volver a la portada' })).not.toBeInTheDocument()
 
-    await userEvent.click(reopen)
+    await userEvent.click(expand)
 
-    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-state', 'open')
-    expect(screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })).toBeInTheDocument()
-    expect(window.localStorage.getItem('krono-panel-nav')).toBe('open')
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-compact', 'false')
+    expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('title')
+    expect(window.localStorage.getItem('krono-panel-nav')).toBe('expanded')
   })
 
-  it('el botón del riel vive en el encabezado, antes de la marca', async () => {
+  it('el control del riel vive adentro del riel, no en el encabezado', async () => {
+    mocks.client = panelClient([])
+    window.localStorage.setItem('krono-panel-nav', 'expanded')
+
+    renderPanel()
+
+    const toggle = await screen.findByRole('button', { name: 'Minimizar navegación' })
+    const rail = document.querySelector('.panel-rail') as HTMLElement
+    const header = screen.getByRole('banner')
+
+    // El riel minimizado nunca desaparece, así que el control no necesita un lugar afuera: en
+    // escritorio el encabezado queda con la marca y la cuenta solamente.
+    expect(rail).toContainElement(toggle)
+    expect(header).not.toContainElement(toggle)
+    expect(header).not.toContainElement(rail)
+    expect(rail.querySelector('.panel-rail__head')).toContainElement(toggle)
+  })
+
+  it('arranca minimizado si así se eligió antes', async () => {
+    window.localStorage.setItem('krono-panel-nav', 'compact')
     mocks.client = panelClient([])
 
     renderPanel()
 
-    const toggle = await screen.findByRole('button', { name: 'Ocultar navegación' })
-    const brand = screen.getByRole('link', { name: 'Krono, ir a la portada' })
-    const header = screen.getByRole('banner')
-
-    expect(header).toContainElement(toggle)
-    // Es la primera parada del teclado: va antes de la marca en el orden del documento.
-    expect(
-      toggle.compareDocumentPosition(brand) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy()
-    // Y el riel queda fuera del encabezado: no lo tapa ni al revés.
-    expect(header).not.toContainElement(document.querySelector('.panel-rail') as HTMLElement)
+    expect(await screen.findByRole('button', { name: 'Expandir navegación' })).toBeInTheDocument()
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-compact', 'true')
+    expect(screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })).toBeInTheDocument()
   })
 
-  it('arranca con la navegación oculta si así se eligió antes', async () => {
+  it('respeta la preferencia vieja de riel oculto como riel minimizado', async () => {
     window.localStorage.setItem('krono-panel-nav', 'closed')
     mocks.client = panelClient([])
 
     renderPanel()
 
-    expect(await screen.findByRole('button', { name: 'Mostrar navegación' })).toBeInTheDocument()
-    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-state', 'closed')
-    expect(screen.queryByRole('navigation', { name: 'Secciones de tu cuenta' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Expandir navegación' })).toBeInTheDocument()
+    expect(document.querySelector('.panel-rail')).toHaveAttribute('data-compact', 'true')
   })
 
   it('con rol de administrador suma el destino de administración', async () => {
