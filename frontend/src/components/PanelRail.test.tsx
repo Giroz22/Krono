@@ -207,7 +207,8 @@ describe('riel del área privada', () => {
     // Acá no hay sesión simulada: el pie cae en `Entrar`. Con sesión es el menú de cuenta, y eso
     // lo cubre `/panel` en su propio test.
     expect(rail()).toContainElement(screen.getByRole('link', { name: 'Entrar' }))
-    expect(screen.getByText('Navegación')).toBeInTheDocument()
+    // Sin rótulo visible: el nombre del landmark lo resuelve el `aria-label` del `nav`.
+    expect(screen.queryByText('Navegación')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('aria-current', 'page')
     expect(rail()).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
     // Ajustes va al pie, sobre la regla, y Cerrar sesión debajo —fuera del `nav`, porque es una

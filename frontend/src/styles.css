@@ -1349,18 +1349,16 @@
     min-height: 0;
   }
 
-  /* Rótulo del bloque: dice qué es esta columna antes de leer los destinos. Minimizado no tiene
-     ancho y pasa a `sr-only`; sigue en el árbol accesible. */
-  .panel-nav__label {
-    flex: none;
-    margin: 0 0 0.75rem;
-  }
+  /* Rótulo del bloque: no se dibuja. El `nav` ya se llama *Secciones de tu cuenta* para lectores
+     de pantalla, y una columna con tres destinos bajo la marca se entiende sin que se lo digan. */
 
   .panel-nav__list {
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
-    margin: 0;
+    /* Sin rótulo, el aire que separaba el bloque del renglón de la marca lo pone la lista: los
+       destinos arrancan a la altura de siempre. */
+    margin: 0.875rem 0 0;
     padding: 0;
     list-style: none;
   }
@@ -1462,15 +1460,24 @@
     margin-block-start: 0.5rem;
   }
 
-  /* El selector de apariencia ocupa el ancho del riel: dos mitades iguales, como en el encabezado
-     pero estirado, para que se lea como la fila de preferencias que es. */
+  /* El selector de apariencia es una preferencia chica, no una barra: sin la caja del encabezado,
+     sin estirarse al ancho del riel y con los iconos en 44 px de alto. Se lee al lado de la
+     cuenta, no por encima de ella. */
   .panel-rail__account .segmented {
-    display: flex;
-    align-self: stretch;
+    align-self: flex-start;
+    gap: 0.25rem;
+    padding: 0;
+    border-color: transparent;
+    background-color: transparent;
   }
 
+  /* Cada opción conserva los 44 px de alto táctil del sistema: lo que se achicó es la caja —la
+     del encabezado medía todo el ancho—, no el blanco.  */
   .panel-rail__account .segmented-item {
-    flex: 1 1 0;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: var(--radius-control);
   }
 
   /* La cuenta pierde la caja del encabezado y pasa a ser un renglón del riel: avatar, nombre y

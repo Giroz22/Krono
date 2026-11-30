@@ -6,9 +6,11 @@ import { panelSection } from '@/lib/panelNav'
  * Destinos del riel del área privada (`/panel`, `/panel/ajustes` y `/admin`).
  *
  * Son dos o tres destinos, no un menú: una lista real de enlaces, sin hamburguesa ni
- * desplegables. `Administración` solo existe para una sesión administradora: la ruta responde 404
- * a quien no lo es y el riel tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se
- * muestra.
+ * desplegables y sin rótulo visible: la columna ya se lee como navegación por su forma y por la
+ * marca que la encabeza. El `aria-label` del `nav` es lo que la nombra para lectores de pantalla.
+ *
+ * `Administración` solo existe para una sesión administradora: la ruta responde 404 a quien no lo
+ * es y el riel tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se muestra.
  *
  * `Ajustes` no está en la lista de arriba: vive al pie, sobre la regla, porque es configuración de
  * la persona y no un apartado de trabajo. Debajo de la regla va el pie de cuenta —apariencia,
@@ -44,10 +46,6 @@ export function PanelNav({
 
   return (
     <nav id={navId} aria-label="Secciones de tu cuenta" className="panel-nav">
-        <p className={compact ? 'label panel-nav__label sr-only' : 'label panel-nav__label'}>
-          Navegación
-        </p>
-
         <ul className="panel-nav__list">
           <li>
             <Link

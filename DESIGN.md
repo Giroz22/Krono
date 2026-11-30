@@ -291,7 +291,9 @@ nombre accesible viaja en texto oculto (`sr-only`) para que un lector de pantall
 `Noche` y `Día`, y el `title` da la frase de ayuda al mouse. El estado activo **no** se llena de neón
 de noche: se tiñe al 18% con el icono en neón, porque el titular ya es dueño del acento. De día el
 activo es verde de tinta con icono blanco. La preferencia se guarda y también se puede forzar con
-`?theme=light`.
+`?theme=light`. En el pie del riel el control pierde el contenedor: los dos cuadrados de 44px quedan
+sueltos, alineados al borde de arranque, porque ahí es una preferencia secundaria y no la barra de
+un encabezado. Es el mismo control, sin caja.
 
 **Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
 qué va a aparecer ahí. Es información, no relleno. Cuando el vacío **es** la pantalla, el vacío
@@ -377,9 +379,11 @@ plataforma— en `label` con 44 px de alto. La sección actual no vuelve a encen
 ya es dueño del acento—: se marca con el texto en primer plano y una línea `emerald` de 2 px debajo.
 
 **Riel de navegación (`.panel-rail`, `.panel-nav`).** Una sola navegación para `/panel`,
-`/panel/ajustes` y `/admin`: `<nav aria-label>` con una lista real de enlaces. Arriba, el renglón de
+`/panel/ajustes` y `/admin`: `<nav aria-label>` con una lista real de enlaces, **sin rótulo
+visible**: la columna se lee como navegación por su forma y por la marca que la encabeza, y el
+`aria-label` del `nav` es lo que la nombra para lectores de pantalla. Arriba, el renglón de
 la marca —KRONO con el punto dorado, enlace a la portada— y a su izquierda el control del riel;
-debajo, el rótulo del bloque en `label` (*Navegación*) y los destinos de trabajo, cada uno con su
+debajo, los destinos de trabajo, cada uno con su
 icono Lucide de 16 px con `aria-hidden` y 44 px de alto. Al pie, anclado abajo por
 `margin-block-start: auto`: *Ajustes* —configuración de la persona, no un apartado de trabajo—,
 la regla del sistema y, **debajo de la regla y fuera del `nav`**, el pie de cuenta: el selector de
