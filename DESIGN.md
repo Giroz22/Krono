@@ -192,13 +192,16 @@ separador. En escritorio mide 232 px **expandido** y 72 px **minimizado** (solo 
 desaparece, así que el control que alterna entre las dos formas vive dentro del propio riel, a la
 izquierda de la marca —KRONO con el punto dorado— que encabeza la columna y es el camino de vuelta
 a la portada. En pantalla angosta el control vuelve al encabezado, que ahí sí lleva la marca.
-**No es una columna dentro del ancho de contenido**: el encabezado y el contenido se corren con
-`padding-inline-start` con el ancho de la forma actual, así ninguno tapa al otro y no hace falta
+**No es una columna dentro del ancho de contenido**: el contenido se corre con
+`padding-inline-start` con el ancho de la forma actual, así el riel no lo tapa y no hace falta
 apilar con `z-index`; el cambio de ancho se anima en 200 ms `ease`, con la misma curva que el
-resto. Abajo de 1024 px no hay ancho que descontar sin dejar el contenido sin sitio: el mismo riel
+resto. En escritorio **no hay encabezado**: el riel es la única superficie de la persona, y por eso
+lleva también la apariencia y la cuenta al pie, debajo de la regla, con la salida de la cuenta como
+última pieza. Minimizado, la apariencia y la cuenta no entran en 72 px y vuelven al expandir.
+Abajo de 1024 px no hay ancho que descontar sin dejar el contenido sin sitio: el mismo riel
 pasa a **overlay** de `min(280px, 86vw)` sobre un scrim oscuro, con el scroll del fondo bloqueado,
 el foco atrapado y el cierre por scrim, botón o `Escape`; ahí sí se oculta del todo y el control
-está en el encabezado. Como el riel deja menos ancho, las tablas densas se apilan por el ancho de
+está en el encabezado mínimo. Como el riel deja menos ancho, las tablas densas se apilan por el ancho de
 **su panel**, no por el de la ventana.
 
 ## Elevation & Depth
@@ -340,15 +343,16 @@ abrirse y vuelve al disparador al cancelar.
 La confirmación se anuncia con `role="status"` y se va sola; el error usa `role="alert"` y se queda
 hasta la acción siguiente. Es el mismo bloque que `.auth-alert` usa en las pantallas de acceso.
 
-**Encabezado (`.site-header`).** Uno solo para la portada y los dos paneles; las pantallas de acceso
-no lo usan. Dos zonas y nada más: a la izquierda la marca (KRONO con el punto dorado, como enlace a la
-portada) y a la derecha el selector de apariencia más la entrada de sesión. En el área privada de
-escritorio la marca **no se repite acá**: vive en el renglón superior del riel, a la misma altura, y
-el encabezado queda con la zona derecha alineada al borde. En pantalla angosta sí la lleva, porque el
-riel está fuera de pantalla, y el control del riel se suma **antes de la marca** (`.nav-toggle`). Una
-sola fila en todos los anchos, de 72 px de alto: la marca no se comprime y el resto sí. No lleva
-navegación de secciones —la sección activa se marca en el riel y en el contenido— ni rótulos de
-disciplina. Sin sesión, la derecha termina en `Entrar`; con sesión, en la entrada de cuenta.
+**Encabezado (`.site-header`).** Uno solo para la portada, pero **no para el área privada**. Dos
+zonas y nada más: a la izquierda la marca (KRONO con el punto dorado, como enlace a la portada) y a
+la derecha el selector de apariencia más la entrada de sesión. En el área privada de escritorio no
+hay encabezado: la marca, el control del riel, la apariencia y la cuenta viven en el riel, y el
+contenido arranca en el borde superior de la ventana. Abajo de 1024 px el riel está fuera de
+pantalla, así que vuelve un encabezado **mínimo** —control del riel (`.nav-toggle`) antes de la
+marca, y nada más—: la apariencia y la cuenta siguen en el pie del riel, adentro del overlay. Una
+sola fila de 72 px de alto: la marca no se comprime y el resto sí. No lleva navegación de secciones
+—la sección activa se marca en el riel y en el contenido— ni rótulos de disciplina. Sin sesión, la
+derecha termina en `Entrar`; con sesión, en la entrada de cuenta.
 
 **Entrada de cuenta (`.account-trigger`, `.account-menu`).** Único control de la persona: avatar de 32
 px, nombre visible y chevron; al abrirlo, un desplegable con el nombre completo, el email y los
@@ -357,8 +361,10 @@ por una hairline). `aria-haspopup` y `aria-expanded` en el disparador; el foco e
 destino, vuelve al disparador con Escape y el menú se cierra al tabular afuera o al hacer clic en otra
 parte. La lista es un `ul` de enlaces y botones reales: sin `role="menu"` no se promete el patrón
 completo de menús. El nombre del disparador se trunca con elipsis —el completo vive en el `title` y en
-el menú— así un nombre largo nunca ensancha el encabezado. A 390 el desplegable mide 18 rem como
-máximo y se alinea al borde derecho: nunca desborda ni empuja la página.
+el menú— así un nombre largo nunca ensancha el encabezado. En el área privada de escritorio el
+disparador es un renglón del riel (44 px, sin caja) y el desplegable cuelga **hacia arriba** con el
+ancho de la columna: abajo del pie no habría lugar, y a 18 rem de ancho se saldría del riel. A 390,
+con el riel como overlay de 280 px, el nombre visible sí entra y no se oculta.
 
 **Avatar (`.avatar`).** Foto de perfil recortada en círculo, con borde `panel-border` y, cuando no hay
 foto, las iniciales del nombre visible sobre el petróleo del sistema: 32 px en el encabezado, 96 px en
@@ -376,8 +382,10 @@ la marca —KRONO con el punto dorado, enlace a la portada— y a su izquierda e
 debajo, el rótulo del bloque en `label` (*Navegación*) y los destinos de trabajo, cada uno con su
 icono Lucide de 16 px con `aria-hidden` y 44 px de alto. Al pie, anclado abajo por
 `margin-block-start: auto`: *Ajustes* —configuración de la persona, no un apartado de trabajo—,
-la regla del sistema y, **debajo de la regla y fuera del `nav`**, *Cerrar sesión*, que es una acción
-y no un destino. El regreso a la portada no ocupa un renglón aparte: lo hace la marca. El apartado
+la regla del sistema y, **debajo de la regla y fuera del `nav`**, el pie de cuenta: el selector de
+apariencia a todo el ancho, la entrada de cuenta y *Cerrar sesión*, que es una acción y no un
+destino. Son preferencias y acciones: por eso no son destinos del `nav`. El regreso a la portada no
+ocupa un renglón aparte: lo hace la marca. El apartado
 actual usa `aria-current="page"`, texto en primer plano y una línea `emerald` de 2 px bajo la
 etiqueta —el mismo gesto que `.nav-link`, en las dos orientaciones—; el neón queda para el titular.
 *Administración* solo existe para una sesión administradora: la ruta responde 404 a quien no lo es

@@ -1,8 +1,10 @@
-import { useEffect, useRef, type RefObject } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { LogOut, X } from 'lucide-react'
 import { Brand } from '@/components/Brand'
 import { PanelNav } from '@/components/PanelNav'
 import { PanelNavToggle } from '@/components/PanelNavToggle'
+import { ThemeToggle } from '@/components/ThemeToggle'
+import { signOutCurrentUser } from '@/features/auth/session'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -37,6 +39,7 @@ export function PanelRail({
   onClose,
   returnFocusTo,
   toggleRef,
+  account,
 }: {
   isAdmin: boolean
   navId: string
@@ -52,6 +55,8 @@ export function PanelRail({
   returnFocusTo: RefObject<HTMLButtonElement | null>
   /** El propio control del riel, para devolverle el foco si hiciera falta. */
   toggleRef: RefObject<HTMLButtonElement | null>
+  /** Entrada de cuenta (`SessionEntry`): en el área privada vive al pie, no en un encabezado. */
+  account: ReactNode
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const wasOpen = useRef(open)
@@ -162,6 +167,24 @@ export function PanelRail({
             ) : null}
           </div>
           <PanelNav isAdmin={isAdmin} navId={navId} compact={compact} />
+
+          {/* Pie de cuenta: apariencia, la persona y la salida. En el área privada no hay
+              encabezado donde ponerlo, y acá convive con lo demás que es de la persona y no del
+              torneo. Minimizado quedan solo la salida y los destinos: la apariencia y la cuenta
+              vuelven al expandir, porque un menú de 18 rem no entra en 72 px. */}
+          <div className="panel-rail__account">
+            <ThemeToggle />
+            {account}
+            <button
+              type="button"
+              className="panel-rail__signout"
+              title={compact ? 'Cerrar sesión' : undefined}
+              onClick={() => void signOutCurrentUser()}
+            >
+              <LogOut aria-hidden className="icon" size={16} />
+              <span className={compact ? 'sr-only' : 'panel-nav__text'}>Cerrar sesión</span>
+            </button>
+          </div>
         </div>
       </aside>
     </>

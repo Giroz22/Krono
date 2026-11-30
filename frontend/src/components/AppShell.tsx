@@ -12,6 +12,11 @@ import { SiteHeader } from '@/components/SiteHeader'
  * minimizado—. Por eso el encabezado y el contenido no se tapan nunca con el riel —no hay
  * apilamiento, hay dos columnas— y por eso el riel no es un hijo de esta caja.
  *
+ * En el área privada de escritorio **no hay encabezado**: la marca, el control del riel, la
+ * apariencia y la cuenta viven en el riel, y el contenido arranca en el borde superior. Abajo de
+ * 1024 px el riel está fuera de pantalla, así que vuelve un encabezado mínimo —control y marca,
+ * nada más— que es lo único que puede abrir la navegación.
+ *
  * El encabezado es uno solo (`SiteHeader`) y no sabe en qué ruta está: la sección activa se marca
  * en el contenido de cada pantalla y en el riel, donde no compite con la navegación de cuenta.
  */
@@ -20,7 +25,9 @@ export function AppShell({
   navToggle,
   navRail,
   navState,
+  header = true,
   showBrand = true,
+  headerEnd = true,
 }: {
   children: ReactNode
   /** Control del encabezado: solo en pantalla angosta, donde el riel cerrado no tiene dónde vivir. */
@@ -29,8 +36,12 @@ export function AppShell({
   navRail?: ReactNode
   /** Forma del riel cuando existe: `expanded` (232 px), `compact` (solo iconos) o `closed` (overlay cerrado). */
   navState?: 'expanded' | 'compact' | 'closed'
+  /** Falso en el área privada de escritorio: el riel ya lleva la marca y los controles. */
+  header?: boolean
   /** Falso cuando la marca ya está en el riel: el encabezado no la repite. */
   showBrand?: boolean
+  /** Falso cuando la apariencia y la cuenta viven en el riel. */
+  headerEnd?: boolean
 }) {
   const hasRail = Boolean(navRail)
 
@@ -43,9 +54,13 @@ export function AppShell({
 
       <div className="app-shell__body">
         <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
-          <SiteHeader navToggle={navToggle} brand={showBrand} />
+          {header ? (
+            <>
+              <SiteHeader navToggle={navToggle} brand={showBrand} end={headerEnd} />
 
-          <hr className="rule" />
+              <hr className="rule" />
+            </>
+          ) : null}
 
           {/* Sin <main> acá: en el área privada la navegación no puede quedar dentro del landmark
               principal. Cada pantalla (o `PanelFrame`) declara el suyo. */}

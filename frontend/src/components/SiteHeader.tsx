@@ -13,13 +13,10 @@ import { SessionEntry } from '@/features/auth/SessionEntry'
  * a `Panel` y `Admin` ya no viven acá: con una sola puerta de cuenta no se duplica la navegación,
  * y la sección activa se marca en el riel y en el contenido.
  *
- * En el área privada de escritorio la marca **se omite** (`brand={false}`): ya está en la parte
- * superior del riel, y dos veces la misma palabra a la misma altura es ruido. La zona derecha no
- * se corre por eso —el bloque final crece y se alinea a la derecha—, así el encabezado conserva su
- * fila de 72 px.
- *
- * En pantalla angosta el control va delante de la marca, no después: ahí es la primera parada del
- * teclado y el único acceso al riel, que está fuera de pantalla.
+ * En el área privada de escritorio el encabezado **no existe**: la marca, el control del riel, la
+ * apariencia y la cuenta viven en el riel. Abajo de 1024 px vuelve, reducido al control y la
+ * marca (`brand`, `end={false}`): el riel está fuera de pantalla y alguien tiene que abrirlo, y
+ * lo que se elige o se administra cabe en el riel.
  *
  * Las pantallas de acceso (AuthShell) quedan fuera: ahí el encabezado compite con el formulario,
  * que es la única tarea de esas rutas.
@@ -27,10 +24,13 @@ import { SessionEntry } from '@/features/auth/SessionEntry'
 export function SiteHeader({
   navToggle,
   brand = true,
+  end = true,
 }: {
   navToggle?: ReactNode
   /** Con el riel expandido o minimizado la marca vive en el riel, no acá. */
   brand?: boolean
+  /** Falso en el área privada de pantalla angosta: la apariencia y la cuenta viven en el riel. */
+  end?: boolean
 }) {
   return (
     <header className="site-header">
@@ -38,10 +38,12 @@ export function SiteHeader({
 
       {brand ? <Brand /> : null}
 
-      <div className="site-header__end">
-        <ThemeToggle />
-        <SessionEntry />
-      </div>
+      {end ? (
+        <div className="site-header__end">
+          <ThemeToggle />
+          <SessionEntry />
+        </div>
+      ) : null}
     </header>
   )
 }

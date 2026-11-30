@@ -2,13 +2,15 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { AppShell } from '@/components/AppShell'
 import { PanelNavToggle } from '@/components/PanelNavToggle'
 import { PanelRail } from '@/components/PanelRail'
+import { SessionEntry } from '@/features/auth/SessionEntry'
 import { readPanelNavExpanded, writePanelNavExpanded } from '@/lib/panelNav'
 import { useWideViewport } from '@/lib/mediaQuery'
 
 /**
- * Marco completo del área privada: encabezado, riel y contenido.
- *
- * Existe para que `/panel`, `/panel/ajustes` y `/admin` compartan un solo riel y un solo control.
+ * Marco completo del área privada: riel y contenido. **Sin encabezado en escritorio**: la marca,
+ * el control del riel, la apariencia y la cuenta viven en el riel, y el contenido arranca en el
+ * borde superior de la ventana. Abajo de 1024 px vuelve un encabezado mínimo —control y marca—
+ * porque el riel está fuera de pantalla y es lo único que puede abrirlo.
  *
  * Dos formas de navegación, porque son dos cosas distintas:
  *
@@ -21,9 +23,9 @@ import { useWideViewport } from '@/lib/mediaQuery'
  *   abre solo al entrar tapa el contenido que la persona vino a ver, y abrir un panel un instante
  *   no es una preferencia que valga la pena recordar.
  *
- * La marca del encabezado se omite en escritorio (`showBrand`): el riel la lleva en su renglón
- * superior. En pantalla angosta no, porque el riel está fuera de pantalla y el encabezado es lo
- * único que se ve.
+ * La marca del encabezado no se dibuja en el área privada: el riel la lleva en su renglón
+ * superior. El encabezado reducido de pantalla angosta tampoco repite apariencia ni cuenta: las
+ * dos están en el pie del riel.
  */
 export function PanelFrame({ isAdmin, children }: { isAdmin: boolean; children: ReactNode }) {
   const wide = useWideViewport()
@@ -80,10 +82,12 @@ export function PanelFrame({ isAdmin, children }: { isAdmin: boolean; children: 
           onClose={closeNav}
           returnFocusTo={toggleRef}
           toggleRef={toggleRef}
+          account={<SessionEntry />}
         />
       }
       navState={wide ? (compact ? 'compact' : 'expanded') : overlayOpen ? 'expanded' : 'closed'}
-      showBrand={!wide}
+      header={!wide}
+      headerEnd={false}
     >
       <main className="panel-main">{children}</main>
     </AppShell>

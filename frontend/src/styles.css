@@ -1059,15 +1059,16 @@
     text-align: left;
   }
 
-  /* A 390 el nombre se corta a mitad de palabra y ensucia la fila: queda solo el avatar y el
-     nombre completo vive en el menú, que es donde se pregunta "¿con qué cuenta estoy?". */
+  /* En pantalla angosta el nombre no entraba en el encabezado —se cortaba a mitad de palabra— y
+     el completo vive en el menú, que es donde se pregunta "¿con qué cuenta estoy?". En el riel sí
+     entra, así que la regla se limita al contexto del encabezado. */
   @media (max-width: 639px) {
-    .account-trigger {
+    .site-header .account-trigger {
       gap: 0.25rem;
       padding: 0 0.5rem 0 0.25rem;
     }
 
-    .account-trigger__name {
+    .site-header .account-trigger__name {
       display: none;
     }
   }
@@ -1448,40 +1449,104 @@
     margin-block: 0.75rem 0;
   }
 
-  /* Cerrar sesión es una acción, no un destino: vive fuera del `nav`, debajo de la regla y con el
-     mismo peso callado que el resto del pie. */
-  .panel-nav__signout {
-    display: inline-flex;
+  /* --- Pie de cuenta del riel --------------------------------------------- */
+
+  /* Apariencia, persona y salida, debajo de la regla del pie. En el área privada no hay
+     encabezado: esto es lo que antes vivía ahí, y se apila porque el riel es una columna. */
+  .panel-rail__account {
+    display: flex;
     flex: none;
-    align-self: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    margin-block-start: 0.5rem;
+  }
+
+  /* El selector de apariencia ocupa el ancho del riel: dos mitades iguales, como en el encabezado
+     pero estirado, para que se lea como la fila de preferencias que es. */
+  .panel-rail__account .segmented {
+    display: flex;
+    align-self: stretch;
+  }
+
+  .panel-rail__account .segmented-item {
+    flex: 1 1 0;
+  }
+
+  /* La cuenta pierde la caja del encabezado y pasa a ser un renglón del riel: avatar, nombre y
+     chevron, con el mismo alto táctil que un destino. */
+  .panel-rail__account .account {
+    display: flex;
+  }
+
+  .panel-rail__account .account-trigger {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.25rem;
+    border-color: transparent;
+    background-color: transparent;
+    font-size: 0.8125rem;
+    text-align: start;
+  }
+
+  .panel-rail__account .account-trigger:hover {
+    border-color: transparent;
+    background-color: var(--control-bg-hover);
+  }
+
+  .panel-rail__account .account-trigger__chevron {
+    margin-inline-start: auto;
+  }
+
+  /* El desplegable se abre hacia arriba y con el ancho del riel: colgado hacia abajo se saldría
+     de la ventana, y a 18 rem de ancho no entraría en la columna ni con el riel expandido. */
+  .panel-rail__account .account-menu {
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    width: auto;
+  }
+
+  .panel-rail__signout {
+    display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     min-height: 44px;
-    margin-block-start: 0.75rem;
-    padding: 0;
+    padding: 0 0.25rem;
     border: 0;
+    border-radius: var(--radius-control);
     background: none;
     font-size: 0.8125rem;
     color: var(--text-dim);
-    transition: color 160ms ease;
+    text-align: start;
+    transition: color 160ms ease, background-color 160ms ease;
   }
 
-  .panel-nav__signout:hover {
+  .panel-rail__signout:hover {
     color: var(--text-strong);
+    background-color: var(--control-bg-hover);
   }
 
-  .panel-nav__signout .icon {
+  .panel-rail__signout .icon {
     color: color-mix(in srgb, var(--text-dim) 78%, transparent);
     transition: color 160ms ease;
   }
 
-  .panel-nav__signout:hover .icon {
+  .panel-rail__signout:hover .icon {
     color: var(--text-strong);
   }
 
-  .panel-rail[data-compact="true"] .panel-nav__signout {
-    align-self: stretch;
+  /* Minimizado: la apariencia y la cuenta no entran en 72 px (un menú de 18 rem no se puede
+     achicar a 44), así que vuelven al expandir. La salida sí queda, como icono. */
+  .panel-rail[data-compact="true"] .panel-rail__account .segmented,
+  .panel-rail[data-compact="true"] .panel-rail__account .account {
+    display: none;
+  }
+
+  .panel-rail[data-compact="true"] .panel-rail__signout {
     justify-content: center;
+    padding: 0;
   }
 
   /* --- Control del riel -------------------------------------------------- */

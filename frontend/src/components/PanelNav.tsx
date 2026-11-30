@@ -1,6 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { LogOut, Settings, ShieldCheck, Trophy } from 'lucide-react'
-import { signOutCurrentUser } from '@/features/auth/session'
+import { Settings, ShieldCheck, Trophy } from 'lucide-react'
 import { panelSection } from '@/lib/panelNav'
 
 /**
@@ -12,9 +11,9 @@ import { panelSection } from '@/lib/panelNav'
  * muestra.
  *
  * `Ajustes` no está en la lista de arriba: vive al pie, sobre la regla, porque es configuración de
- * la persona y no un apartado de trabajo. Debajo de la regla, fuera del `nav` porque **cerrar
- * sesión es una acción y no un destino**, la salida de la cuenta. El regreso a la portada ya no
- * ocupa un renglón acá: lo hace la marca del riel.
+ * la persona y no un apartado de trabajo. Debajo de la regla va el pie de cuenta —apariencia,
+ * cuenta y cerrar sesión—, que arma `PanelRail`: son preferencias y acciones, no destinos. El
+ * regreso a la portada tampoco ocupa un renglón acá: lo hace la marca del riel.
  *
  * Las etiquetas no se borran al minimizar: se ocultan visualmente (`.sr-only`), así el nombre
  * accesible de cada enlace sigue siendo el texto completo en cualquier estado del riel. El
@@ -44,8 +43,7 @@ export function PanelNav({
   )
 
   return (
-    <>
-      <nav id={navId} aria-label="Secciones de tu cuenta" className="panel-nav">
+    <nav id={navId} aria-label="Secciones de tu cuenta" className="panel-nav">
         <p className={compact ? 'label panel-nav__label sr-only' : 'label panel-nav__label'}>
           Navegación
         </p>
@@ -95,17 +93,6 @@ export function PanelNav({
           </Link>
           <hr className="rule" />
         </div>
-      </nav>
-
-      <button
-        type="button"
-        className="panel-nav__signout"
-        title={compact ? 'Cerrar sesión' : undefined}
-        onClick={() => void signOutCurrentUser()}
-      >
-        <LogOut aria-hidden className="icon" size={16} />
-        {text('Cerrar sesión')}
-      </button>
-    </>
+    </nav>
   )
 }

@@ -199,11 +199,14 @@ describe('riel del área privada', () => {
 
     await screen.findByRole('button', { name: 'Minimizar navegación' })
 
-    // En escritorio la marca vive en el riel: el encabezado no la repite.
+    // En escritorio la marca vive en el riel y **no hay encabezado**: la marca, el control, la
+    // apariencia y la cuenta caben en la columna.
     expect(rail()).toContainElement(screen.getByRole('link', { name: 'Krono, ir a la portada' }))
-    expect(screen.getByRole('banner')).not.toContainElement(
-      screen.getByRole('link', { name: 'Krono, ir a la portada' }),
-    )
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
+    expect(rail()).toContainElement(screen.getByRole('group', { name: 'Apariencia' }))
+    // Acá no hay sesión simulada: el pie cae en `Entrar`. Con sesión es el menú de cuenta, y eso
+    // lo cubre `/panel` en su propio test.
+    expect(rail()).toContainElement(screen.getByRole('link', { name: 'Entrar' }))
     expect(screen.getByText('Navegación')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('aria-current', 'page')
     expect(rail()).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))

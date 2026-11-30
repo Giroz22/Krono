@@ -319,14 +319,13 @@ describe('/panel', () => {
 
     const toggle = await screen.findByRole('button', { name: 'Minimizar navegación' })
     const rail = document.querySelector('.panel-rail') as HTMLElement
-    const header = screen.getByRole('banner')
 
     // El riel minimizado nunca desaparece, así que el control no necesita un lugar afuera: en
-    // escritorio el encabezado queda con la marca y la cuenta solamente.
+    // escritorio no hay encabezado y todo lo de la persona vive en la columna.
     expect(rail).toContainElement(toggle)
-    expect(header).not.toContainElement(toggle)
-    expect(header).not.toContainElement(rail)
+    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(rail.querySelector('.panel-rail__head')).toContainElement(toggle)
+    expect(rail).toContainElement(screen.getByRole('button', { name: /menú de cuenta/ }))
   })
 
   it('arranca minimizado si así se eligió antes', async () => {
