@@ -22,6 +22,7 @@ import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
 import { TournamentEditDialog } from '@/features/tournaments/TournamentEditDialog'
+import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
 import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
@@ -236,6 +237,11 @@ export function PanelTournamentPage() {
             id: 'fixture',
             label: 'Fixture',
             content: <TournamentFixture tournamentId={tournament.id} canManage={canEdit} />,
+          },
+          {
+            id: 'partidos',
+            label: 'Partidos',
+            content: <TournamentMatches tournamentId={tournament.id} />,
           },
           {
             id: 'deportistas',
