@@ -20,6 +20,7 @@ import { StatusChip } from '@/components/StatusChip'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
+import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/labels'
@@ -225,6 +226,11 @@ export function PanelTournamentPage() {
             id: 'fixture',
             label: 'Fixture',
             content: <TournamentFixture tournamentId={tournament.id} canManage={canEdit} />,
+          },
+          {
+            id: 'deportistas',
+            label: 'Deportistas',
+            content: <TournamentPlayers tournamentId={tournament.id} canManage={canEdit} />,
           },
         ]}
       />

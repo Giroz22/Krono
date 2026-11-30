@@ -1934,6 +1934,75 @@
     pointer-events: none;
   }
 
+  /* --- Deportistas -------------------------------------------------------- */
+
+  /* Renglón de plantel: gorro, nombre y marcas del equipo. El gorro va primero porque es lo que se
+     canta en la pileta y lo que se busca al cargar un resultado. */
+  .player-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 44px;
+    border-block-end: 1px solid color-mix(in srgb, var(--accent-line) 10%, transparent);
+  }
+
+  .player-row:last-child {
+    border-block-end: 0;
+  }
+
+  .player-row__cap {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--panel-border);
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-strong);
+  }
+
+  .player-row__name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--text-strong);
+    overflow-wrap: anywhere;
+  }
+
+  .player-row__badges {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .player-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding-inline: 0.25rem;
+    border: 1px solid color-mix(in srgb, var(--accent-line) 55%, transparent);
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.625rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--accent-line);
+  }
+
+  .player-row__status {
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--danger);
+  }
+
   /* --- Acción de icono ---------------------------------------------------- */
 
   /* Una acción secundaria que se nombra con su icono: 44 px de blanco táctil, sin caja hasta el

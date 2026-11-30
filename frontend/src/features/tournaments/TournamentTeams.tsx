@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Trash2, Users } from 'lucide-react'
+import { Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { TextField } from '@/components/FormField'
 import { createTeam, deleteTeam, teamsQuery, type CreateTeamInput, type Team } from './teams'
+import { playersQuery, updateTeam } from './players'
 
 /**
  * Equipos del torneo, dentro del detalle.
@@ -24,16 +25,33 @@ export function TournamentTeams({
 }) {
   const queryClient = useQueryClient()
   const query = useQuery(teamsQuery(tournamentId))
+  const players = useQuery(playersQuery(tournamentId))
   const [adding, setAdding] = useState(false)
+  const [editingTeam, setEditingTeam] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
   const notice = useFeedback()
   const nameRef = useRef<HTMLInputElement>(null)
 
   const teams = query.data ?? []
+  const squadByTeam = new Map<string, string[]>()
+  for (const player of players.data ?? []) {
+    const current = squadByTeam.get(player.team_id) ?? []
+    current.push(`#${player.cap_number} ${player.first_name}`)
+    squadByTeam.set(player.team_id, current)
+  }
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: teamsQuery(tournamentId).queryKey })
   }
+
+  const rename = useMutation({
+    mutationFn: updateTeam,
+    onSuccess: () => {
+      setEditingTeam(null)
+      invalidate()
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardar el equipo.' }),
+  })
 
   const remove = useMutation({
     mutationFn: deleteTeam,
@@ -102,25 +120,54 @@ export function TournamentTeams({
           ) : (
             <ul className="mt-2">
               {teams.map((team) => (
+                <Fragment key={team.id}>
                 <li
-                  key={team.id}
                   className="flex min-h-[44px] items-center justify-between gap-4 border-b border-emerald/10 py-1 last:border-b-0"
                 >
-                  <p className="min-w-0 text-sm break-words text-frost">
-                    <span className="font-semibold">{team.name}</span>
-                    {team.club ? <span className="text-frost-dim"> · {team.club}</span> : null}
-                  </p>
+                  <div className="min-w-0">
+                    <p className="text-sm break-words text-frost">
+                      <span className="font-semibold">{team.name}</span>
+                      {team.club ? <span className="text-frost-dim"> · {team.club}</span> : null}
+                    </p>
+                    <p className="mt-0.5 text-xs break-words text-frost-dim">
+                      {squadByTeam.get(team.id)?.length
+                        ? squadByTeam.get(team.id)!.join(' · ')
+                        : 'Sin deportistas cargados'}
+                    </p>
+                  </div>
                   {canManage ? (
-                    <TeamDeleteAction
-                      team={team}
-                      confirming={confirming === team.id}
-                      onAsk={() => setConfirming(team.id)}
-                      onCancel={() => setConfirming(null)}
-                      onConfirm={() => remove.mutate(team.id)}
-                      busy={remove.isPending}
-                    />
+                    <span className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        className="icon-action"
+                        aria-label={`Editar ${team.name}`}
+                        title="Editar equipo"
+                        onClick={() => setEditingTeam(editingTeam === team.id ? null : team.id)}
+                      >
+                        <Pencil aria-hidden className="icon" size={16} />
+                      </button>
+                      <TeamDeleteAction
+                        team={team}
+                        confirming={confirming === team.id}
+                        onAsk={() => setConfirming(team.id)}
+                        onCancel={() => setConfirming(null)}
+                        onConfirm={() => remove.mutate(team.id)}
+                        busy={remove.isPending}
+                      />
+                    </span>
                   ) : null}
                 </li>
+                {editingTeam === team.id && canManage ? (
+                  <li>
+                    <TeamRename
+                      team={team}
+                      busy={rename.isPending}
+                      onSave={(next) => rename.mutate({ teamId: team.id, ...next })}
+                      onCancel={() => setEditingTeam(null)}
+                    />
+                  </li>
+                ) : null}
+                </Fragment>
               ))}
             </ul>
           )}
@@ -190,6 +237,46 @@ function TeamForm({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button type="submit" className="control-primary" disabled={busy} aria-busy={busy}>
           {busy ? 'Agregando…' : 'Agregar equipo'}
+        </button>
+        <button type="button" className="control-quiet" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/** Corregir nombre y club en el lugar. */
+function TeamRename({
+  team,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  team: Team
+  busy: boolean
+  onSave: (next: { name: string; club: string }) => void
+  onCancel: () => void
+}) {
+  const [name, setName] = useState(team.name)
+  const [club, setClub] = useState(team.club ?? '')
+
+  return (
+    <form
+      className="mt-2 flex flex-col gap-3 border-l-2 border-emerald/40 pl-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (name.trim().length < 2) return
+        onSave({ name, club })
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField label="Equipo" value={name} onChange={setName} disabled={busy} />
+        <TextField label="Club" value={club} onChange={setClub} disabled={busy} />
+      </div>
+      <div className="flex items-center gap-3">
+        <button type="submit" className="control" disabled={busy}>
+          {busy ? 'Guardando…' : 'Guardar equipo'}
         </button>
         <button type="button" className="control-quiet" onClick={onCancel}>
           Cancelar
