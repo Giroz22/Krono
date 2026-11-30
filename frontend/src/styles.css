@@ -1704,14 +1704,15 @@
 
   /* --- Mapa del torneo: lienzo con nodos ---------------------------------- */
 
-  /* El mapa vive dentro del detalle, no en una ventana: se recorre arrastrando el fondo y cada
-     cruce es un nodo que se puede mover. La grilla de puntos es la única textura del sistema que
-     aparece en un fondo de trabajo; ayuda a leer distancias cuando se arrastra. */
+  /* El mapa es un espacio físico: no tiene barras de scroll. El contenido se traslada con el
+     arrastre del fondo y la esquina superior derecha lo lleva a pantalla completa. La grilla de
+     puntos es la única textura del sistema que aparece en un fondo de trabajo: ayuda a leer
+     distancias cuando se mueve algo. */
   .board {
     position: relative;
     height: min(70vh, 40rem);
     margin-block-start: 0.75rem;
-    overflow: auto;
+    overflow: hidden;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-panel);
     background-color: color-mix(in srgb, var(--surface-base) 55%, transparent);
@@ -1722,7 +1723,6 @@
     background-size: 22px 22px;
     cursor: grab;
     touch-action: none;
-    overscroll-behavior: contain;
   }
 
   .board[data-panning="true"] {
@@ -1730,26 +1730,32 @@
     user-select: none;
   }
 
-  /* Barra fina: el gesto principal es arrastrar, la barra solo avisa que hay más mapa. */
-  .board {
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--text-dim) 35%, transparent) transparent;
+  /* En pantalla completa el lienzo deja de ser una superficie del panel: es la pantalla, opaca,
+     para que el mapa se lea sin el texto de atrás. */
+  .board[data-expanded="true"] {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    height: auto;
+    border: 0;
+    border-radius: 0;
+    background-color: var(--surface-base);
   }
 
-  .board::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-
-  .board::-webkit-scrollbar-thumb {
-    background-color: color-mix(in srgb, var(--text-dim) 30%, transparent);
-    border-radius: 999px;
+  .board__toolbar {
+    position: absolute;
+    inset-block-start: 0.375rem;
+    inset-inline-end: 0.375rem;
+    z-index: 2;
+    display: flex;
+    gap: 0.25rem;
   }
 
   .board__plane {
-    position: relative;
-    min-width: 100%;
-    min-height: 100%;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    will-change: transform;
   }
 
   .board__edges {
@@ -1760,9 +1766,11 @@
 
   .board__edge {
     fill: none;
-    stroke: color-mix(in srgb, var(--accent-line) 55%, transparent);
+    stroke: color-mix(in srgb, var(--accent-line) 50%, transparent);
     stroke-width: 1.5;
   }
+
+  /* --- Nodo de playoff ---------------------------------------------------- */
 
   .node {
     position: absolute;
@@ -1827,6 +1835,83 @@
   }
 
   .node__slot--static:hover {
+    background-color: transparent;
+  }
+
+  /* --- Tarjeta de grupo: la lista de partidos que alimenta el cuadro ------- */
+
+  /* Los grupos no se dibujan como una nube de nodos: son una tarjeta con su lista de cruces, y de
+     su borde derecho salen las flechas hacia los cruces del playoff que consumen sus clasificados. */
+  .stage {
+    position: absolute;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background-color: var(--panel-bg);
+    box-shadow: var(--panel-inset);
+    overflow: hidden;
+  }
+
+  .stage__head {
+    padding: 0.5rem 0.625rem;
+    border-block-end: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent);
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text-strong);
+  }
+
+  .stage__list {
+    margin: 0;
+    padding: 0.25rem 0;
+    list-style: none;
+  }
+
+  .stage__row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 34px;
+    padding-inline: 0.5rem;
+  }
+
+  .stage__round {
+    flex: none;
+    width: 1.5rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+  }
+
+  .stage__team {
+    flex: 1 1 0;
+    min-height: 32px;
+    padding-inline: 0.25rem;
+    border: 0;
+    background: none;
+    font-size: 0.8125rem;
+    color: var(--text-strong);
+    text-align: start;
+    cursor: grab;
+    transition: background-color 160ms ease;
+  }
+
+  .stage__team:hover {
+    background-color: var(--rail-row-wash);
+  }
+
+  .stage__team[data-picked="true"] {
+    background-color: var(--rail-active-wash);
+    box-shadow: inset 2px 0 0 var(--accent-line);
+  }
+
+  .stage__team--static {
+    cursor: default;
+    color: var(--text-dim);
+  }
+
+  .stage__team--static:hover {
     background-color: transparent;
   }
 

@@ -147,8 +147,8 @@ describe('fixture del torneo', () => {
 
     const map = await openMap()
 
-    // Cada cruce es un nodo con su ronda en la cabecera.
-    expect(map.getAllByText('Grupo A · Fecha 1').length).toBeGreaterThan(0)
+    // Los grupos son una tarjeta con su lista de partidos; el playoff, nodos por ronda.
+    expect(map.getByText('Grupo A')).toBeInTheDocument()
     expect(map.getAllByText('Tiburones').length).toBeGreaterThan(0)
     expect(map.getAllByText('Playoff · Ronda 1').length).toBeGreaterThan(0)
     expect(map.getAllByText('Playoff · Ronda 2').length).toBeGreaterThan(0)

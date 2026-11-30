@@ -41,6 +41,8 @@ language sql
 security definer
 set search_path = public, pg_temp
 as $$
+  -- Los grupos se dibujan como una tarjeta por grupo con su lista de partidos; el playoff, como
+  -- nodos. El desplazamiento horizontal deja la tarjeta a la izquierda y el cuadro a la derecha.
   with ordered as (
     select
       m.id,
@@ -63,7 +65,7 @@ as $$
            when o.phase = 'group' then
              40 + (case o.group_name when 'A' then 0 when 'B' then 1 when 'C' then 2 else 3 end) * 320
            when o.phase = 'playoff' then
-             40 + 760 + (o.round - 1) * 280
+             40 + 440 + (o.round - 1) * 280
            else 40
          end,
          position_y = 40 + (o.row_in_block - 1) * 124

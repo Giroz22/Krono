@@ -1,6 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { GripVertical, ListTree } from 'lucide-react'
+import { GripVertical, Maximize2, Minimize2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import {
   matchesQuery,
@@ -13,23 +20,26 @@ import { teamsQuery } from './teams'
 
 const NODE_W = 232
 const NODE_H = 96
+const CARD_W = 300
 
 type Side = MatchSide
 type Point = { x: number; y: number }
 
 /**
- * Mapa del torneo dentro del detalle: un lienzo con nodos, como un editor de flujos.
+ * Mapa del torneo: el espacio físico donde se arma y se lee el fixture.
  *
- * Se puede hacer tres cosas, y cada una empieza en un lugar distinto para que no se pisen:
+ * Los grupos no son una nube de partidos sueltos: son una **tarjeta por grupo con su lista de
+ * cruces**, y de esa tarjeta salen las flechas hacia los cruces del playoff que consumen sus
+ * clasificados. Así el cuadro se lee de izquierda a derecha —grupos, después playoff— sin un
+ * ovillo de líneas.
  *
- * 1. **Recorrer**: se arrastra el fondo del lienzo y se mueve la vista.
- * 2. **Mover un nodo**: se arrastra la cabecera del cruce; la posición se guarda en el torneo, así
- *    que el mapa queda igual para todos.
- * 3. **Mover un equipo**: se arrastra la casilla del equipo hasta otra casilla del mapa, o se tocan
- *    dos casillas. Las dos formas hacen el mismo intercambio atómico en el servidor.
+ * El lienzo no tiene barras de scroll: se **arrastra con el mouse o el dedo** y la vista se mueve
+ * con una traslación. En la esquina superior derecha se puede **expandir a pantalla completa**
+ * para trabajar cómodo.
  *
- * Los lados que no son equipos —una siembra o el ganador de otro partido— no se mueven: se
- * resuelven con la tabla y los resultados.
+ * Quien administra el torneo puede mover los nodos del playoff y cambiar equipos de partido. Las
+ * tarjetas de grupo quedan fijas a la izquierda: son la entrada del cuadro, no una pieza que se
+ * acomoda.
  */
 export function TournamentFixture({
   tournamentId,
@@ -44,6 +54,8 @@ export function TournamentFixture({
   const notice = useFeedback()
 
   const boardRef = useRef<HTMLDivElement>(null)
+  const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })
+  const [expanded, setExpanded] = useState(false)
   const [positions, setPositions] = useState<Record<string, Point>>({})
   const [picked, setPicked] = useState<{ match: string; side: Side } | null>(null)
   const [ghost, setGhost] = useState<{ x: number; y: number; text: string } | null>(null)
@@ -81,7 +93,22 @@ export function TournamentFixture({
     [positions],
   )
 
-  // --- Recorrer el lienzo ---------------------------------------------------
+  // Pantalla completa: el mismo lienzo, con todo el alto disponible y el fondo bloqueado.
+  useEffect(() => {
+    if (!expanded) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setExpanded(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = previous
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [expanded])
+
+  // --- Recorrer el lienzo (sin barras de scroll) ---------------------------
   useEffect(() => {
     const board = boardRef.current
     if (!board) return
@@ -89,23 +116,25 @@ export function TournamentFixture({
     let panning = false
     let startX = 0
     let startY = 0
-    let scrollLeft = 0
-    let scrollTop = 0
+    let originX = 0
+    let originY = 0
 
     function onPointerDown(event: PointerEvent) {
       if (event.target instanceof Element && event.target.closest('.node')) return
       panning = true
       startX = event.clientX
       startY = event.clientY
-      scrollLeft = board!.scrollLeft
-      scrollTop = board!.scrollTop
+      originX = offset.x
+      originY = offset.y
       board!.dataset.panning = 'true'
     }
 
     function onPointerMove(event: PointerEvent) {
       if (!panning) return
-      board!.scrollLeft = scrollLeft - (event.clientX - startX)
-      board!.scrollTop = scrollTop - (event.clientY - startY)
+      setOffset({
+        x: originX + (event.clientX - startX),
+        y: originY + (event.clientY - startY),
+      })
     }
 
     function onPointerUp() {
@@ -124,54 +153,42 @@ export function TournamentFixture({
       board.removeEventListener('pointerup', onPointerUp)
       board.removeEventListener('pointercancel', onPointerUp)
     }
-    // El lienzo se monta recién cuando llegan los cruces: el efecto tiene que volver a correr.
-  }, [list.length])
+    // El efecto se rearma cuando el lienzo aparece o cambia de tamaño.
+  }, [list.length, expanded, offset.x, offset.y])
 
-  // --- Mover un nodo --------------------------------------------------------
+  // --- Mover un nodo del playoff -----------------------------------------
   function startNodeDrag(event: ReactPointerEvent<HTMLDivElement>, match: Match) {
     if (!canManage) return
-    const node = event.currentTarget.parentElement
-    const board = boardRef.current
-    if (!node || !board) return
-
     const origin = position(match)
     const startX = event.clientX
     const startY = event.clientY
-    const rect = node.getBoundingClientRect()
 
     function onMove(moveEvent: PointerEvent) {
-      // La posición se calcula contra el lienzo desplazado, no contra la pantalla.
-      const x = origin.x + (moveEvent.clientX - startX)
-      const y = origin.y + (moveEvent.clientY - startY)
       setPositions((current) => ({
         ...current,
-        [match.id]: { x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)) },
+        [match.id]: {
+          x: Math.max(0, Math.round(origin.x + (moveEvent.clientX - startX))),
+          y: Math.max(0, Math.round(origin.y + (moveEvent.clientY - startY))),
+        },
       }))
     }
 
     function onUp(upEvent: PointerEvent) {
-      const x = Math.max(
-        0,
-        Math.round(origin.x + (upEvent.clientX - startX)),
-      )
-      const y = Math.max(
-        0,
-        Math.round(origin.y + (upEvent.clientY - startY)),
-      )
+      const x = Math.max(0, Math.round(origin.x + (upEvent.clientX - startX)))
+      const y = Math.max(0, Math.round(origin.y + (upEvent.clientY - startY)))
       if (x !== origin.x || y !== origin.y) {
         savePositions.mutate([{ id: match.id, x, y }])
       }
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
-      void rect
     }
 
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
   }
 
-  // --- Mover un equipo ------------------------------------------------------
-  function slotDown(event: ReactPointerEvent<HTMLButtonElement>, match: Match, side: Side) {
+  // --- Mover un equipo ----------------------------------------------------
+  function slotDown(event: ReactPointerEvent<HTMLElement>, match: Match, side: Side) {
     if (!canManage) return
     const teamId = side === 'home' ? match.home_team_id : match.away_team_id
     if (!teamId) return
@@ -183,8 +200,7 @@ export function TournamentFixture({
 
     function onMove(moveEvent: PointerEvent) {
       if (!dragging) {
-        const moved = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY)
-        if (moved < 6) return
+        if (Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < 6) return
         dragging = true
         setPicked(null)
       }
@@ -197,7 +213,6 @@ export function TournamentFixture({
       setGhost(null)
 
       if (!dragging) {
-        // Sin arrastre es un toque: elige la casilla para el intercambio de a dos toques.
         pick(match, side)
         return
       }
@@ -243,9 +258,22 @@ export function TournamentFixture({
 
   if (matches.isPending || matches.isError || list.length === 0) return null
 
-  const lastRound = list.filter((m) => m.phase === 'playoff').length
-    ? Math.max(...list.filter((m) => m.phase === 'playoff').map((m) => m.round))
-    : 0
+  const playoff = list.filter((m) => m.phase === 'playoff')
+  const lastRound = playoff.length > 0 ? Math.max(...playoff.map((m) => m.round)) : 0
+
+  // Una tarjeta por grupo; el round robin es una sola tarjeta.
+  const stages: { key: string; title: string; matches: Match[] }[] = []
+  for (const group of new Set(list.filter((m) => m.phase === 'group').map((m) => m.group_name))) {
+    stages.push({
+      key: `group-${group}`,
+      title: `Grupo ${group}`,
+      matches: list.filter((m) => m.phase === 'group' && m.group_name === group),
+    })
+  }
+  const roundRobin = list.filter((m) => m.phase === 'round_robin')
+  if (roundRobin.length > 0) {
+    stages.push({ key: 'round-robin', title: 'Todos contra todos', matches: roundRobin })
+  }
 
   function shortName(match: Match): string {
     if (match.phase !== 'playoff') return `Fecha ${match.round}`
@@ -265,56 +293,173 @@ export function TournamentFixture({
     return source ? `Ganador ${shortName(source)}` : 'Por definir'
   }
 
+  /** Grupo de origen de una siembra (`2º Grupo B` → `B`). */
+  function labelGroup(text: string | null): string | null {
+    if (!text) return null
+    const match = /Grupo ([A-D])\s*$/.exec(text)
+    return match ? match[1]! : null
+  }
+
+  /** Alto de cada tarjeta de grupo: cabecera más un renglón por partido. */
+  const stageHeight = (matches_: Match[]) => 44 + matches_.length * 34
+  const stageTops = new Map<string, number>()
+  let stageCursor = 40
+  for (const stage of stages) {
+    stageTops.set(stage.key, stageCursor)
+    stageCursor += stageHeight(stage.matches) + 32
+  }
+
   const width = Math.max(
-    640,
-    ...list.map((match) => position(match).x + NODE_W + 80),
+    900,
+    ...playoff.map((match) => position(match).x + NODE_W + 80),
+    CARD_W + 120,
   )
   const height = Math.max(
-    420,
-    ...list.map((match) => position(match).y + NODE_H + 80),
+    480,
+    stageCursor,
+    ...playoff.map((match) => position(match).y + NODE_H + 80),
   )
+
+  const edges: { key: string; d: string }[] = []
+
+  // Playoff → playoff.
+  for (const match of playoff) {
+    const target = position(match)
+    for (const side of ['home', 'away'] as Side[]) {
+      const sourceId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
+      const source = sourceId ? byId.get(sourceId) : null
+      if (!source) continue
+      const from = position(source)
+      const y1 = from.y + NODE_H / 2
+      const y2 = target.y + (side === 'home' ? 26 : 68)
+      edges.push({
+        key: `${match.id}-${side}`,
+        d: `M ${from.x + NODE_W} ${y1} C ${from.x + NODE_W + 60} ${y1}, ${target.x - 60} ${y2}, ${target.x} ${y2}`,
+      })
+    }
+  }
+
+  // Tarjeta de grupo → cruce de playoff que consume su clasificado.
+  for (const match of playoff) {
+    const target = position(match)
+    for (const side of ['home', 'away'] as Side[]) {
+      const group = labelGroup(side === 'home' ? match.home_label : match.away_label)
+      if (!group) continue
+      const stage = stages.find((item) => item.key === `group-${group}`)
+      if (!stage) continue
+      const top = stageTops.get(stage.key) ?? 0
+      const fromY = top + stageHeight(stage.matches) / 2
+      const toY = target.y + (side === 'home' ? 26 : 68)
+      edges.push({
+        key: `${match.id}-${side}-stage`,
+        d: `M ${40 + CARD_W} ${fromY} C ${40 + CARD_W + 80} ${fromY}, ${target.x - 80} ${toY}, ${target.x} ${toY}`,
+      })
+    }
+  }
 
   return (
     <section aria-labelledby="torneo-fixture" className="mt-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="torneo-fixture" className="label flex items-center gap-2">
-          <ListTree aria-hidden className="icon" size={14} />
+          <ListTreeIcon />
           Fixture
           <span className="text-gold">{list.length}</span>
         </h2>
         <p className="text-xs text-frost-dim">
           {canManage
-            ? 'Arrastrá: fondo para recorrer · cabecera para mover el cruce · equipo para cambiarlo de partido.'
+            ? 'Arrastrá el fondo para moverte · cabecera del cruce para ubicarlo · equipo para cambiarlo de partido.'
             : 'Arrastrá el fondo para recorrer el mapa.'}
         </p>
       </div>
 
-      <div className="board" ref={boardRef}>
-        <div className="board__plane" style={{ width, height }}>
+      <div
+        className="board"
+        ref={boardRef}
+        data-expanded={expanded ? 'true' : undefined}
+        aria-label="Mapa del torneo"
+        role="region"
+      >
+        <div className="board__toolbar">
+          <button
+            type="button"
+            className="icon-action"
+            aria-label={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'}
+            title={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'}
+            aria-pressed={expanded}
+            onClick={() => setExpanded((current) => !current)}
+          >
+            {expanded ? (
+              <Minimize2 aria-hidden className="icon" size={16} />
+            ) : (
+              <Maximize2 aria-hidden className="icon" size={16} />
+            )}
+          </button>
+        </div>
+
+        <div
+          className="board__plane"
+          style={{
+            width,
+            height,
+            transform: `translate(${offset.x}px, ${offset.y}px)`,
+          }}
+        >
           <svg className="board__edges" width={width} height={height} aria-hidden>
-            {list.flatMap((match) => {
-              const target = position(match)
-              return (['home', 'away'] as Side[]).flatMap((side) => {
-                const sourceId =
-                  side === 'home' ? match.home_source_match_id : match.away_source_match_id
-                if (!sourceId) return []
-                const source = byId.get(sourceId)
-                if (!source) return []
-                const from = position(source)
-                const y1 = from.y + NODE_H / 2
-                const y2 = target.y + (side === 'home' ? 26 : 68)
-                return [
-                  <path
-                    key={`${match.id}-${side}`}
-                    d={`M ${from.x + NODE_W} ${y1} C ${from.x + NODE_W + 60} ${y1}, ${target.x - 60} ${y2}, ${target.x} ${y2}`}
-                    className="board__edge"
-                  />,
-                ]
-              })
-            })}
+            {edges.map((edge) => (
+              <path key={edge.key} d={edge.d} className="board__edge" />
+            ))}
           </svg>
 
-          {list.map((match) => {
+          {stages.map((stage) => (
+            <div
+              key={stage.key}
+              className="stage"
+              style={{ left: 40, top: stageTops.get(stage.key), width: CARD_W }}
+            >
+              <div className="stage__head">{stage.title}</div>
+              <ul className="stage__list">
+                {[...stage.matches]
+                  .sort((a, b) => a.round - b.round || a.slot - b.slot)
+                  .map((match) => (
+                    <li key={match.id} className="stage__row">
+                      <span className="stage__round">F{match.round}</span>
+                      {(['home', 'away'] as Side[]).map((side) => {
+                        const movable =
+                          canManage &&
+                          Boolean(side === 'home' ? match.home_team_id : match.away_team_id)
+                        const isPicked =
+                          picked?.match === match.id && picked.side === side
+                        return movable ? (
+                          <button
+                            key={side}
+                            type="button"
+                            className="stage__team"
+                            data-picked={isPicked ? 'true' : undefined}
+                            data-slot-match={match.id}
+                            data-slot-side={side}
+                            aria-pressed={isPicked}
+                            onPointerDown={(event) => slotDown(event, match, side)}
+                          >
+                            {sideText(match, side)}
+                          </button>
+                        ) : (
+                          <span
+                            key={side}
+                            className="stage__team stage__team--static"
+                            data-slot-match={match.id}
+                            data-slot-side={side}
+                          >
+                            {sideText(match, side)}
+                          </span>
+                        )
+                      })}
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))}
+
+          {playoff.map((match) => {
             const point = position(match)
             return (
               <div
@@ -327,9 +472,7 @@ export function TournamentFixture({
                   onPointerDown={(event) => startNodeDrag(event, match)}
                   data-draggable={canManage ? 'true' : undefined}
                 >
-                  {canManage ? (
-                    <GripVertical aria-hidden className="icon" size={12} />
-                  ) : null}
+                  {canManage ? <GripVertical aria-hidden className="icon" size={12} /> : null}
                   <span>{nodeLabel(match)}</span>
                 </div>
 
@@ -348,7 +491,6 @@ export function TournamentFixture({
                       data-slot-match={match.id}
                       data-slot-side={side}
                       aria-pressed={isPicked}
-                      title="Arrastrá o tocá dos casillas para cambiar el cruce"
                       onPointerDown={(event) => slotDown(event, match, side)}
                     >
                       {sideText(match, side)}
@@ -378,6 +520,25 @@ export function TournamentFixture({
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
+  )
+}
+
+function ListTreeIcon() {
+  return (
+    <svg
+      aria-hidden
+      className="icon"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+    </svg>
   )
 }
 

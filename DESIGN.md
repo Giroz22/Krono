@@ -339,14 +339,22 @@ cuando exista el plantel, *Jugadores*— y esta barra dice en qué capa estás s
 menú lateral. Misma tipografía de rótulo que el resto, con la línea `emerald` de 2 px bajo la
 pestaña activa. No son rutas: es la misma pantalla con otra vista.
 
-**Mapa del torneo (`.board`, `.node`).** El fixture es un lienzo, no una tabla: cada cruce es un
-nodo con su cabecera (grupo y fecha, o ronda del playoff) y sus dos lados, sobre una grilla de
-puntos. Se puede hacer tres cosas, y cada una empieza en un lugar distinto para que no se pisen:
-**recorrer** (arrastrar el fondo), **mover un nodo** (arrastrar la cabecera; la posición se guarda
-en el torneo y la ven todos) y **mover un equipo** (arrastrar su casilla a otra, o tocar dos
-casillas, que es lo que funciona con teclado y en el teléfono). Un lado derivado —siembra o ganador
-de otro partido— no se mueve: se resuelve con resultados. Las flechas entre nodos salen de los
-vínculos guardados, no de un cálculo del cliente.
+**Mapa del torneo (`.board`, `.node`, `.stage`).** El fixture es un espacio físico, no una tabla:
+sobre una grilla de puntos, los **grupos son una tarjeta** con su lista de partidos —una fila por
+cruce, con la fecha al costado— y el **playoff son nodos** con su cabecera y sus dos lados. De la
+tarjeta de cada grupo salen las flechas hacia los cruces del playoff que consumen sus clasificados:
+así el cuadro se lee de izquierda a derecha y no como un ovillo de líneas. Las flechas entre nodos
+salen de los vínculos guardados (`home_source_match_id` / `away_source_match_id`), no de un cálculo
+del cliente.
+
+El lienzo **no tiene barras de scroll**: se recorre arrastrando el fondo, y en la esquina superior
+derecha hay un control de **pantalla completa** que lo lleva a ocupar todo el viewport (opaco,
+`Escape` para salir, scroll del fondo bloqueado). Se puede hacer tres cosas, y cada una empieza en
+un lugar distinto para que no se pisen: **recorrer** (fondo), **mover un nodo** del playoff
+(cabecera; la posición se guarda en el torneo y la ven todos) y **mover un equipo** (arrastrar su
+casilla a otra, o tocar dos casillas, que es lo que funciona con teclado y en el teléfono). Un lado
+derivado —siembra o ganador de otro partido— no se mueve: se resuelve con resultados. Las tarjetas
+de grupo quedan fijas a la izquierda: son la entrada del cuadro, no una pieza que se acomoda.
 
 **Aviso flotante (`.toast`).** El resultado de una acción —guardado, alta, baja, publicación— aparece
 como una ventanita sobre el borde superior, centrada y por encima del contenido: un aviso que se
