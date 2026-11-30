@@ -241,7 +241,9 @@ export function PanelTournamentPage() {
           {
             id: 'partidos',
             label: 'Partidos',
-            content: <TournamentMatches tournamentId={tournament.id} />,
+            content: (
+              <TournamentMatches tournamentId={tournament.id} myRole={tournament.my_role} />
+            ),
           },
           {
             id: 'deportistas',

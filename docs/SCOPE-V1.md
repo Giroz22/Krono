@@ -33,7 +33,25 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
 - Asignación de cancha y horario, con detección de solapamientos.
 - Cruces de playoff derivados de la posición final de grupos.
 
-### 4. Resultados y tabla
+### 4.0 Operación en vivo del partido (**reabierto por decisión del usuario**)
+
+Estaba fuera de alcance y se reabre para la v2. El partido se opera desde la mesa mientras se
+juega:
+
+- **Reloj autoritativo en la base**: el tiempo transcurrido se calcula con `running_since` +
+  `elapsed_ms`; el cliente muestra, nunca decide. Si la persona que opera se cae, el reloj sigue.
+- **Control por período**: iniciar, pausar, reanudar y cerrar período; cerrar el partido.
+- **Eventos durante el juego**: gol, penal (con su duración según 17.3) y expulsión, con jugador y
+  equipo, sellados con el tiempo de partido del momento.
+- **Nada se edita en silencio**: los eventos son de solo agregado; corregir es **anular** con
+  motivo, y la anulación queda visible con quién y cuándo. Un evento anulado no cuenta para el
+  marcador ni para la tabla.
+- **Quién opera**: staff del torneo con rol `anotador` o `administrador`; el resto mira. La
+  consulta pública del partido en vivo se suma con la consulta pública (§6).
+- **Sincronización**: la lectura en vivo va por Realtime sobre `matches` y `match_events`; el
+  cliente no calcula el reloj a partir de su propio reloj de pared.
+
+
 
 - Carga de resultado por parte de la mesa, con validación de marcador.
 - Tabla de posiciones por grupo, con **criterios de desempate configurables por torneo** en orden
@@ -90,7 +108,6 @@ puntos) no se inventa: se agrega como decisión de producto explícita.
 Estas cosas **no** se implementan en la v1 aunque el pedido las mencione. Se registran como
 candidatas a v2 y el orquestador decide si un pedido puntual reabre el alcance.
 
-- Cronometraje y operación en vivo de partidos (reloj, goles en tiempo real, streaming).
 - Disciplinas distintas del hockey subacuático.
 - Pagos, aranceles de inscripción, facturación.
 - Aplicación móvil nativa.
@@ -128,6 +145,10 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
    persistida y auditable) o decide el organizador a mano?
 
 ## Decisiones ya tomadas
+
+- **La operación en vivo del partido entra en la v2** (reabierta desde «fuera de alcance»): reloj
+  autoritativo en la base, eventos de solo agregado con anulación visible, y lectura en vivo por
+  Realtime. Ver §4.0. Implica aceptar que el reloj es del servidor y que corregir es anular.
 
 - Krono es un producto nuevo, no una extensión de UWHub. La misma idea, empezada de cero.
 - Stack: React + Vite + Tailwind sobre GitHub Pages, con Supabase para auth, datos y lógica

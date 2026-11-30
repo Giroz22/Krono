@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, Swords } from 'lucide-react'
-import { Dialog } from '@/components/Dialog'
+import { Swords } from 'lucide-react'
+import { MatchLiveDialog } from './MatchLiveDialog'
 import { matchesQuery, type Match } from './fixture'
 import { teamsQuery } from './teams'
 
@@ -12,15 +12,21 @@ import { teamsQuery } from './teams'
  * la mesa lo cargue— el resultado. La operación en vivo (reloj corriendo, goles y faltas en tiempo
  * real) está fuera del alcance de la v1: `docs/SCOPE-V1.md` § *Fuera de alcance (explícito)*.
  */
-export function TournamentMatches({ tournamentId }: { tournamentId: string }) {
+export function TournamentMatches({
+  tournamentId,
+  myRole,
+}: {
+  tournamentId: string
+  /** Rol de quien mira: la mesa (dueño, admin o anotador) opera; el resto solo mira. */
+  myRole: string | null
+}) {
   const matches = useQuery(matchesQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
   const [openId, setOpenId] = useState<string | null>(null)
 
-  const names = useMemo(
-    () => new Map((teams.data ?? []).map((team) => [team.id, team.name])),
-    [teams.data],
-  )
+  const teamList = teams.data ?? []
+  const byTeam = new Map(teamList.map((team) => [team.id, team]))
+  const names = useMemo(() => new Map(teamList.map((team) => [team.id, team.name])), [teamList])
   const list = matches.data ?? []
   const byId = new Map(list.map((match) => [match.id, match]))
   const lastRound = list.some((match) => match.phase === 'playoff')
@@ -78,58 +84,18 @@ export function TournamentMatches({ tournamentId }: { tournamentId: string }) {
       )}
 
       {open ? (
-        <MatchDialog
+        <MatchLiveDialog
           match={open}
-          home={side(open, 'home')}
-          away={side(open, 'away')}
+          home={open.home_team_id ? (byTeam.get(open.home_team_id) ?? null) : null}
+          away={open.away_team_id ? (byTeam.get(open.away_team_id) ?? null) : null}
+          canScore={myRole === 'owner' || myRole === 'admin' || myRole === 'scorer'}
+          teams={teamList.filter(
+            (team) => team.id === open.home_team_id || team.id === open.away_team_id,
+          )}
           onClose={() => setOpenId(null)}
         />
       ) : null}
     </section>
-  )
-}
-
-function MatchDialog({
-  match,
-  home,
-  away,
-  onClose,
-}: {
-  match: Match
-  home: string
-  away: string
-  onClose: () => void
-}) {
-  const hasResult = match.home_score !== null && match.away_score !== null
-
-  return (
-    <Dialog title={`${home} — ${away}`} onClose={onClose}>
-      <dl className="flex flex-col gap-2 text-sm">
-        <Row label="Fase" value={phaseLabel(match)} />
-        {match.group_name ? <Row label="Grupo" value={match.group_name} /> : null}
-        <Row label="Ronda" value={String(match.round)} />
-        <Row label="Cronograma" value={scheduleLabel(match)} />
-        <Row label="Estado" value={hasResult ? 'Con resultado' : 'Programado'} />
-        {hasResult ? <Row label="Resultado" value={`${match.home_score} — ${match.away_score}`} /> : null}
-      </dl>
-
-      <hr className="rule my-4" />
-
-      <p className="flex items-center gap-2 text-xs text-frost-dim">
-        <CalendarClock aria-hidden className="icon" size={14} />
-        La mesa carga el resultado al terminar. La operación en vivo (reloj, goles y faltas en
-        tiempo real) no está en esta versión.
-      </p>
-    </Dialog>
-  )
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <dt className="text-frost-dim">{label}</dt>
-      <dd className="text-frost">{value}</dd>
-    </div>
   )
 }
 
