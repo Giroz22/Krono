@@ -59,17 +59,28 @@ describe('SiteHeader', () => {
     mocks.client = null
   })
 
-  it('sin sesión ofrece Entrar y la apariencia, y nada más', async () => {
+  it('sin sesión ofrece la misma entrada de cuenta, con las dos puertas adentro', async () => {
     await mountHeader()
 
-    expect(screen.getByRole('link', { name: 'Entrar' })).toBeInTheDocument()
+    // Una sola pieza, igual que con sesión: «Tu cuenta» abre el menú.
+    const trigger = screen.getByRole('button', { name: /Tu cuenta, menú de acceso/ })
+    expect(trigger).toBeInTheDocument()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    // La apariencia ya no es un control suelto en el encabezado.
+    expect(screen.queryByRole('group', { name: 'Apariencia' })).not.toBeInTheDocument()
+
+    await userEvent.click(trigger)
+
+    expect(screen.getByText('Sin sesión')).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Apariencia' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Crear cuenta' })).toHaveAttribute('href', '/register')
+    expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument()
 
     // Lo que se fue: el rótulo de la disciplina y los destinos sueltos del encabezado.
     expect(screen.queryByText(/hockey subacuático/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^panel$/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /^admin/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /menú de cuenta/i })).not.toBeInTheDocument()
   })
 
   it('con sesión hay una sola entrada de cuenta que abre el menú', async () => {
@@ -85,11 +96,13 @@ describe('SiteHeader', () => {
     await userEvent.click(trigger)
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('link', { name: 'Mi panel' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mi perfil' })).toHaveAttribute('href', '/panel/ajustes')
+    expect(screen.getByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('href', '/panel/ajustes')
     expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
     // Y no queda ningún enlace suelto: el menú es la única navegación de cuenta.
     expect(screen.queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument()
+    // La apariencia también vive adentro.
+    expect(screen.getByRole('group', { name: 'Apariencia' })).toBeInTheDocument()
   })
 
   it('Administración no existe para una sesión sin rol', async () => {
@@ -99,7 +112,7 @@ describe('SiteHeader', () => {
     await userEvent.click(accountTrigger())
 
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Mi panel' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
     })
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
@@ -124,14 +137,14 @@ describe('SiteHeader', () => {
     const trigger = accountTrigger()
     await userEvent.click(trigger)
 
-    // Al abrir, el foco entra en el primer destino.
+    // Al abrir, el foco entra en el primer elemento: la fila de apariencia.
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Mi panel' })).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'Noche' })).toHaveFocus()
     })
 
     await userEvent.keyboard('{Escape}')
 
-    expect(screen.queryByRole('link', { name: 'Mi panel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
@@ -141,11 +154,11 @@ describe('SiteHeader', () => {
     await mountHeader()
 
     await userEvent.click(accountTrigger())
-    expect(screen.getByRole('link', { name: 'Mi panel' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
 
     await userEvent.click(document.body)
 
-    expect(screen.queryByRole('link', { name: 'Mi panel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
   })
 
   it('al tabular fuera del menú, el menú se cierra', async () => {
@@ -154,15 +167,17 @@ describe('SiteHeader', () => {
 
     await userEvent.click(accountTrigger())
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Mi panel' })).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'Noche' })).toHaveFocus()
     })
 
-    // Mi panel → Mi perfil → Salir → sale del componente.
+    // Noche → Día → Ajustes → Mis torneos → Salir → sale del componente.
+    await userEvent.tab()
+    await userEvent.tab()
     await userEvent.tab()
     await userEvent.tab()
     await userEvent.tab()
 
-    expect(screen.queryByRole('link', { name: 'Mi panel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
   })
 
   it('Escape cierra aunque el foco siga en el disparador', async () => {
@@ -174,17 +189,17 @@ describe('SiteHeader', () => {
     await userEvent.keyboard('{Enter}')
 
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Mi panel' })).toHaveFocus()
+      expect(screen.getByRole('button', { name: 'Noche' })).toHaveFocus()
     })
 
     // Se vuelve al disparador sin cerrar y Escape sigue cerrando desde cualquier lado.
     await userEvent.tab({ shift: true })
     expect(trigger).toHaveFocus()
-    expect(screen.getByRole('link', { name: 'Mi panel' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
 
-    expect(screen.queryByRole('link', { name: 'Mi panel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
   })
 

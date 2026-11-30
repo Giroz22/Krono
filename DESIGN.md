@@ -291,9 +291,9 @@ nombre accesible viaja en texto oculto (`sr-only`) para que un lector de pantall
 `Noche` y `Día`, y el `title` da la frase de ayuda al mouse. El estado activo **no** se llena de neón
 de noche: se tiñe al 18% con el icono en neón, porque el titular ya es dueño del acento. De día el
 activo es verde de tinta con icono blanco. La preferencia se guarda y también se puede forzar con
-`?theme=light`. En el área privada el control no vive en el riel: es una **fila del menú de
-cuenta**, con su rótulo *Apariencia* a la izquierda y el par de iconos a la derecha, y el activo se
-marca con el tinte de control y el texto en primer plano, sin relleno sólido: dentro de un menú un
+`?theme=light`. Fuera del encabezado de acceso —donde va suelto— el control es una **fila del
+menú de cuenta**: rótulo *Apariencia* a la izquierda y el par de iconos a la derecha, con el activo
+marcado por el tinte de control y el texto en primer plano, sin relleno sólido: dentro de un menú un
 bloque macizo pesaría más que todo lo demás.
 
 **Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
@@ -348,7 +348,8 @@ hasta la acción siguiente. Es el mismo bloque que `.auth-alert` usa en las pant
 
 **Encabezado (`.site-header`).** Uno solo para la portada, pero **no para el área privada**. Dos
 zonas y nada más: a la izquierda la marca (KRONO con el punto dorado, como enlace a la portada) y a
-la derecha el selector de apariencia más la entrada de sesión. En el área privada de escritorio no
+la derecha **una sola pieza**: la entrada de cuenta, con o sin sesión. La apariencia no es un
+control suelto del encabezado: vive dentro de esa entrada, igual que en el riel. En el área privada de escritorio no
 hay encabezado: la marca, el control del riel, la apariencia y la cuenta viven en el riel, y el
 contenido arranca en el borde superior de la ventana. Abajo de 1024 px el riel está fuera de
 pantalla, así que vuelve un encabezado **mínimo** —control del riel (`.nav-toggle`) antes de la
@@ -357,13 +358,18 @@ sola fila de 72 px de alto: la marca no se comprime y el resto sí. No lleva nav
 —la sección activa se marca en el riel y en el contenido— ni rótulos de disciplina. Sin sesión, la
 derecha termina en `Entrar`; con sesión, en la entrada de cuenta.
 
-**Entrada de cuenta (`.account-trigger`, `.account-menu`).** Único control de la persona: avatar de 32
-px, nombre visible y chevron; al abrirlo, un desplegable con el nombre completo, el email y lo que
-corresponda a su contexto. En el encabezado de las rutas públicas navega —*Mi panel*, *Mi perfil*,
-*Administración* si la sesión es administradora— y cierra con *Salir*. En el riel del área privada
-**no repite destinos** —el riel ya tiene *Mis torneos*, *Ajustes* y *Administración* a pocos px— y
-el menú queda para lo que es solo de la persona: la fila *Apariencia*, *Ajustes* (su configuración,
-no un apartado de trabajo) y *Salir*. Duplicar un destino no es una comodidad: es una decisión que
+**Entrada de cuenta (`.account-trigger`, `.account-menu`).** Único control de la persona, igual con
+sesión y sin ella: el disparador es una píldora con avatar de 32 px, nombre visible y chevron; sin
+sesión lleva un icono de persona, el texto *Tu cuenta* y el mismo chevron, y su menú abre con el
+bloque de identidad vacío —*Sin sesión* y la frase que explica para qué sirve una cuenta—. En los
+dos estados el menú arranca con la fila *Apariencia*.
+
+Con sesión, lo que sigue depende del lugar: en el **riel del área privada** el menú no repite
+destinos —el riel ya tiene *Mis torneos* a pocos px— y suma *Ajustes* (configuración de la persona,
+no un apartado de trabajo) y *Salir*; en el **encabezado** suma además los destinos que ahí no
+existen —*Mis torneos* y *Administración* si la sesión es administradora—, porque la portada no
+tiene riel y sin ellos no habría puerta al panel. Sin sesión, debajo de la regla van las dos
+puertas: *Entrar* y *Crear cuenta*. Duplicar un destino no es una comodidad: es una decisión que
 nadie tomó. `aria-haspopup` y `aria-expanded` en el disparador; el foco entra en el primer
 destino, vuelve al disparador con Escape y el menú se cierra al tabular afuera o al hacer clic en otra
 parte. La lista es un `ul` de enlaces y botones reales: sin `role="menu"` no se promete el patrón

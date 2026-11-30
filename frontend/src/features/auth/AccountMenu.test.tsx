@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelLayout } from '@/routes/panel'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -97,20 +97,23 @@ describe('menú de cuenta del riel', () => {
     localStorage.clear()
   })
 
-  it('reúne apariencia y salida, y no repite los destinos del riel', async () => {
+  it('reúne apariencia, ajustes y salida, y no repite los destinos del riel', async () => {
     renderPanelWithMenu()
 
     await userEvent.click(await waitFor(() => accountTrigger()))
 
-    expect(await screen.findByRole('group', { name: 'Apariencia' })).toBeInTheDocument()
-    expect(screen.getByText('Apariencia')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('href', '/panel/ajustes')
-    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+    const menu = (await screen.findByText('Apariencia')).closest('.account-menu') as HTMLElement
+    expect(within(menu).getByRole('group', { name: 'Apariencia' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: 'Ajustes' })).toHaveAttribute(
+      'href',
+      '/panel/ajustes',
+    )
+    expect(within(menu).getByRole('button', { name: 'Salir' })).toBeInTheDocument()
 
-    // Los destinos ya están en el riel: el menú no los duplica.
-    expect(screen.queryByRole('link', { name: 'Mi panel' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Mi perfil' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
+    // Los destinos de trabajo ya están en el riel: el menú no los duplica. *Ajustes* sí está,
+    // porque no es un apartado del riel sino configuración de la persona.
+    expect(within(menu).queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
     // Y el riel ya no tiene una salida suelta: la cuenta es la única puerta.
     expect(screen.getAllByRole('button', { name: 'Salir' })).toHaveLength(1)
   })
@@ -149,11 +152,11 @@ describe('menú de cuenta del encabezado', () => {
     mocks.client = null
   })
 
-  it('Mi perfil lleva a /panel/ajustes y la barra sigue en su lugar', async () => {
+  it('Ajustes lleva a /panel/ajustes y la barra sigue en su lugar', async () => {
     renderSiteMenu()
 
     await userEvent.click(await waitFor(() => accountTrigger()))
-    await userEvent.click(await screen.findByRole('link', { name: 'Mi perfil' }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Ajustes' }))
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Ajustes de la cuenta' })).toBeInTheDocument()
@@ -165,7 +168,7 @@ describe('menú de cuenta del encabezado', () => {
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(0)
     expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('aria-current')
     // El menú se cerró al navegar: no queda abierto sobre la pantalla nueva.
-    expect(screen.queryByRole('link', { name: 'Mi perfil' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
   })
 
   it('Administración solo está en el menú de una sesión administradora', async () => {
@@ -173,7 +176,7 @@ describe('menú de cuenta del encabezado', () => {
     renderSiteMenu()
 
     await userEvent.click(await waitFor(() => accountTrigger()))
-    expect(await screen.findByRole('link', { name: 'Mi panel' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
     // El rol llegó vacío: el destino no se anuncia ni en el menú ni en el riel.
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
@@ -183,7 +186,7 @@ describe('menú de cuenta del encabezado', () => {
     renderSiteMenu()
 
     await userEvent.click(await waitFor(() => accountTrigger()))
-    const perfil = await screen.findByRole('link', { name: 'Mi perfil' })
-    expect(perfil.closest('ul')?.textContent).toContain('Administración')
+    const ajustes = await screen.findByRole('link', { name: 'Ajustes' })
+    expect(ajustes.closest('ul')?.textContent).toContain('Administración')
   })
 })

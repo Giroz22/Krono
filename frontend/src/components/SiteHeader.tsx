@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react'
 import { Brand } from '@/components/Brand'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { SessionEntry } from '@/features/auth/SessionEntry'
 
 /**
@@ -40,7 +39,6 @@ export function SiteHeader({
 
       {end ? (
         <div className="site-header__end">
-          <ThemeToggle />
           <SessionEntry />
         </div>
       ) : null}

@@ -1071,6 +1071,12 @@
     .site-header .account-trigger__name {
       display: none;
     }
+
+    /* La excepción: sin sesión el control es la única puerta a *Entrar* y *Crear cuenta*, y un
+       icono de persona a secas no la anuncia. «Tu cuenta» entra en 350 px. */
+    .site-header .account-trigger--guest .account-trigger__name {
+      display: inline;
+    }
   }
 
   .account-trigger__chevron {

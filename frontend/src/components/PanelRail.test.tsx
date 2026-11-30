@@ -149,7 +149,7 @@ describe('riel del área privada', () => {
     // Tab en el último elemento no escapa: vuelve al primero del diálogo, que ahora es la marca
     // del renglón superior (el foco inicial entra en el primer destino de la navegación). Sin
     // sesión simulada, la última parada del pie es `Entrar`.
-    const last = screen.getByRole('link', { name: 'Entrar' })
+    const last = screen.getByRole('button', { name: /Tu cuenta, menú de acceso/ })
     const first = rail().querySelector('.site-brand') as HTMLElement
     expect(screen.getByRole('button', { name: 'Cerrar navegación' })).toBeInTheDocument()
     last.focus()
@@ -209,7 +209,7 @@ describe('riel del área privada', () => {
     expect(person.querySelector('.rule')).not.toBeNull()
     // Acá no hay sesión simulada: la entrada cae en `Entrar`. Con sesión es el menú de cuenta, y
     // eso lo cubre `AccountMenu.test`.
-    expect(person).toContainElement(screen.getByRole('link', { name: 'Entrar' }))
+    expect(person).toContainElement(screen.getByRole('button', { name: /Tu cuenta, menú de acceso/ }))
     expect(screen.queryByRole('group', { name: 'Apariencia' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
