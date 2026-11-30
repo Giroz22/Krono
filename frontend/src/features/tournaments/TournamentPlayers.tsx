@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2, UserRound } from 'lucide-react'
+import { Plus, UserRound } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { Dialog } from '@/components/Dialog'
 import { SelectField, TextField } from '@/components/FormField'
 import {
   PLAYER_STATUS_LABELS,
@@ -19,14 +20,11 @@ import { teamsQuery, type Team } from './teams'
 const STATUSES: PlayerStatus[] = ['enabled', 'suspended', 'inactive']
 
 /**
- * Deportistas del torneo: la lista completa, ordenada por equipo, con su gorro y su rol.
+ * Deportistas del torneo: **una lista de todos**, con el equipo al lado.
  *
- * Es la vista que responde "¿quién juega y en qué equipo?" sin abrir equipo por equipo. Quien
- * administra el torneo agrega, corrige y da de baja desde acá; el servidor valida gorro único,
- * capitanías y el cupo del torneo.
- *
- * El formulario se abre en el lugar, sobre la fila que se está editando: cargar el plantel es una
- * tarea repetitiva y un diálogo por jugador sería un peaje en cada alta.
+ * La fila dice lo mínimo para reconocer a la persona —nombre y equipo—. Todo lo demás (gorro,
+ * capitanías, estado, corrección y baja) vive en una **ventana centrada** que se abre al tocar la
+ * fila. Así la lista se lee de corrido y el detalle aparece solo cuando se pide.
  */
 export function TournamentPlayers({
   tournamentId,
@@ -40,12 +38,12 @@ export function TournamentPlayers({
   const teams = useQuery(teamsQuery(tournamentId))
   const notice = useFeedback()
   const [adding, setAdding] = useState(false)
-  const [editing, setEditing] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState<string | null>(null)
+  const [openPlayerId, setOpenPlayerId] = useState<string | null>(null)
 
   const list = players.data ?? []
   const teamList = teams.data ?? []
-  const byTeam = new Map(teamList.map((team) => [team.id, team]))
+  const teamName = new Map(teamList.map((team) => [team.id, team.name]))
+  const openPlayer = list.find((player) => player.id === openPlayerId) ?? null
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: playersQuery(tournamentId).queryKey })
@@ -54,7 +52,7 @@ export function TournamentPlayers({
   const remove = useMutation({
     mutationFn: deletePlayer,
     onSuccess: () => {
-      setConfirming(null)
+      setOpenPlayerId(null)
       invalidate()
       notice.announce({ tone: 'success', message: 'Deportista dado de baja.' })
     },
@@ -63,6 +61,10 @@ export function TournamentPlayers({
   })
 
   if (players.isPending || players.isError) return null
+
+  const sorted = [...list].sort((a, b) =>
+    `${a.first_name} ${a.last_name ?? ''}`.localeCompare(`${b.first_name} ${b.last_name ?? ''}`),
+  )
 
   return (
     <section aria-labelledby="torneo-deportistas" className="mt-6">
@@ -78,7 +80,7 @@ export function TournamentPlayers({
             className="control"
             onClick={() => {
               setAdding(true)
-              setEditing(null)
+              setOpenPlayerId(null)
             }}
           >
             <Plus aria-hidden className="icon" size={14} />
@@ -107,114 +109,156 @@ export function TournamentPlayers({
         />
       ) : null}
 
-      {teamList.length > 0 ? (
-        <div className="mt-4 flex flex-col gap-5">
-          {teamList.map((team) => {
-            const squad = list.filter((player) => player.team_id === team.id)
-            return (
-              <div key={team.id}>
-                <p className="label flex items-center gap-2 text-frost-dim">
-                  {team.name}
-                  <span className="text-gold">{squad.length}</span>
-                </p>
-                {squad.length === 0 ? null : (
-                  <ul className="mt-1">
-                    {squad.map((player) =>
-                      editing === player.id ? (
-                        <li key={player.id}>
-                          <PlayerForm
-                            tournamentId={tournamentId}
-                            teams={teamList}
-                            player={player}
-                            onDone={() => {
-                              setEditing(null)
-                              invalidate()
-                            }}
-                            onCancel={() => setEditing(null)}
-                          />
-                        </li>
-                      ) : (
-                        <li key={player.id} className="player-row">
-                          <span className="player-row__cap">{player.cap_number}</span>
-                          <span className="player-row__name">
-                            {player.first_name}
-                            {player.last_name ? ` ${player.last_name}` : ''}
-                          </span>
-                          <span className="player-row__badges">
-                            {player.is_captain ? <span className="player-badge">C</span> : null}
-                            {player.is_vice_captain ? (
-                              <span className="player-badge">V</span>
-                            ) : null}
-                            {player.status !== 'enabled' ? (
-                              <span className="player-row__status">
-                                {PLAYER_STATUS_LABELS[player.status]}
-                              </span>
-                            ) : null}
-                          </span>
-                          {canManage ? (
-                            <span className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                className="icon-action"
-                                aria-label={`Editar ${player.first_name}`}
-                                title="Editar"
-                                onClick={() => {
-                                  setAdding(false)
-                                  setEditing(player.id)
-                                }}
-                              >
-                                <Pencil aria-hidden className="icon" size={16} />
-                              </button>
-                              {confirming === player.id ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    className="link-quiet text-sm"
-                                    onClick={() => remove.mutate(player.id)}
-                                    disabled={remove.isPending}
-                                  >
-                                    Borrar
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="link-quiet text-sm"
-                                    onClick={() => setConfirming(null)}
-                                  >
-                                    No
-                                  </button>
-                                </>
-                              ) : (
-                                <button
-                                  type="button"
-                                  className="icon-action"
-                                  aria-label={`Borrar ${player.first_name}`}
-                                  title="Dar de baja"
-                                  onClick={() => setConfirming(player.id)}
-                                >
-                                  <Trash2 aria-hidden className="icon" size={16} />
-                                </button>
-                              )}
-                            </span>
-                          ) : null}
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                )}
-              </div>
-            )
-          })}
-        </div>
-      ) : null}
+      {list.length === 0 && !adding ? (
+        <p className="mt-4 text-sm text-frost-dim">Todavía no hay deportistas cargados.</p>
+      ) : (
+        <ul className="mt-2">
+          {sorted.map((player) => (
+            <li key={player.id} className="border-b border-emerald/10 last:border-b-0">
+              <button
+                type="button"
+                className="row-button"
+                onClick={() => setOpenPlayerId(player.id)}
+              >
+                <span className="truncate">
+                  {player.first_name}
+                  {player.last_name ? ` ${player.last_name}` : ''}
+                </span>
+                <span className="row-button__meta">{teamName.get(player.team_id) ?? 'Sin equipo'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {!byTeam.size && list.length > 0 ? null : null}
+      {openPlayer ? (
+        <PlayerDialog
+          tournamentId={tournamentId}
+          player={openPlayer}
+          teams={teamList}
+          canManage={canManage}
+          busy={remove.isPending}
+          onDelete={() => remove.mutate(openPlayer.id)}
+          onSaved={() => {
+            setOpenPlayerId(null)
+            invalidate()
+          }}
+          onClose={() => setOpenPlayerId(null)}
+        />
+      ) : null}
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
   )
 }
 
-/** Alta o edición en el lugar: equipo, nombre, gorro, capitanías y estado. */
+/** Ventana del deportista: sus datos, la edición y la baja. */
+function PlayerDialog({
+  tournamentId,
+  player,
+  teams,
+  canManage,
+  busy,
+  onDelete,
+  onSaved,
+  onClose,
+}: {
+  tournamentId: string
+  player: Player
+  teams: Team[]
+  canManage: boolean
+  busy: boolean
+  onDelete: () => void
+  onSaved: () => void
+  onClose: () => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const name = `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`
+
+  return (
+    <Dialog title={name} onClose={onClose}>
+      {editing && canManage ? (
+        <PlayerForm
+          tournamentId={tournamentId}
+          teams={teams}
+          player={player}
+          onDone={onSaved}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <>
+          <dl className="flex flex-col gap-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-frost-dim">Gorro</dt>
+              <dd className="text-frost">{player.cap_number}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-frost-dim">Equipo</dt>
+              <dd className="text-frost">
+                {teams.find((team) => team.id === player.team_id)?.name ?? 'Sin equipo'}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-frost-dim">Rol</dt>
+              <dd className="text-frost">
+                {player.is_captain
+                  ? 'Capitán'
+                  : player.is_vice_captain
+                    ? 'Vicecapitán'
+                    : 'Jugador'}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-frost-dim">Estado</dt>
+              <dd className="text-frost">{PLAYER_STATUS_LABELS[player.status]}</dd>
+            </div>
+          </dl>
+
+          {canManage ? (
+            <>
+              <hr className="rule my-4" />
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button type="button" className="control" onClick={() => setEditing(true)}>
+                  Editar deportista
+                </button>
+                {confirmingDelete ? (
+                  <span className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      className="link-quiet text-sm"
+                      onClick={onDelete}
+                      disabled={busy}
+                    >
+                      Confirmar baja
+                    </button>
+                    <button
+                      type="button"
+                      className="link-quiet text-sm"
+                      onClick={() => setConfirmingDelete(false)}
+                    >
+                      No
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="link-quiet text-sm text-danger"
+                    onClick={() => setConfirmingDelete(true)}
+                  >
+                    Eliminar del torneo
+                  </button>
+                )}
+              </div>
+            </>
+          ) : null}
+        </>
+      )}
+    </Dialog>
+  )
+}
+
+/** Alta o edición: equipo, gorro, nombre, capitanías y estado. */
 function PlayerForm({
   tournamentId,
   teams,
@@ -238,7 +282,7 @@ function PlayerForm({
     status: player?.status ?? 'enabled',
   })
   const [error, setError] = useState<string | null>(null)
-  const nameRef = useRef<HTMLInputElement>(null)
+  const capRef = useRef<HTMLInputElement>(null)
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -259,7 +303,6 @@ function PlayerForm({
         setError(null)
         if (draft.firstName.trim().length < 2) {
           setError('El nombre necesita entre 2 y 40 caracteres.')
-          nameRef.current?.focus()
           return
         }
         mutation.mutate()
@@ -287,7 +330,7 @@ function PlayerForm({
           error={error}
           inputMode="numeric"
           disabled={busy}
-          inputRef={nameRef}
+          inputRef={capRef}
         />
         <TextField
           label="Nombre"

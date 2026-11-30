@@ -362,6 +362,13 @@ casilla a otra, o tocar dos casillas, que es lo que funciona con teclado y en el
 derivado —siembra o ganador de otro partido— no se mueve: se resuelve con resultados. Las tarjetas
 de grupo quedan fijas a la izquierda: son la entrada del cuadro, no una pieza que se acomoda.
 
+**Fila que abre una ventana (`.row-button`, `.dialog`).** Las listas de equipos y de deportistas
+muestran solo lo que sirve para reconocer la fila —el nombre y, cuando ayuda, el equipo—. Tocar
+cualquier parte de la fila abre una **ventana centrada** con el resto: club, plantel, gorro, rol,
+estado, y las acciones de editar o eliminar, que piden confirmación adentro. La lista se lee de
+corrido; el detalle aparece solo cuando se pide. La ventana es `role="dialog"` con `aria-modal`,
+`Escape`, salida visible, scroll del fondo bloqueado y foco que entra y vuelve a la fila.
+
 **Aviso flotante (`.toast`).** El resultado de una acción —guardado, alta, baja, publicación— aparece
 como una ventanita sobre el borde superior, centrada y por encima del contenido: un aviso que se
 dibuja abajo del pliegue no lo lee nadie. La confirmación se va sola a los cinco segundos; el error

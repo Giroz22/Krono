@@ -116,22 +116,29 @@ describe('deportistas del torneo', () => {
     mocks.client = null
   })
 
-  it('lista el plantel por equipo con gorro, capitanías y estado', async () => {
+  it('lista a todos los deportistas con su equipo al lado', async () => {
     renderDetail()
 
     const tab = await openPlayers()
 
-    expect(await tab.findByText('Tiburones')).toBeInTheDocument()
-    expect(tab.getByText('Ana Gómez')).toBeInTheDocument()
-    expect(tab.getByText('Carla')).toBeInTheDocument()
-    // El gorro de cada uno y las marcas de capitán y vicecapitán.
-    expect(tab.getByText('7')).toBeInTheDocument()
-    expect(tab.getByText('9')).toBeInTheDocument()
-    expect(tab.getByText('C')).toBeInTheDocument()
-    expect(tab.getByText('V')).toBeInTheDocument()
-    expect(tab.getByText('Suspendido')).toBeInTheDocument()
-    // El equipo sin gente lo dice el contador en dorado, sin una línea extra por equipo.
-    expect(tab.getByText('Delfines')).toBeInTheDocument()
+    const ana = await tab.findByRole('button', { name: /Ana Gómez/ })
+    expect(ana).toHaveTextContent('Tiburones')
+    expect(tab.getByRole('button', { name: /Carla/ })).toHaveTextContent('Tiburones')
+  })
+
+  it('el detalle del deportista se abre en una ventana con sus datos', async () => {
+    renderDetail()
+    const tab = await openPlayers()
+
+    await userEvent.click(await tab.findByRole('button', { name: /Ana Gómez/ }))
+    const dialog = await screen.findByRole('dialog', { name: 'Ana Gómez' })
+
+    expect(within(dialog).getByText('Gorro')).toBeInTheDocument()
+    expect(within(dialog).getByText('7')).toBeInTheDocument()
+    expect(within(dialog).getByText('Capitán')).toBeInTheDocument()
+    expect(within(dialog).getByText('Habilitado')).toBeInTheDocument()
+    expect(within(dialog).getByText('Editar deportista')).toBeInTheDocument()
+    expect(within(dialog).getByText('Eliminar del torneo')).toBeInTheDocument()
   })
 
   it('agrega un deportista con la RPC del plantel', async () => {
@@ -187,21 +194,23 @@ describe('deportistas del torneo', () => {
     expect(tab.queryByRole('button', { name: 'Editar Ana' })).not.toBeInTheDocument()
   })
 
-  it('el equipo muestra a sus inscriptos y se puede renombrar', async () => {
+  it('la ventana del equipo muestra su plantel y permite renombrarlo', async () => {
     const client = playersClient()
     mocks.client = client
 
     renderDetail()
 
-    // En Equipos, cada fila trae el resumen del plantel.
-    const teamsPanel = within(await screen.findByRole('tabpanel'))
-    expect(await teamsPanel.findByText('#7 Ana · #9 Carla')).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Tiburones' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
+    // El plantel del equipo, con gorro y nombre.
+    expect(within(dialog).getByText('Ana Gómez')).toBeInTheDocument()
+    expect(within(dialog).getByText('Carla')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Editar Tiburones' }))
-    const name = within(screen.getByLabelText('Equipo').closest('form') as HTMLElement)
-    await userEvent.clear(screen.getByLabelText('Equipo'))
-    await userEvent.type(screen.getByLabelText('Equipo'), 'Tiburones Azules')
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar equipo' }))
+    await userEvent.click(within(dialog).getByText('Editar equipo'))
+    const nameField = within(dialog).getByLabelText('Equipo')
+    await userEvent.clear(nameField)
+    await userEvent.type(nameField, 'Tiburones Azules')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar equipo' }))
 
     await waitFor(() => {
       expect(client.rpcCalls.some((call) => call.name === 'update_team')).toBe(true)
@@ -210,6 +219,5 @@ describe('deportistas del torneo', () => {
       p_team_id: 'team-1',
       p_name: 'Tiburones Azules',
     })
-    void name
   })
 })

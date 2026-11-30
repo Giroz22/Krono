@@ -1,20 +1,18 @@
-import { Fragment, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2, Users } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { Dialog } from '@/components/Dialog'
 import { TextField } from '@/components/FormField'
 import { createTeam, deleteTeam, teamsQuery, type CreateTeamInput, type Team } from './teams'
 import { playersQuery, updateTeam } from './players'
 
 /**
- * Equipos del torneo, dentro del detalle.
+ * Equipos del torneo: una fila por equipo con su nombre y nada más.
  *
- * Es una lista corta, no una tabla: nombre y club en un renglón y la baja con un icono. El alta se
- * abre en el lugar (progressive disclosure) porque se carga un equipo por vez y un formulario
- * permanente sería ruido sobre la lista.
- *
- * Solo aparece para quien administra el torneo: el resto ve los equipos como información, sin
- * acciones. La RPC vuelve a decidir el permiso en el servidor.
+ * Todo lo del equipo vive en una **ventana centrada** que se abre al tocar la fila: el club, el
+ * plantel y las acciones de editar o eliminar. La lista queda limpia y el detalle aparece cuando se
+ * pide, que es el orden correcto para leer un torneo con dieciséis equipos.
  */
 export function TournamentTeams({
   tournamentId,
@@ -27,43 +25,49 @@ export function TournamentTeams({
   const query = useQuery(teamsQuery(tournamentId))
   const players = useQuery(playersQuery(tournamentId))
   const [adding, setAdding] = useState(false)
-  const [editingTeam, setEditingTeam] = useState<string | null>(null)
-  const [confirming, setConfirming] = useState<string | null>(null)
+  const [openTeamId, setOpenTeamId] = useState<string | null>(null)
   const notice = useFeedback()
   const nameRef = useRef<HTMLInputElement>(null)
 
   const teams = query.data ?? []
-  const squadByTeam = new Map<string, string[]>()
+  const squadByTeam = new Map<string, { name: string; cap: number }[]>()
   for (const player of players.data ?? []) {
     const current = squadByTeam.get(player.team_id) ?? []
-    current.push(`#${player.cap_number} ${player.first_name}`)
+    current.push({
+      name: `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`,
+      cap: player.cap_number,
+    })
     squadByTeam.set(player.team_id, current)
   }
 
+  const openTeam = teams.find((team) => team.id === openTeamId) ?? null
+
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: teamsQuery(tournamentId).queryKey })
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'players', tournamentId] })
   }
-
-  const rename = useMutation({
-    mutationFn: updateTeam,
-    onSuccess: () => {
-      setEditingTeam(null)
-      invalidate()
-    },
-    onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardar el equipo.' }),
-  })
 
   const remove = useMutation({
     mutationFn: deleteTeam,
     onSuccess: () => {
-      setConfirming(null)
+      setOpenTeamId(null)
       invalidate()
+      notice.announce({ tone: 'success', message: 'Equipo eliminado.' })
     },
     onError: () => notice.announce({ tone: 'error', message: 'No pudimos borrar el equipo.' }),
   })
 
+  const rename = useMutation({
+    mutationFn: updateTeam,
+    onSuccess: () => {
+      invalidate()
+      notice.announce({ tone: 'success', message: 'Equipo guardado.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardar el equipo.' }),
+  })
+
   return (
-    <section aria-labelledby="torneo-equipos" className="mt-10">
+    <section aria-labelledby="torneo-equipos" className="mt-6">
       <div className="flex items-center justify-between gap-4">
         <h2 id="torneo-equipos" className="label flex items-center gap-2">
           <Users aria-hidden className="icon" size={14} />
@@ -78,7 +82,6 @@ export function TournamentTeams({
             title="Agregar equipo"
             onClick={() => {
               setAdding(true)
-              // El foco entra en el campo: abrir el alta con el teclado no obliga a buscarlo.
               requestAnimationFrame(() => nameRef.current?.focus())
             }}
           >
@@ -120,62 +123,139 @@ export function TournamentTeams({
           ) : (
             <ul className="mt-2">
               {teams.map((team) => (
-                <Fragment key={team.id}>
-                <li
-                  className="flex min-h-[44px] items-center justify-between gap-4 border-b border-emerald/10 py-1 last:border-b-0"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm break-words text-frost">
-                      <span className="font-semibold">{team.name}</span>
-                      {team.club ? <span className="text-frost-dim"> · {team.club}</span> : null}
-                    </p>
-                    <p className="mt-0.5 text-xs break-words text-frost-dim">
-                      {squadByTeam.get(team.id)?.length
-                        ? squadByTeam.get(team.id)!.join(' · ')
-                        : 'Sin deportistas cargados'}
-                    </p>
-                  </div>
-                  {canManage ? (
-                    <span className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        className="icon-action"
-                        aria-label={`Editar ${team.name}`}
-                        title="Editar equipo"
-                        onClick={() => setEditingTeam(editingTeam === team.id ? null : team.id)}
-                      >
-                        <Pencil aria-hidden className="icon" size={16} />
-                      </button>
-                      <TeamDeleteAction
-                        team={team}
-                        confirming={confirming === team.id}
-                        onAsk={() => setConfirming(team.id)}
-                        onCancel={() => setConfirming(null)}
-                        onConfirm={() => remove.mutate(team.id)}
-                        busy={remove.isPending}
-                      />
-                    </span>
-                  ) : null}
+                <li key={team.id} className="border-b border-emerald/10 last:border-b-0">
+                  {/* La fila entera es la puerta: el detalle se abre en una ventana. */}
+                  <button
+                    type="button"
+                    className="row-button"
+                    onClick={() => setOpenTeamId(team.id)}
+                  >
+                    {team.name}
+                  </button>
                 </li>
-                {editingTeam === team.id && canManage ? (
-                  <li>
-                    <TeamRename
-                      team={team}
-                      busy={rename.isPending}
-                      onSave={(next) => rename.mutate({ teamId: team.id, ...next })}
-                      onCancel={() => setEditingTeam(null)}
-                    />
-                  </li>
-                ) : null}
-                </Fragment>
               ))}
             </ul>
           )}
         </>
       )}
 
+      {openTeam ? (
+        <TeamDialog
+          team={openTeam}
+          squad={squadByTeam.get(openTeam.id) ?? []}
+          canManage={canManage}
+          busy={rename.isPending || remove.isPending}
+          onSave={(next) => rename.mutate({ teamId: openTeam.id, ...next })}
+          onDelete={() => remove.mutate(openTeam.id)}
+          onClose={() => setOpenTeamId(null)}
+        />
+      ) : null}
+
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
+  )
+}
+
+/** Ventana del equipo: datos, plantel y las dos acciones destructivas/edición. */
+function TeamDialog({
+  team,
+  squad,
+  canManage,
+  busy,
+  onSave,
+  onDelete,
+  onClose,
+}: {
+  team: Team
+  squad: { name: string; cap: number }[]
+  canManage: boolean
+  busy: boolean
+  onSave: (next: { name: string; club: string }) => void
+  onDelete: () => void
+  onClose: () => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
+  return (
+    <Dialog title={team.name} onClose={onClose}>
+      <dl className="flex flex-col gap-2 text-sm">
+        <div className="flex justify-between gap-4">
+          <dt className="text-frost-dim">Club</dt>
+          <dd className="text-frost">{team.club ?? 'Sin club'}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt className="text-frost-dim">Deportistas</dt>
+          <dd className="text-frost">{squad.length}</dd>
+        </div>
+      </dl>
+
+      <hr className="rule my-4" />
+
+      <p className="label">Plantel</p>
+      {squad.length === 0 ? (
+        <p className="mt-2 text-sm text-frost-dim">Todavía no hay deportistas en este equipo.</p>
+      ) : (
+        <ul className="mt-2">
+          {squad.map((player) => (
+            <li key={`${player.cap}-${player.name}`} className="player-row">
+              <span className="player-row__cap">{player.cap}</span>
+              <span className="player-row__name">{player.name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {canManage ? (
+        <>
+          <hr className="rule my-4" />
+          {editing ? (
+            <TeamRename
+              team={team}
+              busy={busy}
+              onSave={(next) => {
+                onSave(next)
+                setEditing(false)
+              }}
+              onCancel={() => setEditing(false)}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button type="button" className="control" onClick={() => setEditing(true)}>
+                Editar equipo
+              </button>
+              {confirmingDelete ? (
+                <span className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    className="link-quiet text-sm"
+                    onClick={onDelete}
+                    disabled={busy}
+                  >
+                    Confirmar baja
+                  </button>
+                  <button
+                    type="button"
+                    className="link-quiet text-sm"
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    No
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="link-quiet text-sm text-danger"
+                  onClick={() => setConfirmingDelete(true)}
+                >
+                  Eliminar equipo
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      ) : null}
+    </Dialog>
   )
 }
 
@@ -246,7 +326,7 @@ function TeamForm({
   )
 }
 
-/** Corregir nombre y club en el lugar. */
+/** Corrección de nombre y club, dentro de la ventana del equipo. */
 function TeamRename({
   team,
   busy,
@@ -263,7 +343,7 @@ function TeamRename({
 
   return (
     <form
-      className="mt-2 flex flex-col gap-3 border-l-2 border-emerald/40 pl-3"
+      className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault()
         if (name.trim().length < 2) return
@@ -275,7 +355,7 @@ function TeamRename({
         <TextField label="Club" value={club} onChange={setClub} disabled={busy} />
       </div>
       <div className="flex items-center gap-3">
-        <button type="submit" className="control" disabled={busy}>
+        <button type="submit" className="control-primary" disabled={busy}>
           {busy ? 'Guardando…' : 'Guardar equipo'}
         </button>
         <button type="button" className="control-quiet" onClick={onCancel}>
@@ -286,51 +366,9 @@ function TeamRename({
   )
 }
 
-/** Baja con confirmación en el lugar: un segundo clic, sin diálogo. */
-function TeamDeleteAction({
-  team,
-  confirming,
-  onAsk,
-  onCancel,
-  onConfirm,
-  busy,
-}: {
-  team: Team
-  confirming: boolean
-  onAsk: () => void
-  onCancel: () => void
-  onConfirm: () => void
-  busy: boolean
-}) {
-  if (confirming) {
-    return (
-      <span className="flex items-center gap-3">
-        <button type="button" className="link-quiet text-sm" onClick={onConfirm} disabled={busy}>
-          {busy ? 'Borrando…' : 'Borrar'}
-        </button>
-        <button type="button" className="link-quiet text-sm" onClick={onCancel}>
-          No
-        </button>
-      </span>
-    )
-  }
-
-  return (
-    <button
-      type="button"
-      className="icon-action"
-      aria-label={`Borrar ${team.name}`}
-      title={`Borrar ${team.name}`}
-      onClick={onAsk}
-    >
-      <Trash2 aria-hidden className="icon" size={16} />
-    </button>
-  )
-}
-
-/** Traducción de los códigos de `create_team`; ningún código crudo llega a la pantalla. */
+/** Traducción de los códigos de equipo; ningún código crudo llega a la pantalla. */
 function teamErrorMessage(failure: unknown): string {
-  const code = (failure as { code?: string }).code
+  const code = (failure as { code?: string })?.code
   if (code === 'KR022') return 'Ya hay un equipo con ese nombre en este torneo.'
   if (code === 'KR020') return 'El nombre del equipo necesita entre 2 y 60 caracteres.'
   if (code === 'KR021') return 'El club admite hasta 60 caracteres.'

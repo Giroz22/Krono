@@ -104,11 +104,19 @@ describe('equipos del torneo', () => {
     mocks.client = null
   })
 
-  it('lista los equipos con su club', async () => {
+  it('la fila muestra solo el nombre y el detalle se abre en una ventana', async () => {
     renderDetail()
 
-    expect(await screen.findByText('Tiburones')).toBeInTheDocument()
-    expect(screen.getByText(/Club Náutico/)).toBeInTheDocument()
+    const row = await screen.findByRole('button', { name: 'Tiburones' })
+    expect(screen.queryByText(/Club Náutico/)).not.toBeInTheDocument()
+
+    await userEvent.click(row)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
+    expect(within(dialog).getByText('Club Náutico')).toBeInTheDocument()
+    expect(within(dialog).getByText('Plantel')).toBeInTheDocument()
+    expect(within(dialog).getByText('Editar equipo')).toBeInTheDocument()
+    expect(within(dialog).getByText('Eliminar equipo')).toBeInTheDocument()
   })
 
   it('sin equipos lo dice sin inventar una tabla vacía', async () => {
@@ -157,16 +165,17 @@ describe('equipos del torneo', () => {
     ).toBeInTheDocument()
   })
 
-  it('la baja pide confirmación en el lugar, sin diálogo', async () => {
+  it('la baja del equipo se confirma dentro de su ventana', async () => {
     const client = teamsClient([tigres])
     mocks.client = client
 
     renderDetail()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Borrar Tiburones' }))
-    expect(screen.getByRole('button', { name: 'Borrar' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Tiburones' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
+    await userEvent.click(within(dialog).getByText('Eliminar equipo'))
+    await userEvent.click(within(dialog).getByText('Confirmar baja'))
 
     await waitFor(() => {
       expect(client.rpcCalls.some((call) => call.name === 'delete_team')).toBe(true)
@@ -184,9 +193,14 @@ describe('equipos del torneo', () => {
 
     renderDetail()
 
-    await screen.findByText('Tiburones')
+    await screen.findByRole('button', { name: 'Tiburones' })
     const section = screen.getByRole('region', { name: /equipos/i })
     expect(within(section).queryByRole('button', { name: 'Agregar equipo' })).not.toBeInTheDocument()
-    expect(within(section).queryByRole('button', { name: 'Borrar Tiburones' })).not.toBeInTheDocument()
+
+    // Abre el detalle igual, pero sin acciones de administración.
+    await userEvent.click(within(section).getByRole('button', { name: 'Tiburones' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
+    expect(within(dialog).queryByText('Editar equipo')).not.toBeInTheDocument()
+    expect(within(dialog).queryByText('Eliminar equipo')).not.toBeInTheDocument()
   })
 })
