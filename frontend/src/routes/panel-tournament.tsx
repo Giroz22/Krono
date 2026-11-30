@@ -1,7 +1,18 @@
 import { useEffect, useRef } from 'react'
 import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarX, TriangleAlert } from 'lucide-react'
+import {
+  CalendarRange,
+  CalendarX,
+  Eye,
+  EyeOff,
+  MapPin,
+  Network,
+  TriangleAlert,
+  Trophy,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react'
 import { ActionFeedback } from '@/components/ActionFeedback'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { StatusChip } from '@/components/StatusChip'
@@ -110,20 +121,24 @@ export function PanelTournamentPage() {
     )
   }
 
-  const visibility =
-    tournament.status === 'draft'
-      ? 'En borrador: todavía no es visible al público.'
-      : tournament.is_public
-        ? 'Visible al público.'
-        : 'No es visible al público.'
-
-  const facts = [
-    { term: 'Categoría', value: categoryLabel(tournament.category) },
-    { term: 'Formato', value: formatLabel(tournament.format) },
-    { term: 'Fechas', value: dateRangeLabel(tournament.starts_on, tournament.ends_on) },
-    { term: 'Sede', value: tournament.venue ?? 'Sin definir' },
-    { term: 'Tu rol', value: myRoleLabel(tournament.my_role) },
+  /**
+   * El torneo se lee en una línea de datos, no en una ficha de cinco renglones: cada dato es un
+   * icono y su valor. Lo que no está definido se dice con la misma pieza (`Sin sede`), sin
+   * huecos que parezcan un error de carga.
+   */
+  const facts: { icon: LucideIcon; text: string }[] = [
+    { icon: Trophy, text: categoryLabel(tournament.category) },
+    { icon: Network, text: formatLabel(tournament.format) },
+    { icon: CalendarRange, text: dateRangeLabel(tournament.starts_on, tournament.ends_on) },
+    { icon: MapPin, text: tournament.venue ?? 'Sin sede' },
+    { icon: UserRound, text: myRoleLabel(tournament.my_role) },
   ]
+
+  // La visibilidad no es el estado: un publicado puede ser privado. Se dice con el ojo, y el
+  // nombre accesible completa la idea para quien no ve el icono.
+  const isPublic = tournament.status !== 'draft' && tournament.is_public
+  const VisibilityIcon = isPublic ? Eye : EyeOff
+  const visibilityLabel = isPublic ? 'Visible al público' : 'No es visible al público'
 
   return (
     <div>
@@ -131,13 +146,11 @@ export function PanelTournamentPage() {
 
       {created ? (
         <div className="mt-4">
-          <ActionFeedback
-            feedback={{ tone: 'success', message: 'Creamos el torneo. Queda en borrador.' }}
-          />
+          <ActionFeedback feedback={{ tone: 'success', message: 'Creamos el torneo.' }} />
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <h1
           ref={headingRef}
           tabIndex={-1}
@@ -145,35 +158,31 @@ export function PanelTournamentPage() {
         >
           {tournament.name}
         </h1>
-        <StatusChip status={tournament.status} />
+        <span className="rise flex items-center gap-3" style={{ animationDelay: '90ms' }}>
+          <span
+            className="inline-flex items-center"
+            title={visibilityLabel}
+            aria-label={visibilityLabel}
+            role="img"
+          >
+            <VisibilityIcon
+              aria-hidden
+              className={isPublic ? 'icon text-emerald' : 'icon text-frost-dim'}
+              size={16}
+            />
+          </span>
+          <StatusChip status={tournament.status} />
+        </span>
       </div>
 
-      <p className="note mt-3">{visibility}</p>
-
-      <hr className="rule mt-8" />
-
-      <dl className="panel mt-6 max-w-3xl divide-y divide-emerald/15 overflow-hidden">
-        {facts.map((fact) => (
-          <div
-            key={fact.term}
-            className="grid gap-1 px-5 py-4 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline sm:gap-6"
-          >
-            <dt className="label">{fact.term}</dt>
-            <dd className="text-sm leading-relaxed break-words text-frost">{fact.value}</dd>
-          </div>
+      <ul className="rise mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+        {facts.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-center gap-2 text-sm text-frost-dim">
+            <Icon aria-hidden className="icon shrink-0" size={16} />
+            {text}
+          </li>
         ))}
-      </dl>
-
-      <section aria-labelledby="torneo-lo-que-sigue" className="mt-12">
-        <h2 id="torneo-lo-que-sigue" className="label">
-          Lo que sigue
-        </h2>
-        <hr className="rule mt-3" />
-        <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-frost-dim">
-          Canchas, equipos, fixture y tabla todavía no se cargan desde acá: no están disponibles
-          en esta entrega. Cuando lo estén, este torneo va a ser el punto de partida.
-        </p>
-      </section>
+      </ul>
     </div>
   )
 }

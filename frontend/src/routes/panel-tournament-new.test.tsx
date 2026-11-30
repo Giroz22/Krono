@@ -261,7 +261,7 @@ describe('/panel/torneos/nuevo', () => {
     expect(Object.keys(call?.args ?? {})).not.toContain('p_status')
 
     // La confirmación vive en la pantalla de destino, no en un formulario que se desmonta.
-    expect(screen.getByText('Creamos el torneo. Queda en borrador.')).toBeInTheDocument()
+    expect(screen.getByText('Creamos el torneo.')).toBeInTheDocument()
     // Y el foco entra en el nombre: la SPA no anuncia sola el cambio de pantalla.
     expect(screen.getByRole('heading', { name: 'Copa Primavera' })).toHaveFocus()
   })

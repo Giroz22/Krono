@@ -238,12 +238,16 @@ en SVG con un solo grosor de trazo; no se usan emojis ni glifos Unicode como ico
 **Panel.** La unidad de contenido: carbón, borde luminoso, padding 20/28px. Agrupa datos o
 estados. Un panel dentro de otro panel nunca es correcto.
 
-**Ficha de datos.** Lista de términos y valores dentro de un panel, separada por hairlines
-`emerald` al 15 %. Reemplaza al bloque de estadísticas: el dato se lee como tabla de programa, no
-como métrica de landing. En el detalle de un torneo cada fila es el término en `label` y su valor
-al lado —apilados en pantalla angosta—, con la medida de lectura del formulario de alta. Un dato
-que todavía no existe se escribe (`Sin definir`, `Fecha a confirmar`), nunca se inventa ni se deja
-un hueco que parezca un error de carga.
+**Línea de datos.** La forma corta de la ficha: una fila de pares icono + valor —categoría,
+formato, fechas, sede, rol— separados por aire y no por hairlines. El icono dice qué es el dato y
+la palabra queda para el valor; sin rótulos repetidos, sin tarjetas y sin una lista que ocupe
+media pantalla para cinco campos. Envolver siempre: en 390 se reparte en dos o tres renglones.
+Un dato que todavía no existe se escribe (`Sin sede`, `Fecha a confirmar`), nunca se inventa ni se
+deja un hueco que parezca un error de carga.
+
+**Ficha de datos (`.panel` + hairlines).** La forma larga, para cuando hay que leer y no comparar:
+términos en `label` y valores al lado, separados por hairlines al 15 %. No se usa en el detalle de
+un torneo: cinco campos no justifican cinco renglones.
 
 **Control.** Alto mínimo 44px, borde neón al 45 %, fondo neón al 8 %, texto Space Grotesk 600 en
 mayúsculas con tracking 0.12em. Hover: borde neón pleno, fondo al 16 % y halo suave. Activo: fondo
@@ -296,13 +300,15 @@ menú de cuenta**: rótulo *Apariencia* a la izquierda y el par de iconos a la d
 marcado por el tinte de control y el texto en primer plano, sin relleno sólido: dentro de un menú un
 bloque macizo pesaría más que todo lo demás.
 
-**Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
-qué va a aparecer ahí. Es información, no relleno. Cuando el vacío **es** la pantalla, el vacío
-lleva la acción dominante (crear el primer registro); cuando ya hay datos, esa misma acción vive en
-la cabecera del apartado. Una y otra vez, nunca las dos en la misma vista: duplicar la acción
-principal es cómo una pantalla empieza a tener tres. El contador del apartado, en dorado, dice el
-sustantivo —`1 torneo`, `3 torneos`— porque un numeral suelto junto a un titular se lee como una
-nota al pie; en cero no se dibuja, el vacío ya lo dijo con palabras.
+**Estado vacío.** Nunca un espacio en blanco, pero tampoco un párrafo: un renglón con icono,
+frase corta y la acción. Lo que va a aparecer ahí se entiende por el contexto; explicarlo con tres
+líneas es relleno. Cuando el vacío **es** la pantalla, el vacío lleva la acción dominante (crear el
+primer registro); cuando ya hay datos, esa misma acción vive en la cabecera del apartado. Una y
+otra vez, nunca las dos en la misma vista: duplicar la acción principal es cómo una pantalla
+empieza a tener tres. El contador del apartado, en dorado, dice el sustantivo —`1 torneo`,
+`3 torneos`— porque un numeral suelto junto a un titular se lee como una nota al pie; en cero no se
+dibuja, el vacío ya lo dijo con palabras. Los estados de error y de «no configurado» sí conservan
+el rótulo y una línea: ahí la persona necesita saber qué falló, no solo que hay un problema.
 
 **Tabla densa (`.data-table`).** La superficie de los datos que se comparan: torneos propios,
 cuentas de la plataforma, registro de auditoría. Encabezado en `label` sobre una hairline
@@ -460,6 +466,9 @@ decorativo lleva `aria-hidden`.
 - Usar el dorado una vez por pantalla como detalle premium.
 - Verificar cada superficie renderizada a 1440 y a 390 antes de darla por terminada.
 - Mantener el foco por teclado y los objetivos táctiles de 44px en toda superficie operativa.
+- Decir con un icono lo que una frase explica: si el dato tiene forma conocida (fecha, sede,
+  formato, visibilidad), va el icono y el valor, no el rótulo y la oración.
+- Escribir la frase más corta que sigue siendo cierta; si se puede quitar, se quita.
 
 **Don't**
 
@@ -470,7 +479,10 @@ decorativo lleva `aria-hidden`.
   activo se atenúa.
 - No saturar: si una pantalla ya tiene neón en el titular y en el borde del panel, el botón no
   vuelve a encenderse.
-- No reemplazar información por decoración. La legibilidad gana siempre.
+- No reemplazar información por decoración. La legibilidad gana siempre. Un icono sin palabra
+  solo cuando su significado es unívoco y el nombre accesible existe.
+- No explicar en la pantalla lo que la pantalla ya muestra: si el chip dice *Borrador* y el ojo
+  cerrado dice que no es público, no hace falta la oración que lo repite.
 - No introducir ilustraciones infantiles, caricaturas, emojis ni iconografía temática ajena al
   hockey subacuático.
 - No inventar textos, marcas, cifras ni testimonios. Los datos de demostración se marcan como

@@ -21,6 +21,8 @@ export type TextFieldProps = {
   /** Si existe, reemplaza a la pista y marca el control como inválido. */
   error?: string | null
   hint?: string
+  /** Ayuda dentro del control: una pista corta que no necesita un renglón debajo. */
+  placeholder?: string
   type?: 'text' | 'email' | 'password' | 'date'
   autoComplete?: string
   inputMode?: 'text' | 'email' | 'numeric'
@@ -56,6 +58,7 @@ export function TextField(props: TextFieldProps) {
         inputMode={props.inputMode}
         spellCheck={props.spellCheck}
         autoCapitalize={props.autoCapitalize}
+        placeholder={props.placeholder}
         maxLength={props.maxLength}
         disabled={props.disabled}
         aria-invalid={props.error ? true : undefined}

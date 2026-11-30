@@ -118,6 +118,17 @@ export function dateRangeLabel(startsOn: string | null, endsOn: string | null): 
       ? dateFormatter.format(value)
       : dateWithYearFormatter.format(value)
 
+  // Un torneo de fin de semana no repite el mes ni el año: `14–15 mar 2027`. El rango completo
+  // se escribe cuando el dato lo necesita.
+  if (end && !spansYears && start.getMonth() === end.getMonth()) {
+    const day = new Intl.DateTimeFormat('es', { day: 'numeric' })
+    const monthYear = new Intl.DateTimeFormat('es', {
+      month: 'short',
+      ...(start.getFullYear() === currentYear ? {} : { year: 'numeric' }),
+    })
+    return `${day.format(start)}–${day.format(end)} ${monthYear.format(end)}`
+  }
+
   const startText = format(start)
   if (!end) return startText
   return `${startText} – ${format(end)}`

@@ -78,15 +78,15 @@ describe('/panel', () => {
       expect(screen.getByText('Todavía no tenés torneos.')).toBeInTheDocument()
     })
 
-    // Dice qué va a aparecer y cuál es el próximo paso real...
-    expect(screen.getByText(/acá van a aparecer los torneos que organices/i)).toBeInTheDocument()
-    // ...y el alta ya no se anuncia como algo que todavía no existe.
+    // El vacío es una frase y la acción: no explica lo que ya se entiende.
+    expect(screen.queryByText(/acá van a aparecer los torneos/i)).not.toBeInTheDocument()
+    // Y el alta ya no se anuncia como algo que todavía no existe.
     expect(screen.queryByText(/todavía no está disponible/i)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Crear torneo' })).toHaveAttribute(
       'href',
       '/panel/torneos/nuevo',
     )
-    expect(screen.getByRole('link', { name: 'Ver torneos publicados' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ver publicados' })).toBeInTheDocument()
     // Una sola acción dominante: la tiene el vacío, la cabecera no la repite.
     expect(screen.getAllByRole('link', { name: 'Crear torneo' })).toHaveLength(1)
   })

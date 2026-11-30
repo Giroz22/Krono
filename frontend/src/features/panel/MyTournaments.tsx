@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { CalendarRange, TriangleAlert } from 'lucide-react'
+import { Trophy, TriangleAlert } from 'lucide-react'
 import { Link } from '@tanstack/react-router'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { StatusChip } from '@/components/StatusChip'
@@ -25,39 +25,35 @@ export function MyTournaments({ profileId }: { profileId: string }) {
     return (
       <StatePanel
         icon={TriangleAlert}
-        label="Error de conexión"
+        label="Error"
         title="No pudimos cargar tus torneos."
         action={
           <button type="button" className="control" onClick={() => void query.refetch()}>
             Reintentar
           </button>
         }
-      >
-        La consulta a la base falló. Tus torneos siguen guardados: esto es un problema de
-        conexión, no una pérdida de datos.
-      </StatePanel>
+      />
     )
   }
 
   if (query.data.length === 0) {
+    // Vacío mínimo: icono, una frase y la acción. Lo que va a aparecer acá se entiende sin
+    // explicarlo, y el alta es el único próximo paso real.
     return (
-      <StatePanel
-        icon={CalendarRange}
-        label="Sin actividad"
-        title="Todavía no tenés torneos."
-        action={
-          <div className="flex flex-wrap items-center gap-3">
-            <CreateTournamentLink />
-            <Link to="/" className="control-quiet">
-              Ver torneos publicados
-            </Link>
-          </div>
-        }
-      >
-        Acá van a aparecer los torneos que organices y aquellos donde trabajes como staff, con su
-        estado y sus fechas. El alta lleva un minuto: nombre, categoría y formato alcanzan para
-        empezar, y el torneo queda en borrador.
-      </StatePanel>
+      <div className="panel flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-5 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Trophy aria-hidden className="icon text-emerald" size={20} />
+          <p className="font-display text-lg font-semibold text-frost">
+            Todavía no tenés torneos.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <CreateTournamentLink />
+          <Link to="/" className="link-quiet text-sm">
+            Ver publicados
+          </Link>
+        </div>
+      </div>
     )
   }
 
@@ -68,17 +64,15 @@ export function MyTournaments({ profileId }: { profileId: string }) {
         <thead>
           <tr>
             <th scope="col">Torneo</th>
-            <th scope="col">Categoría</th>
             <th scope="col">Estado</th>
             <th scope="col">Fechas</th>
-            <th scope="col" className="cell-end">
-              Tu rol
-            </th>
           </tr>
         </thead>
         <tbody>
           {query.data.map((tournament) => (
             <tr key={tournament.id}>
+              {/* El dato principal y su contexto, juntos: la categoría y el rol no necesitan una
+                  columna cada uno ni un rótulo que los repita en cada fila. */}
               <th scope="row" className="cell-lead">
                 <Link
                   to="/panel/torneos/$slug"
@@ -87,21 +81,17 @@ export function MyTournaments({ profileId }: { profileId: string }) {
                 >
                   {tournament.name}
                 </Link>
-                {tournament.venue ? (
-                  <span className="note mt-1 block">
-                    {tournament.venue}
-                  </span>
-                ) : null}
+                <span className="note mt-1 flex flex-wrap items-center gap-x-1.5">
+                  <span>{categoryLabel(tournament.category)}</span>
+                  <span aria-hidden>·</span>
+                  <span>{myRoleLabel(tournament.my_role)}</span>
+                </span>
               </th>
-              <td data-label="Categoría">{categoryLabel(tournament.category)}</td>
               <td data-label="Estado">
                 <StatusChip status={tournament.status} />
               </td>
-              <td data-label="Fechas" className="cell-num">
+              <td data-label="Fechas">
                 {dateRangeLabel(tournament.starts_on, tournament.ends_on)}
-              </td>
-              <td data-label="Tu rol" className="cell-end">
-                {myRoleLabel(tournament.my_role)}
               </td>
             </tr>
           ))}

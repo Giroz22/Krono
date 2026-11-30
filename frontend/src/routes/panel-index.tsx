@@ -41,16 +41,6 @@ function PanelTournaments({ profileId }: { profileId: string }) {
         {hasTournaments ? <CreateTournamentLink /> : null}
       </div>
 
-      <p
-        className="rise mt-4 max-w-[58ch] text-sm leading-relaxed text-frost-dim"
-        style={{ animationDelay: '90ms' }}
-      >
-        Los torneos que organizás y aquellos donde trabajás como staff, con su estado y sus
-        fechas.
-      </p>
-
-      <hr className="rule mt-8" />
-
       <div className="mt-6">
         <MyTournaments profileId={profileId} />
       </div>

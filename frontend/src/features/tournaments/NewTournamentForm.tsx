@@ -10,7 +10,6 @@ import { translateCreateTournamentError } from './tournamentErrors'
 import {
   EMPTY_DRAFT,
   TOURNAMENT_NAME_MAX,
-  TOURNAMENT_NAME_MIN,
   TOURNAMENT_VENUE_MAX,
   emptyFieldErrors,
   firstInvalidField,
@@ -140,10 +139,9 @@ export function NewTournamentForm({ profileId }: { profileId: string }) {
     })
   }
 
-  const datesHintId = 'tournament-dates-hint'
   const datesErrorId = 'tournament-dates-error'
   const datesMessage = fieldError('dates')
-  const datesDescribedBy = datesMessage ? datesErrorId : datesHintId
+  const datesDescribedBy = datesMessage ? datesErrorId : undefined
   const busy = pending.isPending
 
   return (
@@ -160,7 +158,7 @@ export function NewTournamentForm({ profileId }: { profileId: string }) {
           onChange={(value) => update('name', value)}
           onBlur={() => markTouched('name')}
           error={fieldError('name')}
-          hint={`Entre ${TOURNAMENT_NAME_MIN} y ${TOURNAMENT_NAME_MAX} caracteres.`}
+          placeholder="Copa de Otoño"
           maxLength={TOURNAMENT_NAME_MAX + 40}
           disabled={busy}
           inputRef={nameRef}
@@ -240,11 +238,7 @@ export function NewTournamentForm({ profileId }: { profileId: string }) {
             <p className="field-error mt-3" id={datesErrorId} aria-live="polite">
               <span>{datesMessage}</span>
             </p>
-          ) : (
-            <p className="field-hint mt-3" id={datesHintId}>
-              Opcional. Un borrador puede quedar sin fechas y se completan después.
-            </p>
-          )}
+          ) : null}
         </fieldset>
 
         <TextField
@@ -253,7 +247,7 @@ export function NewTournamentForm({ profileId }: { profileId: string }) {
           onChange={(value) => update('venue', value)}
           onBlur={() => markTouched('venue')}
           error={fieldError('venue')}
-          hint="Opcional. Pileta, club o ciudad."
+          placeholder="Pileta, club o ciudad"
           maxLength={TOURNAMENT_VENUE_MAX + 40}
           disabled={busy}
           inputRef={venueRef}

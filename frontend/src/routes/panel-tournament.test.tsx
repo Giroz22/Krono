@@ -115,11 +115,9 @@ describe('/panel/torneos/$slug', () => {
     expect(screen.getByText(dateRangeLabel(tournament.starts_on, tournament.ends_on))).toBeInTheDocument()
     expect(screen.getByText('Pileta del Club')).toBeInTheDocument()
     expect(screen.getByText('Organizador')).toBeInTheDocument()
-    // Un borrador no es visible al público: se dice, no se deja adivinar.
-    expect(screen.getByText('En borrador: todavía no es visible al público.')).toBeInTheDocument()
-    // Y no se inventan secciones: una frase honesta en lugar de tarjetas vacías.
-    expect(screen.getByRole('heading', { name: 'Lo que sigue' })).toBeInTheDocument()
-    expect(screen.getByText(/canchas, equipos, fixture y tabla todavía no se cargan/i)).toBeInTheDocument()
+    // Un borrador no es visible al público: lo dice el ojo cerrado, con su nombre accesible.
+    expect(screen.getByRole('img', { name: 'No es visible al público' })).toBeInTheDocument()
+    // Sin secciones que todavía no existen: ni tarjetas vacías ni un párrafo que las anuncie.
     expect(screen.queryByRole('heading', { name: /canchas/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /equipos/i })).not.toBeInTheDocument()
     // La vuelta al panel es navegación discreta, no la acción dominante: además del riel,
@@ -139,7 +137,7 @@ describe('/panel/torneos/$slug', () => {
       expect(screen.getByRole('heading', { name: 'Copa Primavera' })).toBeInTheDocument()
     })
     expect(screen.getByText('Fecha a confirmar')).toBeInTheDocument()
-    expect(screen.getByText('Sin definir')).toBeInTheDocument()
+    expect(screen.getByText('Sin sede')).toBeInTheDocument()
   })
 
   it('al llegar desde el alta confirma la creación y enfoca el nombre', async () => {
@@ -148,7 +146,7 @@ describe('/panel/torneos/$slug', () => {
     renderDetail('/panel/torneos/copa-primavera?created=true')
 
     const heading = await screen.findByRole('heading', { name: 'Copa Primavera' })
-    expect(screen.getByText('Creamos el torneo. Queda en borrador.')).toBeInTheDocument()
+    expect(screen.getByText('Creamos el torneo.')).toBeInTheDocument()
     await waitFor(() => expect(heading).toHaveFocus())
   })
 
@@ -158,7 +156,7 @@ describe('/panel/torneos/$slug', () => {
     renderDetail()
 
     await screen.findByRole('heading', { name: 'Copa Primavera' })
-    expect(screen.queryByText('Creamos el torneo. Queda en borrador.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Creamos el torneo.')).not.toBeInTheDocument()
   })
 
   it('un torneo que la vista no devuelve se trata como inexistente', async () => {
