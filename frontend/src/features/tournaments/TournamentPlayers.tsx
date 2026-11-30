@@ -252,6 +252,7 @@ function PlayerDialog({
                   <button
                     type="button"
                     className="link-quiet text-action text-sm"
+                    data-tone="danger"
                     onClick={() => setConfirmingDelete(true)}
                   >
                     <Trash2 aria-hidden className="icon" size={16} />

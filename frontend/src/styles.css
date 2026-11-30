@@ -353,6 +353,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 0.5rem;
     min-height: 44px;
     padding: 0 1.25rem;
     border-radius: var(--radius-control);

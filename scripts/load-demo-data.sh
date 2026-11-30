@@ -23,5 +23,27 @@ if [[ -z "$CONTAINER" ]]; then
 fi
 
 docker exec -i "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f - < "$SQL"
-echo "Datos de demostración cargados ($CONTAINER)."
+
+# Los fixtures se generan por RPC (como lo haría el organizador), no se siembran a mano: si se
+# insertaran filas directo, el demo podría mostrar un cuadro que la RPC no habría aceptado.
+read -r API ANON <<< "$(cd "$ROOT/backend" && npx supabase status --output json \
+  | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['API_URL'], d['ANON_KEY'])")"
+
+TOKEN="$(curl -s -X POST "$API/auth/v1/token?grant_type=password" \
+  -H "apikey: $ANON" -H "Content-Type: application/json" \
+  -d '{"email":"ana@krono.test","password":"krono-demo-2027"}' \
+  | python3 -c "import json,sys; print(json.load(sys.stdin).get('access_token',''))")"
+
+for slug in copa-primavera-2027 master-del-rio-2027 copa-de-otono-2027; do
+  ID="$(curl -s "$API/rest/v1/tournaments?slug=eq.$slug&select=id" \
+    -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" \
+    | python3 -c "import json,sys; rows=json.load(sys.stdin); print(rows[0]['id'] if rows else '')")"
+  if [[ -n "$ID" ]]; then
+    curl -s -o /dev/null -X POST "$API/rest/v1/rpc/generate_fixture" \
+      -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+      -d "{\"p_tournament_id\":\"$ID\",\"p_replace\":true}"
+  fi
+done
+
+echo "Datos de demostración cargados ($CONTAINER), con fixture generado."
 echo "Cuentas: ana|bruno|carla|diego @krono.test — contraseña krono-demo-2027"
