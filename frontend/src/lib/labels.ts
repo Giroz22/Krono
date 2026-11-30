@@ -22,6 +22,27 @@ const formatLabels: Record<Database['public']['Enums']['tournament_format'], str
   groups_playoff: 'Grupos y playoff',
 }
 
+/**
+ * Opciones de los formularios de torneo, en el orden en que se ofrecen.
+ *
+ * Salen de acá y no del JSX: el formulario de alta y cualquier otro editor tienen que ofrecer
+ * las mismas opciones con las mismas palabras, y un valor nuevo del enum se agrega en un solo
+ * lugar.
+ */
+export const TOURNAMENT_CATEGORIES = [
+  'men',
+  'women',
+  'mixed',
+  'master',
+  'youth',
+] as const satisfies readonly Database['public']['Enums']['tournament_category'][]
+
+export const TOURNAMENT_FORMATS = [
+  'round_robin',
+  'single_elimination',
+  'groups_playoff',
+] as const satisfies readonly Database['public']['Enums']['tournament_format'][]
+
 const statusLabels: Record<Database['public']['Enums']['tournament_status'], string> = {
   draft: 'Borrador',
   published: 'Publicado',
@@ -57,13 +78,49 @@ export function formatLabel(format: Database['public']['Enums']['tournament_form
   return formatLabels[format]
 }
 
-const dateFormatter = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
+export const categoryOptions = TOURNAMENT_CATEGORIES.map((value) => ({
+  value,
+  label: categoryLabels[value],
+}))
 
+export const formatOptions = TOURNAMENT_FORMATS.map((value) => ({
+  value,
+  label: formatLabels[value],
+}))
+
+const dateFormatter = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' })
+const dateWithYearFormatter = new Intl.DateTimeFormat('es', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+
+/**
+ * Rango de fechas del torneo.
+ *
+ * El año aparece cuando el dato lo necesita: un torneo de marzo de 2027 no puede leerse como
+ * "12 mar" y confundirse con el de este año. Si el rango cruza el cambio de año, las dos puntas
+ * lo llevan, porque "30 dic – 2 ene" sin años no dice qué enero es.
+ *
+ * Sin fecha de inicio no hay rango: el torneo está en borrador y decirlo con una frase es más
+ * honesto que mostrar dos guiones.
+ */
 export function dateRangeLabel(startsOn: string | null, endsOn: string | null): string {
   if (!startsOn) return 'Fecha a confirmar'
-  const start = dateFormatter.format(new Date(`${startsOn}T12:00:00`))
-  if (!endsOn || endsOn === startsOn) return start
-  return `${start} – ${dateFormatter.format(new Date(`${endsOn}T12:00:00`))}`
+
+  const start = new Date(`${startsOn}T12:00:00`)
+  const end = endsOn && endsOn !== startsOn ? new Date(`${endsOn}T12:00:00`) : null
+  const currentYear = new Date().getFullYear()
+  const spansYears = end !== null && end.getFullYear() !== start.getFullYear()
+
+  const format = (value: Date) =>
+    value.getFullYear() === currentYear && !spansYears
+      ? dateFormatter.format(value)
+      : dateWithYearFormatter.format(value)
+
+  const startText = format(start)
+  if (!end) return startText
+  return `${startText} – ${format(end)}`
 }
 
 const dateTimeFormatter = new Intl.DateTimeFormat('es', {

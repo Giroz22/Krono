@@ -1,0 +1,192 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { PanelLayout } from '@/routes/panel'
+import { PanelTournamentPage, parseTournamentDetailSearch } from '@/routes/panel-tournament'
+import type { MyTournament } from '@/features/panel/data'
+import { categoryLabel, dateRangeLabel, formatLabel } from '@/lib/labels'
+import { createFakeSupabase, type FakeSupabase, type TableResponse } from '@/test/fakeSupabase'
+import { renderRoute } from '@/test/renderRoute'
+
+/**
+ * Detalle mínimo de un torneo: lo que la fila ya trae, el estado en chip y la frase honesta de lo
+ * que todavía no existe. Un torneo que la vista no devuelve —borrador ajeno— se trata como
+ * inexistente, sin revelar que existe.
+ */
+
+const mocks = vi.hoisted(() => ({
+  client: null as unknown,
+  session: null as unknown,
+}))
+
+vi.mock('@/lib/supabase', () => ({
+  isSupabaseConfigured: true,
+  getSupabase: () => mocks.client,
+}))
+
+vi.mock('@/features/auth/session', () => ({
+  useSession: () => mocks.session,
+  refreshProfile: async () => {},
+  signOutCurrentUser: async () => {},
+}))
+
+const session = {
+  status: 'authenticated',
+  user: { id: 'user-ana', email: 'ana@krono.test', displayName: 'Ana', avatarPath: null },
+}
+
+const tournament: MyTournament = {
+  id: 't1',
+  slug: 'copa-primavera',
+  name: 'Copa Primavera',
+  category: 'mixed',
+  format: 'groups_playoff',
+  status: 'draft',
+  is_public: false,
+  owner_id: 'user-ana',
+  venue: 'Pileta del Club',
+  starts_on: '2026-03-14',
+  ends_on: '2026-03-15',
+  squad_max: 12,
+  lineup_max: 10,
+  self_registration: true,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+  my_role: 'owner',
+}
+
+function detailClient(tournaments: TableResponse): FakeSupabase {
+  return createFakeSupabase({
+    tables: {
+      my_tournaments: tournaments,
+      profiles: [{ id: 'user-ana', display_name: 'Ana', locale: 'es' }],
+      platform_admins: [],
+    },
+  })
+}
+
+function renderDetail(path = '/panel/torneos/copa-primavera') {
+  return renderRoute(
+    {
+      panelLayout: <PanelLayout />,
+      panel: <p>mis torneos</p>,
+      panelTournament: <PanelTournamentPage />,
+      home: <p>portada</p>,
+    },
+    path,
+  )
+}
+
+describe('?created', () => {
+  it('acepta las formas que devuelve la URL y descarta lo demás', () => {
+    // El router lee los valores como JSON: `true` llega booleano, `1` numérico y la cadena queda
+    // como vino. Las tres marcan la llegada desde el alta; cualquier otra cosa no.
+    expect(parseTournamentDetailSearch({ created: true })).toEqual({ created: true })
+    expect(parseTournamentDetailSearch({ created: 'true' })).toEqual({ created: true })
+    expect(parseTournamentDetailSearch({ created: 1 })).toEqual({ created: true })
+    expect(parseTournamentDetailSearch({ created: '1' })).toEqual({ created: true })
+    expect(parseTournamentDetailSearch({})).toEqual({})
+    expect(parseTournamentDetailSearch({ created: 'no' })).toEqual({})
+    expect(parseTournamentDetailSearch({ created: false })).toEqual({})
+  })
+})
+
+describe('/panel/torneos/$slug', () => {
+  beforeEach(() => {
+    mocks.session = session
+  })
+
+  afterEach(() => {
+    cleanup()
+    mocks.client = null
+  })
+
+  it('muestra el torneo con su estado, sus datos y el rol de quien mira', async () => {
+    mocks.client = detailClient([tournament])
+
+    renderDetail()
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Copa Primavera' })).toBeInTheDocument()
+    })
+
+    expect(screen.getByText('Borrador')).toBeInTheDocument()
+    expect(screen.getByText(categoryLabel(tournament.category))).toBeInTheDocument()
+    expect(screen.getByText(formatLabel(tournament.format))).toBeInTheDocument()
+    expect(screen.getByText(dateRangeLabel(tournament.starts_on, tournament.ends_on))).toBeInTheDocument()
+    expect(screen.getByText('Pileta del Club')).toBeInTheDocument()
+    expect(screen.getByText('Organizador')).toBeInTheDocument()
+    // Un borrador no es visible al público: se dice, no se deja adivinar.
+    expect(screen.getByText('En borrador: todavía no es visible al público.')).toBeInTheDocument()
+    // Y no se inventan secciones: una frase honesta en lugar de tarjetas vacías.
+    expect(screen.getByRole('heading', { name: 'Lo que sigue' })).toBeInTheDocument()
+    expect(screen.getByText(/canchas, equipos, fixture y tabla todavía no se cargan/i)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /canchas/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /equipos/i })).not.toBeInTheDocument()
+    // La vuelta al panel es navegación discreta, no la acción dominante: además del riel,
+    // el contenido tiene su propio enlace de vuelta (en pantalla angosta el riel está cerrado).
+    const back = within(screen.getByRole('main')).getByRole('link', { name: 'Mis torneos' })
+    expect(back).toHaveAttribute('href', '/panel')
+  })
+
+  it('sin fechas ni sede no inventa datos', async () => {
+    mocks.client = detailClient([
+      { ...tournament, starts_on: null, ends_on: null, venue: null },
+    ])
+
+    renderDetail()
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Copa Primavera' })).toBeInTheDocument()
+    })
+    expect(screen.getByText('Fecha a confirmar')).toBeInTheDocument()
+    expect(screen.getByText('Sin definir')).toBeInTheDocument()
+  })
+
+  it('al llegar desde el alta confirma la creación y enfoca el nombre', async () => {
+    mocks.client = detailClient([tournament])
+
+    renderDetail('/panel/torneos/copa-primavera?created=true')
+
+    const heading = await screen.findByRole('heading', { name: 'Copa Primavera' })
+    expect(screen.getByText('Creamos el torneo. Queda en borrador.')).toBeInTheDocument()
+    await waitFor(() => expect(heading).toHaveFocus())
+  })
+
+  it('sin el parámetro de alta no hay confirmación', async () => {
+    mocks.client = detailClient([tournament])
+
+    renderDetail()
+
+    await screen.findByRole('heading', { name: 'Copa Primavera' })
+    expect(screen.queryByText('Creamos el torneo. Queda en borrador.')).not.toBeInTheDocument()
+  })
+
+  it('un torneo que la vista no devuelve se trata como inexistente', async () => {
+    mocks.client = detailClient([])
+
+    renderDetail('/panel/torneos/borrador-ajeno')
+
+    await waitFor(() => {
+      expect(screen.getByText('No encontramos ese torneo.')).toBeInTheDocument()
+    })
+    expect(screen.getByText(/solo lo\s+ven su organizador y el staff/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Volver a mis torneos' })).toHaveAttribute(
+      'href',
+      '/panel',
+    )
+    // No se filtra si existe: no hay un "sin permisos" distinto del "no existe".
+    expect(screen.queryByText(/sin permisos/i)).not.toBeInTheDocument()
+  })
+
+  it('si la consulta falla lo dice y ofrece reintentar', async () => {
+    mocks.client = detailClient({ rows: [], error: { message: 'upstream unavailable' } })
+
+    renderDetail()
+
+    await waitFor(() => {
+      expect(screen.getByText('No pudimos cargar el torneo.')).toBeInTheDocument()
+    })
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+    expect(screen.queryByText('No encontramos ese torneo.')).not.toBeInTheDocument()
+  })
+})

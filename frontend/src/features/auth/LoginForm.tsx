@@ -4,7 +4,7 @@ import { getSupabase } from '@/lib/supabase'
 import { AUTH_MESSAGES, classifyAuthError, type AuthFailure } from './authErrors'
 import { resendConfirmationEmail, startGoogleSignIn } from './actions'
 import { AuthAlert } from './AuthAlert'
-import { Field } from './Field'
+import { TextField } from '@/components/FormField'
 import { emailError, passwordError } from './validation'
 
 type Pending = 'password' | 'google' | 'resend' | null
@@ -92,7 +92,7 @@ export function LoginForm({ redirect }: { redirect: string }) {
   return (
     <div className="panel px-5 py-6 sm:px-7 sm:py-7">
       <form noValidate onSubmit={handleSubmit} aria-busy={pending !== null} className="flex flex-col gap-5">
-        <Field
+        <TextField
           label="Email"
           type="email"
           value={email}
@@ -107,7 +107,7 @@ export function LoginForm({ redirect }: { redirect: string }) {
           inputRef={emailRef}
         />
 
-        <Field
+        <TextField
           label="Contraseña"
           type="password"
           value={password}

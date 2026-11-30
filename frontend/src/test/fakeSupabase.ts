@@ -28,6 +28,7 @@ function normalize(response: TableResponse | undefined): { rows: Row[]; error: u
 
 export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
   const writes: { table: string; patch: Row }[] = []
+  const rpcCalls: { name: string; args: unknown }[] = []
   const uploads: { bucket: string; path: string; file: unknown; options: unknown }[] = []
   const removals: { bucket: string; paths: string[] }[] = []
 
@@ -105,12 +106,14 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
 
   return {
     writes,
+    rpcCalls,
     uploads,
     removals,
     from(table: string) {
       return new FakeQuery(table, normalize(config.tables?.[table]))
     },
-    rpc(name: string) {
+    rpc(name: string, args?: unknown) {
+      rpcCalls.push({ name, args })
       const response = config.rpcs?.[name] ?? { data: [], error: null }
       return Promise.resolve({ data: response.data ?? null, error: response.error ?? null })
     },

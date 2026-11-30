@@ -69,7 +69,7 @@ describe('/panel', () => {
     mocks.client = null
   })
 
-  it('sin torneos muestra un vacío honesto, sin botón de crear', async () => {
+  it('sin torneos el vacío ofrece el alta y no la anuncia como pendiente', async () => {
     mocks.client = panelClient([])
 
     renderPanel()
@@ -80,10 +80,59 @@ describe('/panel', () => {
 
     // Dice qué va a aparecer y cuál es el próximo paso real...
     expect(screen.getByText(/acá van a aparecer los torneos que organices/i)).toBeInTheDocument()
+    // ...y el alta ya no se anuncia como algo que todavía no existe.
+    expect(screen.queryByText(/todavía no está disponible/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Crear torneo' })).toHaveAttribute(
+      'href',
+      '/panel/torneos/nuevo',
+    )
     expect(screen.getByRole('link', { name: 'Ver torneos publicados' })).toBeInTheDocument()
-    // ...y no ofrece una pantalla que todavía no existe.
-    expect(screen.queryByRole('button', { name: /crear torneo/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /crear torneo/i })).not.toBeInTheDocument()
+    // Una sola acción dominante: la tiene el vacío, la cabecera no la repite.
+    expect(screen.getAllByRole('link', { name: 'Crear torneo' })).toHaveLength(1)
+  })
+
+  it('con torneos el alta vive en la cabecera, una sola vez', async () => {
+    mocks.client = panelClient([
+      {
+        id: 't1',
+        slug: 'copa-primavera',
+        name: 'Copa Primavera',
+        category: 'mixed',
+        format: 'round_robin',
+        status: 'draft',
+        is_public: false,
+        owner_id: 'user-ana',
+        venue: 'Pileta del Club',
+        starts_on: '2026-03-14',
+        ends_on: '2026-03-15',
+        squad_max: 12,
+        lineup_max: 10,
+        self_registration: true,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        my_role: 'owner',
+      },
+    ])
+
+    renderPanel()
+
+    await waitFor(() => {
+      expect(screen.getByText('Copa Primavera')).toBeInTheDocument()
+    })
+
+    const creates = screen.getAllByRole('link', { name: 'Crear torneo' })
+    expect(creates).toHaveLength(1)
+    // Está en la cabecera del apartado, junto al titular, y no en un vacío que ya no aplica.
+    const heading = screen.getByRole('heading', { name: 'Mis torneos' })
+    expect(heading.parentElement?.parentElement).toContainElement(creates[0]!)
+    // El contador acompaña al titular y concuerda en número.
+    expect(heading.parentElement).toContainElement(screen.getByLabelText('1 torneo en tu panel'))
+    expect(screen.queryByText('Todavía no tenés torneos.')).not.toBeInTheDocument()
+    // El nombre de cada fila es la puerta al detalle del torneo.
+    expect(screen.getByRole('link', { name: 'Copa Primavera' })).toHaveAttribute(
+      'href',
+      '/panel/torneos/copa-primavera',
+    )
   })
 
   it('lista los torneos con estado, fechas y rol', async () => {
@@ -187,6 +236,21 @@ describe('/panel', () => {
     // Y la cuenta se cierra desde el pie, debajo de la regla.
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
   })
+
+  it.each(['/panel/torneos/nuevo', '/panel/torneos/copa-primavera'])(
+    'en %s el riel marca Mis torneos y no Ajustes',
+    async (path) => {
+      mocks.client = panelClient([])
+
+      renderPanel(path)
+
+      const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
+      const current = nav.querySelectorAll('[aria-current="page"]')
+      expect(current).toHaveLength(1)
+      expect(current[0]).toHaveTextContent('Mis torneos')
+      expect(screen.getByRole('link', { name: 'Ajustes' })).not.toHaveAttribute('aria-current')
+    },
+  )
 
   it('Administración solo aparece para una sesión administradora', async () => {
     mocks.client = panelClient([], { isAdmin: false })

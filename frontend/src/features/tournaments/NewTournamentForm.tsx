@@ -1,0 +1,279 @@
+import { useRef, useState, type FormEvent } from 'react'
+import { Link, useNavigate } from '@tanstack/react-router'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { SelectField, TextField } from '@/components/FormField'
+import { myTournamentsQuery } from '@/features/panel/data'
+import { categoryOptions, formatOptions } from '@/lib/labels'
+import { createTournament } from './createTournament'
+import { translateCreateTournamentError } from './tournamentErrors'
+import {
+  EMPTY_DRAFT,
+  TOURNAMENT_NAME_MAX,
+  TOURNAMENT_NAME_MIN,
+  TOURNAMENT_VENUE_MAX,
+  emptyFieldErrors,
+  firstInvalidField,
+  validateDraft,
+  type TournamentDraft,
+  type TournamentField,
+  type TournamentFieldErrors,
+} from './tournamentValidation'
+
+/**
+ * Alta de un torneo en borrador.
+ *
+ * Pide lo mínimo que el torneo necesita para existir —nombre, categoría y formato— y deja fechas
+ * y sede como opcionales: un sábado a la mañana nadie sabe todavía la sede, y un borrador sin
+ * fechas sigue siendo un borrador. El dueño y el estado los pone el servidor; la pantalla no los
+ * pide ni los manda.
+ *
+ * La validación del cliente espeja los límites de la RPC para no hacer un viaje por un nombre
+ * corto, y cuando el servidor igual rechaza algo se traduce el **código** a una frase y se marca
+ * el campo que corresponde. Lo que no tiene campo (sesión vencida, red) se anuncia en el aviso
+ * del envío, que recibe el foco.
+ */
+export function NewTournamentForm({ profileId }: { profileId: string }) {
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const notice = useFeedback()
+
+  const [draft, setDraft] = useState<TournamentDraft>(EMPTY_DRAFT)
+  const [touched, setTouched] = useState<Record<TournamentField, boolean>>({
+    name: false,
+    category: false,
+    format: false,
+    dates: false,
+    venue: false,
+  })
+  const [submitted, setSubmitted] = useState(false)
+  /** Errores que devolvió el servidor, por campo. Se limpian al editar ese campo. */
+  const [serverErrors, setServerErrors] = useState<TournamentFieldErrors>(emptyFieldErrors)
+
+  const nameRef = useRef<HTMLInputElement>(null)
+  const categoryRef = useRef<HTMLSelectElement>(null)
+  const formatRef = useRef<HTMLSelectElement>(null)
+  const startRef = useRef<HTMLInputElement>(null)
+  const endRef = useRef<HTMLInputElement>(null)
+  const venueRef = useRef<HTMLInputElement>(null)
+  const alertRef = useRef<HTMLDivElement>(null)
+
+  const errors = validateDraft(draft)
+
+  /** El error del servidor manda: la base es la que decide, aunque el cliente lo haya dejado pasar. */
+  function fieldError(field: TournamentField): string | null {
+    const server = serverErrors[field]
+    if (server) return server
+    return touched[field] || submitted ? errors[field] : null
+  }
+
+  function update<Key extends keyof TournamentDraft>(field: Key, value: TournamentDraft[Key]) {
+    setDraft((current) => ({ ...current, [field]: value }))
+    setServerErrors((current) => ({ ...current, [field]: null }))
+  }
+
+  function markTouched(field: TournamentField) {
+    setTouched((current) => ({ ...current, [field]: true }))
+  }
+
+  function focusField(field: TournamentField) {
+    const target = {
+      name: nameRef,
+      category: categoryRef,
+      format: formatRef,
+      dates: startRef,
+      venue: venueRef,
+    }[field]
+    target.current?.focus()
+  }
+
+  const pending = useMutation({
+    mutationFn: createTournament,
+    onSuccess: async (tournament) => {
+      // El panel tiene que traer el torneo nuevo la próxima vez que se mire: la caché se invalida
+      // antes de navegar, no después.
+      await queryClient.invalidateQueries({ queryKey: myTournamentsQuery(profileId).queryKey })
+      await navigate({
+        to: '/panel/torneos/$slug',
+        params: { slug: tournament.slug },
+        search: { created: true },
+        // El formulario ya cumplió: volver atrás lleva a mis torneos, no a un alta vacía.
+        replace: true,
+      })
+    },
+    onError: (error) => {
+      const failure = translateCreateTournamentError(error)
+      const field = failure.field
+      if (field) {
+        setServerErrors((current) => ({ ...current, [field]: failure.message }))
+        // En el cuadro siguiente: mientras el envío estaba en curso los campos estaban
+        // deshabilitados, y un control deshabilitado no recibe el foco.
+        requestAnimationFrame(() => focusField(field))
+        return
+      }
+      notice.announce({ tone: 'error', message: failure.message })
+      requestAnimationFrame(() => alertRef.current?.focus())
+    },
+  })
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSubmitted(true)
+    setServerErrors(emptyFieldErrors())
+    notice.clear()
+
+    const invalid = firstInvalidField(errors)
+    if (invalid) {
+      focusField(invalid)
+      return
+    }
+    // La validación de arriba ya descartó los vacíos; esto solo le da al tipo un camino seguro.
+    if (draft.category === '' || draft.format === '') return
+
+    pending.mutate({
+      name: draft.name,
+      category: draft.category,
+      format: draft.format,
+      startsOn: draft.startsOn,
+      endsOn: draft.endsOn,
+      venue: draft.venue,
+    })
+  }
+
+  const datesHintId = 'tournament-dates-hint'
+  const datesErrorId = 'tournament-dates-error'
+  const datesMessage = fieldError('dates')
+  const datesDescribedBy = datesMessage ? datesErrorId : datesHintId
+  const busy = pending.isPending
+
+  return (
+    <div className="panel px-5 py-6 sm:px-7">
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        aria-busy={busy}
+        className="flex flex-col gap-6"
+      >
+        <TextField
+          label="Nombre del torneo"
+          value={draft.name}
+          onChange={(value) => update('name', value)}
+          onBlur={() => markTouched('name')}
+          error={fieldError('name')}
+          hint={`Entre ${TOURNAMENT_NAME_MIN} y ${TOURNAMENT_NAME_MAX} caracteres.`}
+          maxLength={TOURNAMENT_NAME_MAX + 40}
+          disabled={busy}
+          inputRef={nameRef}
+        />
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <SelectField
+            label="Categoría"
+            value={draft.category}
+            onChange={(value) => update('category', value as TournamentDraft['category'])}
+            onBlur={() => markTouched('category')}
+            options={categoryOptions}
+            placeholder="Elegí una categoría"
+            error={fieldError('category')}
+            disabled={busy}
+            selectRef={categoryRef}
+          />
+
+          <SelectField
+            label="Formato"
+            value={draft.format}
+            onChange={(value) => update('format', value as TournamentDraft['format'])}
+            onBlur={() => markTouched('format')}
+            options={formatOptions}
+            placeholder="Elegí un formato"
+            error={fieldError('format')}
+            disabled={busy}
+            selectRef={formatRef}
+          />
+        </div>
+
+        <hr className="rule" />
+
+        {/* Las dos fechas son un solo dato: el error es del par, no de un campo suelto. */}
+        <fieldset className="m-0 min-w-0 border-0 p-0">
+          <legend className="sr-only">Fechas del torneo</legend>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="field">
+              <label htmlFor="tournament-starts-on" className="label">
+                Fecha de inicio
+              </label>
+              <input
+                id="tournament-starts-on"
+                ref={startRef}
+                className="field-input"
+                type="date"
+                value={draft.startsOn}
+                onChange={(event) => update('startsOn', event.target.value)}
+                onBlur={() => markTouched('dates')}
+                disabled={busy}
+                aria-invalid={datesMessage ? true : undefined}
+                aria-describedby={datesDescribedBy}
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="tournament-ends-on" className="label">
+                Fecha de fin
+              </label>
+              <input
+                id="tournament-ends-on"
+                ref={endRef}
+                className="field-input"
+                type="date"
+                value={draft.endsOn}
+                min={draft.startsOn === '' ? undefined : draft.startsOn}
+                onChange={(event) => update('endsOn', event.target.value)}
+                onBlur={() => markTouched('dates')}
+                disabled={busy}
+                aria-invalid={datesMessage ? true : undefined}
+                aria-describedby={datesDescribedBy}
+              />
+            </div>
+          </div>
+
+          {datesMessage ? (
+            <p className="field-error mt-3" id={datesErrorId} aria-live="polite">
+              <span>{datesMessage}</span>
+            </p>
+          ) : (
+            <p className="field-hint mt-3" id={datesHintId}>
+              Opcional. Un borrador puede quedar sin fechas y se completan después.
+            </p>
+          )}
+        </fieldset>
+
+        <TextField
+          label="Sede"
+          value={draft.venue}
+          onChange={(value) => update('venue', value)}
+          onBlur={() => markTouched('venue')}
+          error={fieldError('venue')}
+          hint="Opcional. Pileta, club o ciudad."
+          maxLength={TOURNAMENT_VENUE_MAX + 40}
+          disabled={busy}
+          inputRef={venueRef}
+        />
+
+        <ActionFeedback feedback={notice.feedback} focusRef={alertRef} />
+
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button type="submit" className="control-primary" disabled={busy} aria-busy={busy}>
+            {busy ? 'Creando…' : 'Crear torneo'}
+          </button>
+          <Link to="/panel" className="control-quiet">
+            Cancelar
+          </Link>
+        </div>
+
+        <span className="sr-only" role="status">
+          {busy ? 'Creando el torneo' : ''}
+        </span>
+      </form>
+    </div>
+  )
+}

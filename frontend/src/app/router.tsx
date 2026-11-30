@@ -8,6 +8,11 @@ import { NotFoundPage } from '@/routes/not-found'
 import { PanelLayout } from '@/routes/panel'
 import { PanelIndexPage } from '@/routes/panel-index'
 import { PanelSettingsPage } from '@/routes/panel-settings'
+import {
+  PanelTournamentPage,
+  parseTournamentDetailSearch,
+} from '@/routes/panel-tournament'
+import { PanelTournamentNewPage } from '@/routes/panel-tournament-new'
 import { RegisterPage } from '@/routes/register'
 
 const rootRoute = createRootRoute({
@@ -40,9 +45,9 @@ const registerRoute = createRoute({
 })
 
 /**
- * Área privada: una ruta de layout con la barra lateral y el guard de sesión, y dos hijas
- * (`/panel` y `/panel/ajustes`) que lo heredan. Pasar de una a otra no desmonta el marco, así
- * que la barra no cambia de ancho ni de lugar.
+ * Área privada: una ruta de layout con la barra lateral y el guard de sesión, y sus hijas
+ * (`/panel`, `/panel/ajustes`, el alta y el detalle de un torneo) que lo heredan. Pasar de una a
+ * otra no desmonta el marco, así que la barra no cambia de ancho ni de lugar.
  */
 const panelLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -54,6 +59,27 @@ const panelIndexRoute = createRoute({
   getParentRoute: () => panelLayoutRoute,
   path: '/',
   component: PanelIndexPage,
+})
+
+/**
+ * Alta y detalle son pantallas del apartado *Mis torneos*, no apartados nuevos: el riel siguen
+ * siendo el mismo y marca *Mis torneos* como actual en las dos (ver `panelSection`).
+ *
+ * `/torneos/nuevo` es un segmento fijo y gana sobre `$slug` en el ranking del router; un torneo
+ * que se llame *Nuevo* recibe el slug `nuevo` en la base y su detalle queda en la ruta del alta.
+ * Se acepta por ahora: renombrar el torneo lo resuelve.
+ */
+const panelTournamentNewRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/torneos/nuevo',
+  component: PanelTournamentNewPage,
+})
+
+const panelTournamentRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/torneos/$slug',
+  validateSearch: parseTournamentDetailSearch,
+  component: PanelTournamentPage,
 })
 
 const panelSettingsRoute = createRoute({
@@ -82,7 +108,12 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   loginRoute,
   registerRoute,
-  panelLayoutRoute.addChildren([panelIndexRoute, panelSettingsRoute]),
+  panelLayoutRoute.addChildren([
+    panelIndexRoute,
+    panelSettingsRoute,
+    panelTournamentNewRoute,
+    panelTournamentRoute,
+  ]),
   adminRoute,
 ])
 

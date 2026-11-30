@@ -4,6 +4,7 @@ import { Link } from '@tanstack/react-router'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { StatusChip } from '@/components/StatusChip'
 import { categoryLabel, dateRangeLabel, myRoleLabel } from '@/lib/labels'
+import { CreateTournamentLink } from './CreateTournamentLink'
 import { myTournamentsQuery } from './data'
 
 /**
@@ -11,6 +12,9 @@ import { myTournamentsQuery } from './data'
  *
  * Es una tabla, no una grilla de tarjetas: son datos que se comparan (estado, fechas, rol) y una
  * tarjeta por torneo obliga a leer de a uno. En el teléfono la tabla se apila con sus rótulos.
+ *
+ * El nombre es el enlace al detalle del torneo: la tabla sigue siendo una tabla y cada fila tiene
+ * una sola salida, no un botón por columna.
  */
 export function MyTournaments({ profileId }: { profileId: string }) {
   const query = useQuery(myTournamentsQuery(profileId))
@@ -42,14 +46,17 @@ export function MyTournaments({ profileId }: { profileId: string }) {
         label="Sin actividad"
         title="Todavía no tenés torneos."
         action={
-          <Link to="/" className="control-quiet w-fit">
-            Ver torneos publicados
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <CreateTournamentLink />
+            <Link to="/" className="control-quiet">
+              Ver torneos publicados
+            </Link>
+          </div>
         }
       >
         Acá van a aparecer los torneos que organices y aquellos donde trabajes como staff, con su
-        estado y sus fechas. El alta de torneos todavía no está disponible: cuando lo esté, va a
-        empezar desde este panel.
+        estado y sus fechas. El alta lleva un minuto: nombre, categoría y formato alcanzan para
+        empezar, y el torneo queda en borrador.
       </StatePanel>
     )
   }
@@ -73,9 +80,13 @@ export function MyTournaments({ profileId }: { profileId: string }) {
           {query.data.map((tournament) => (
             <tr key={tournament.id}>
               <th scope="row" className="cell-lead">
-                <span className="block font-display text-base font-semibold leading-tight text-frost">
+                <Link
+                  to="/panel/torneos/$slug"
+                  params={{ slug: tournament.slug }}
+                  className="inline-flex min-h-[44px] items-center font-display text-base font-semibold leading-tight text-frost underline-offset-4 hover:text-neon hover:underline"
+                >
                   {tournament.name}
-                </span>
+                </Link>
                 {tournament.venue ? (
                   <span className="note mt-1 block">
                     {tournament.venue}

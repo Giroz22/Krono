@@ -237,7 +237,10 @@ estados. Un panel dentro de otro panel nunca es correcto.
 
 **Ficha de datos.** Lista de términos y valores dentro de un panel, separada por hairlines
 `emerald` al 15 %. Reemplaza al bloque de estadísticas: el dato se lee como tabla de programa, no
-como métrica de landing.
+como métrica de landing. En el detalle de un torneo cada fila es el término en `label` y su valor
+al lado —apilados en pantalla angosta—, con la medida de lectura del formulario de alta. Un dato
+que todavía no existe se escribe (`Sin definir`, `Fecha a confirmar`), nunca se inventa ni se deja
+un hueco que parezca un error de carga.
 
 **Control.** Alto mínimo 44px, borde neón al 45 %, fondo neón al 8 %, texto Space Grotesk 600 en
 mayúsculas con tracking 0.12em. Hover: borde neón pleno, fondo al 16 % y halo suave. Activo: fondo
@@ -260,7 +263,9 @@ se mide contra el fondo hundido y **nunca baja de 3:1** (WCAG 1.4.11), porque al
 2.6:1 y desaparecía al sol. Debajo del control va **un solo** mensaje: la pista en `frost-dim` o, si el
 valor es inválido, el error en `danger` con icono. Un campo inválido cambia borde, fondo y texto, y
 se anuncia por `aria-describedby`. Foco: anillo turquesa de 2px con 3px de separación, además del
-borde encendido.
+borde encendido. Dos controles que forman **un solo dato** —fecha de inicio y fecha de fin— se
+agrupan en un `fieldset` con su `legend`, y el error se escribe una vez debajo del par, apuntado por
+`aria-describedby` en los dos: la regla es del par, no de un campo suelto.
 
 **Título de pantalla operativa.** `.screen-title`: la misma tipografía de titular, en escala de
 trabajo (1.5–2rem) y **sin glow ni barra**. Un panel se usa de pie y con prisa: el dato va primero y
@@ -286,7 +291,12 @@ activo es verde de tinta con icono blanco. La preferencia se guarda y también s
 `?theme=light`.
 
 **Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
-qué va a aparecer ahí. Es información, no relleno.
+qué va a aparecer ahí. Es información, no relleno. Cuando el vacío **es** la pantalla, el vacío
+lleva la acción dominante (crear el primer registro); cuando ya hay datos, esa misma acción vive en
+la cabecera del apartado. Una y otra vez, nunca las dos en la misma vista: duplicar la acción
+principal es cómo una pantalla empieza a tener tres. El contador del apartado, en dorado, dice el
+sustantivo —`1 torneo`, `3 torneos`— porque un numeral suelto junto a un titular se lee como una
+nota al pie; en cero no se dibuja, el vacío ya lo dijo con palabras.
 
 **Tabla densa (`.data-table`).** La superficie de los datos que se comparan: torneos propios,
 cuentas de la plataforma, registro de auditoría. Encabezado en `label` sobre una hairline
@@ -295,7 +305,9 @@ número, y hover apenas teñido al 4 %. `th scope="row"` lleva el dato principal
 fecha) y el resto son `td` con su `data-label` para la versión apilada. Un nombre o un email nunca
 empujan la tabla: la celda corta la palabra antes que desbordar. Las celdas llevan 10 px de aire
 lateral y el rótulo de columna puede bajar a dos renglones: una tabla de seis columnas no puede
-permitirse rótulos que la desborden.
+permitirse rótulos que la desborden. El dato principal de la fila puede ser el enlace a su detalle:
+se subraya al pasar, sin cambiar de color ni de peso, y conserva el alto táctil de 44 px. Así cada
+fila tiene una sola salida y no una acción por columna.
 
 **Tabla apilada (`.data-table--stack`).** Cuando el panel que la contiene baja de 820 px —el panel
 es el contenedor de la consulta, no la ventana— cada fila pasa a ser un bloque: el dato principal

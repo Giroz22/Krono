@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { parseRedirectSearch } from '@/features/auth/validation'
 import { NotFoundPage } from '@/routes/not-found'
+import { parseTournamentDetailSearch } from '@/routes/panel-tournament'
 
 /**
  * Monta las pantallas sobre un router en memoria con la **misma forma de árbol** que la app:
@@ -27,6 +28,10 @@ export type RouteScreens = {
   panel?: ReactNode
   /** Hija `/panel/ajustes`. */
   panelSettings?: ReactNode
+  /** Hija `/panel/torneos/nuevo`. Sin componente, una sonda: los tests que solo navegan no la montan. */
+  panelTournamentNew?: ReactNode
+  /** Hija `/panel/torneos/$slug`. */
+  panelTournament?: ReactNode
   admin?: ReactNode
   login?: ReactNode
   register?: ReactNode
@@ -62,6 +67,17 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     path: '/ajustes',
     component: screen(screens.panelSettings),
   })
+  const panelTournamentNewRoute = createRoute({
+    getParentRoute: () => panelLayoutRoute,
+    path: '/torneos/nuevo',
+    component: screen(screens.panelTournamentNew ?? <p>alta de torneo</p>),
+  })
+  const panelTournamentRoute = createRoute({
+    getParentRoute: () => panelLayoutRoute,
+    path: '/torneos/$slug',
+    validateSearch: parseTournamentDetailSearch,
+    component: screen(screens.panelTournament ?? <p>detalle del torneo</p>),
+  })
 
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/', component: screen(screens.home) }),
@@ -77,7 +93,12 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
       validateSearch: parseRedirectSearch,
       component: screen(screens.register),
     }),
-    panelLayoutRoute.addChildren([panelIndexRoute, panelSettingsRoute]),
+    panelLayoutRoute.addChildren([
+      panelIndexRoute,
+      panelSettingsRoute,
+      panelTournamentNewRoute,
+      panelTournamentRoute,
+    ]),
     createRoute({ getParentRoute: () => rootRoute, path: '/admin', component: screen(screens.admin) }),
   ])
 
@@ -86,9 +107,12 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     history: createMemoryHistory({ initialEntries: [initialPath] }),
   })
 
-  return render(
+  const result = render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   )
+
+  // El cliente viaja con el resultado: un test puede espiar la invalidación de una consulta.
+  return { ...result, queryClient }
 }

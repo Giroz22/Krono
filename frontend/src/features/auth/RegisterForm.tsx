@@ -10,7 +10,7 @@ import {
 } from './authErrors'
 import { absoluteHomeUrl, resendConfirmationEmail, startGoogleSignIn } from './actions'
 import { AuthAlert } from './AuthAlert'
-import { Field } from './Field'
+import { TextField } from '@/components/FormField'
 import {
   MIN_PASSWORD_LENGTH,
   displayNameError,
@@ -192,7 +192,7 @@ export function RegisterForm({ redirect }: { redirect: string }) {
         aria-busy={pending !== null}
         className="flex flex-col gap-5"
       >
-        <Field
+        <TextField
           label="Nombre visible"
           value={name}
           onChange={setName}
@@ -204,7 +204,7 @@ export function RegisterForm({ redirect }: { redirect: string }) {
           inputRef={nameRef}
         />
 
-        <Field
+        <TextField
           label="Email"
           type="email"
           value={email}
@@ -219,7 +219,7 @@ export function RegisterForm({ redirect }: { redirect: string }) {
           inputRef={emailRef}
         />
 
-        <Field
+        <TextField
           label="Contraseña"
           type="password"
           value={password}
@@ -233,7 +233,7 @@ export function RegisterForm({ redirect }: { redirect: string }) {
           inputRef={passwordRef}
         />
 
-        <Field
+        <TextField
           label="Repetir contraseña"
           type="password"
           value={repeat}

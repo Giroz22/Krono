@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { CircleAlert, CircleCheck, Info } from 'lucide-react'
 
 export type FeedbackTone = 'success' | 'error' | 'info'
@@ -45,12 +45,21 @@ export function useFeedback() {
   return { feedback, announce, clear }
 }
 
-export function ActionFeedback({ feedback }: { feedback: Feedback | null }) {
+export function ActionFeedback({
+  feedback,
+  focusRef,
+}: {
+  feedback: Feedback | null
+  /** Para llevar el foco al aviso después de un fallo: el teclado y el lector lo encuentran. */
+  focusRef?: RefObject<HTMLDivElement | null>
+}) {
   if (!feedback) return null
   const Icon = icons[feedback.tone]
 
   return (
     <div
+      ref={focusRef}
+      tabIndex={focusRef ? -1 : undefined}
       className="feedback"
       data-tone={feedback.tone}
       role={feedback.tone === 'error' ? 'alert' : 'status'}

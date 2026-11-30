@@ -1,6 +1,7 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { LogOut, Settings, ShieldCheck, Trophy } from 'lucide-react'
 import { signOutCurrentUser } from '@/features/auth/session'
+import { panelSection } from '@/lib/panelNav'
 
 /**
  * Destinos del riel del área privada (`/panel`, `/panel/ajustes` y `/admin`).
@@ -21,6 +22,10 @@ import { signOutCurrentUser } from '@/features/auth/session'
  *
  * El `id` es el que el botón del riel apunta con `aria-controls`; el `nav` sigue en el DOM
  * aunque el riel se achique o se cierre en pantalla angosta, para que esa referencia no se rompa.
+ *
+ * El apartado actual se calcula con `panelSection` sobre la ruta: *Mis torneos* también es el
+ * apartado del alta y del detalle de un torneo (`/panel/torneos/*`), y `Ajustes` no se marca en
+ * esas rutas. Por eso no se usa `activeOptions` de `Link`: el prefijo marcaría de más.
  */
 export function PanelNav({
   isAdmin,
@@ -32,6 +37,8 @@ export function PanelNav({
   /** Riel minimizado: solo iconos, con el texto disponible para lectores de pantalla. */
   compact: boolean
 }) {
+  const section = useRouterState({ select: (state) => panelSection(state.location.pathname) })
+
   const text = (label: string) => (
     <span className={compact ? 'sr-only' : 'panel-nav__text'}>{label}</span>
   )
@@ -49,8 +56,11 @@ export function PanelNav({
               to="/panel"
               className="panel-nav__link"
               title={compact ? 'Mis torneos' : undefined}
+              /* `exact` frena la marca automática del router: `/panel` por prefijo también
+                 marcaría `/panel/ajustes`, que es otro apartado. Las rutas del apartado
+                 (`/panel/torneos/*`) las resuelve `panelSection`, que es la única regla. */
               activeOptions={{ exact: true }}
-              activeProps={{ 'aria-current': 'page' }}
+              aria-current={section === 'tournaments' ? 'page' : undefined}
             >
               <Trophy aria-hidden className="icon" size={16} />
               {text('Mis torneos')}
@@ -62,7 +72,7 @@ export function PanelNav({
                 to="/admin"
                 className="panel-nav__link"
                 title={compact ? 'Administración' : undefined}
-                activeProps={{ 'aria-current': 'page' }}
+                aria-current={section === 'admin' ? 'page' : undefined}
               >
                 <ShieldCheck aria-hidden className="icon" size={16} />
                 {text('Administración')}
@@ -78,7 +88,7 @@ export function PanelNav({
             to="/panel/ajustes"
             className="panel-nav__link panel-nav__foot-link"
             title={compact ? 'Ajustes' : undefined}
-            activeProps={{ 'aria-current': 'page' }}
+            aria-current={section === 'settings' ? 'page' : undefined}
           >
             <Settings aria-hidden className="icon" size={16} />
             {text('Ajustes')}
