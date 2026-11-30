@@ -21,6 +21,15 @@ import { teamsQuery } from './teams'
 const NODE_W = 232
 const NODE_H = 96
 const CARD_W = 300
+// Geometría del nodo, igual a la del CSS: cabecera de 26 px y dos casillas que se reparten el
+// resto. Las flechas terminan en el centro de la casilla, no en el borde del nodo.
+const NODE_HEAD_H = 26
+const NODE_SLOT_H = (NODE_H - NODE_HEAD_H) / 2
+
+/** Centro vertical de una casilla, relativo al borde superior del nodo. */
+function slotCenter(side: Side): number {
+  return NODE_HEAD_H + (side === 'away' ? NODE_SLOT_H : 0) + NODE_SLOT_H / 2
+}
 
 type Side = MatchSide
 type Point = { x: number; y: number }
@@ -331,7 +340,7 @@ export function TournamentFixture({
       if (!source) continue
       const from = position(source)
       const y1 = from.y + NODE_H / 2
-      const y2 = target.y + (side === 'home' ? 26 : 68)
+      const y2 = target.y + slotCenter(side)
       edges.push({
         key: `${match.id}-${side}`,
         d: `M ${from.x + NODE_W} ${y1} C ${from.x + NODE_W + 60} ${y1}, ${target.x - 60} ${y2}, ${target.x} ${y2}`,
@@ -348,8 +357,12 @@ export function TournamentFixture({
       const stage = stages.find((item) => item.key === `group-${group}`)
       if (!stage) continue
       const top = stageTops.get(stage.key) ?? 0
-      const fromY = top + stageHeight(stage.matches) / 2
-      const toY = target.y + (side === 'home' ? 26 : 68)
+      // La línea sale del borde de la tarjeta, corrida hacia la mitad que corresponde al sembrado:
+      // el 1º sale de arriba y el 2º de abajo, así las dos no se pisan al arrancar y se lee de
+      // dónde viene cada clasificado.
+      const cardCenter = top + stageHeight(stage.matches) / 2
+      const fromY = cardCenter + (side === 'home' ? -10 : 10)
+      const toY = target.y + slotCenter(side)
       edges.push({
         key: `${match.id}-${side}-stage`,
         d: `M ${40 + CARD_W} ${fromY} C ${40 + CARD_W + 80} ${fromY}, ${target.x - 80} ${toY}, ${target.x} ${toY}`,
