@@ -422,6 +422,9 @@ isOneToOne: false
 "revoke_platform_admin":
 { Args: { "target_profile_id": string }; Returns: undefined
                            },
+"swap_match_teams":
+{ Args: { "p_from_match": string,"p_from_side": string,"p_to_match": string,"p_to_side": string }; Returns: undefined
+                           },
 "unpublish_tournament":
 { Args: { "target_tournament_id": string }; Returns: undefined
                            },

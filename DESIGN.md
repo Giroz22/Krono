@@ -334,6 +334,15 @@ menú de cuenta**: rótulo *Apariencia* a la izquierda y el par de iconos a la d
 marcado por el tinte de control y el texto en primer plano, sin relleno sólido: dentro de un menú un
 bloque macizo pesaría más que todo lo demás.
 
+**Fixture (`.bracket`, `.slot`).** El cuadro es información, no un tablero: columnas por ronda, una
+casilla por lado y texto para lo que todavía no existe (`1º Grupo A`, `Ganador Semifinal 1`). Los
+cruces de grupos y round robin van en línea —local, guion, visitante—, porque apilar los dos lados
+hacía que dos cruces seguidos se leyeran como una tabla de cuatro equipos. Quien administra el
+torneo puede mover un equipo: se arrastra, o se toca un equipo y después el otro, que es lo que
+hace la acción posible con teclado y en el teléfono. La casilla elegida se marca con el borde
+encendido; las demás se ven como texto hasta el hover. Un lado derivado no se mueve: se resuelve
+con resultados.
+
 **Aviso flotante (`.toast`).** El resultado de una acción —guardado, alta, baja, publicación— aparece
 como una ventanita sobre el borde superior, centrada y por encima del contenido: un aviso que se
 dibuja abajo del pliegue no lo lee nadie. La confirmación se va sola a los cinco segundos; el error

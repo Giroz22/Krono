@@ -46,3 +46,26 @@ export function fixtureErrorMessage(failure: unknown): string {
   if (code === 'KR013') return 'Solo quien administra el torneo puede generar el fixture.'
   return 'No pudimos generar el fixture. Probá de nuevo.'
 }
+
+export type MatchSide = 'home' | 'away'
+
+/**
+ * Intercambia un equipo entre dos casillas del mismo torneo.
+ *
+ * El intercambio es atómico en el servidor: si el arrastre sale mal, nadie desaparece del cuadro.
+ * Los lados derivados —siembras y ganadores de otro partido— los rechaza la RPC.
+ */
+export async function swapMatchTeams(
+  fromMatch: string,
+  fromSide: MatchSide,
+  toMatch: string,
+  toSide: MatchSide,
+): Promise<void> {
+  const { error } = await getSupabase().rpc('swap_match_teams', {
+    p_from_match: fromMatch,
+    p_from_side: fromSide,
+    p_to_match: toMatch,
+    p_to_side: toSide,
+  })
+  if (error) throw error
+}

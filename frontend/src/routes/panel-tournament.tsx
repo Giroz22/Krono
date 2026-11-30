@@ -19,6 +19,7 @@ import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { StatusChip } from '@/components/StatusChip'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
+import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/labels'
 
@@ -211,6 +212,8 @@ export function PanelTournamentPage() {
       </ul>
 
       <TournamentTeams tournamentId={tournament.id} canManage={canEdit} />
+
+      <TournamentFixture tournamentId={tournament.id} canManage={canEdit} />
     </div>
   )
 }

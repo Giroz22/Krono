@@ -1666,6 +1666,100 @@
     margin-inline: 0;
   }
 
+  /* --- Fixture: casillas y cuadro ----------------------------------------- */
+
+  /* Una casilla es un equipo, una siembra o un clasificado que todavía no existe. Las que se
+     pueden mover se ven igual que las demás hasta que el mouse pasa: el cuadro no es un tablero,
+     es el fixture con una mano disponible. */
+  .slot {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 34px;
+    padding: 0 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    font-size: 0.875rem;
+    color: var(--text-strong);
+    text-align: start;
+    background: none;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+
+  .slot--static {
+    color: var(--text-dim);
+  }
+
+  .slot[data-draggable="true"] {
+    cursor: grab;
+  }
+
+  .slot[data-draggable="true"]:hover {
+    background-color: var(--control-bg-hover);
+  }
+
+  .slot[data-picked="true"] {
+    border-color: var(--accent-line);
+    background-color: var(--rail-active-wash);
+  }
+
+  .slot__grip {
+    flex: none;
+    color: var(--text-dim);
+    opacity: 0;
+    transition: opacity 160ms ease;
+  }
+
+  .slot[data-draggable="true"]:hover .slot__grip,
+  .slot[data-picked="true"] .slot__grip {
+    opacity: 1;
+  }
+
+  /* Cuadro de playoff: columnas por ronda, separadas por la línea del sistema. */
+  .bracket {
+    display: flex;
+    gap: 1.5rem;
+    overflow-x: auto;
+    padding-block-end: 0.5rem;
+  }
+
+  .bracket__round {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 12rem;
+  }
+
+  .bracket__matches {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: space-around;
+    gap: 0.75rem;
+  }
+
+  .bracket__match {
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-control);
+    background-color: var(--panel-bg);
+    padding: 0.25rem 0;
+  }
+
+  .bracket__match .slot {
+    width: 100%;
+  }
+
+  @media (max-width: 639px) {
+    .bracket {
+      flex-direction: column;
+    }
+
+    .bracket__round {
+      min-width: 0;
+    }
+  }
+
   /* --- Acción de icono ---------------------------------------------------- */
 
   /* Una acción secundaria que se nombra con su icono: 44 px de blanco táctil, sin caja hasta el
