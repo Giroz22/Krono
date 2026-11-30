@@ -100,9 +100,11 @@ describe('riel del área privada', () => {
     // El texto no se borra: se oculta visualmente, así el nombre del enlace no cambia de estado.
     const destination = screen.getByRole('link', { name: 'Mis torneos' })
     expect(destination).toHaveAttribute('title', 'Mis torneos')
-    expect(screen.getByRole('link', { name: 'Volver a la portada' })).toHaveAttribute(
+    // Ajustes vive al pie y Cerrar sesión debajo de la regla: los dos conservan su nombre.
+    expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('title', 'Ajustes')
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toHaveAttribute(
       'title',
-      'Volver a la portada',
+      'Cerrar sesión',
     )
 
     await userEvent.click(expand)
@@ -148,16 +150,17 @@ describe('riel del área privada', () => {
     // El foco empieza en el primer destino.
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveFocus()
 
-    // Tab en el último elemento no escapa: vuelve al primero del diálogo, que es la salida
-    // visible del overlay (el foco inicial entra en el primer destino, no acá).
-    const last = screen.getByRole('link', { name: 'Volver a la portada' })
-    const closeButton = screen.getByRole('button', { name: 'Cerrar navegación' })
+    // Tab en el último elemento no escapa: vuelve al primero del diálogo, que ahora es la marca
+    // del renglón superior (el foco inicial entra en el primer destino de la navegación).
+    const last = screen.getByRole('button', { name: 'Cerrar sesión' })
+    const first = rail().querySelector('.site-brand') as HTMLElement
+    expect(screen.getByRole('button', { name: 'Cerrar navegación' })).toBeInTheDocument()
     last.focus()
     fireEvent.keyDown(last, { key: 'Tab' })
-    expect(closeButton).toHaveFocus()
+    expect(first).toHaveFocus()
 
     // Shift+Tab en el primero tampoco escapa hacia atrás.
-    fireEvent.keyDown(closeButton, { key: 'Tab', shiftKey: true })
+    fireEvent.keyDown(first, { key: 'Tab', shiftKey: true })
     expect(last).toHaveFocus()
 
     await userEvent.keyboard('{Escape}')
@@ -191,15 +194,26 @@ describe('riel del área privada', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
-  it('el riel muestra el rótulo, los destinos y la salida al pie', async () => {
+  it('el riel muestra la marca, el rótulo, los destinos y la salida de la cuenta al pie', async () => {
     renderFrame()
 
     await screen.findByRole('button', { name: 'Minimizar navegación' })
 
+    // En escritorio la marca vive en el riel: el encabezado no la repite.
+    expect(rail()).toContainElement(screen.getByRole('link', { name: 'Krono, ir a la portada' }))
+    expect(screen.getByRole('banner')).not.toContainElement(
+      screen.getByRole('link', { name: 'Krono, ir a la portada' }),
+    )
     expect(screen.getByText('Navegación')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('aria-current', 'page')
     expect(rail()).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
-    expect(rail()).toContainElement(screen.getByRole('link', { name: 'Volver a la portada' }))
+    // Ajustes va al pie, sobre la regla, y Cerrar sesión debajo —fuera del `nav`, porque es una
+    // acción y no un destino—.
+    const foot = document.querySelector('.panel-nav__foot') as HTMLElement
+    expect(foot).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
+    expect(screen.getByRole('navigation')).not.toContainElement(
+      screen.getByRole('button', { name: 'Cerrar sesión' }),
+    )
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
 })

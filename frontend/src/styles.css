@@ -1243,7 +1243,9 @@
     flex-direction: column;
     width: var(--rail-width);
     height: 100dvh;
-    padding: 1.75rem 1.5rem 1.5rem;
+    /* El renglón superior (control + marca) arranca a la altura del encabezado: 0.875rem de aire
+       más 44 px de control dejan la marca en la misma línea de base que el resto del sistema. */
+    padding: 0.875rem 1.5rem 1.5rem;
     overflow-y: auto;
     overscroll-behavior: contain;
     background-color: var(--panel-bg);
@@ -1294,25 +1296,28 @@
     min-height: 0;
   }
 
-  /* El rótulo del bloque, no un adorno: dice qué es esta columna antes de leer los destinos.
-     Arranca a la altura del centro del encabezado, así riel y marca comparten línea de base. */
-  .panel-rail__label {
-    flex: none;
-    margin: 0;
-  }
-
-  /* Renglón del rótulo: en pantalla angosta suma la salida visible del overlay. */
+  /* Renglón superior: el control a la izquierda y la marca al lado; en el overlay, la marca a la
+     izquierda y la salida visible a la derecha. */
   .panel-rail__head {
     display: flex;
     flex: none;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 0.5rem;
     margin: 0 0 1rem;
   }
 
+  .panel-rail[data-modal="true"] .panel-rail__head {
+    justify-content: space-between;
+  }
+
+  /* La marca no se estira dentro del riel: mantiene su ancho y su punto dorado. */
+  .panel-rail .site-brand {
+    min-width: 0;
+  }
+
   /* Minimizado el renglón es solo el control: se centra sobre la columna de iconos y queda a la
-     misma altura que el rótulo oculto, así el riel no salta al alternar. */
+     misma altura, así el riel no salta al alternar. */
   .panel-rail[data-compact="true"] .panel-rail__head {
     justify-content: center;
   }
@@ -1323,7 +1328,7 @@
     justify-content: center;
     min-width: 44px;
     min-height: 44px;
-    margin: -0.75rem -0.75rem -0.75rem 0;
+    margin: 0 -0.75rem 0 0;
     border: 0;
     border-radius: var(--radius-control);
     background: none;
@@ -1341,6 +1346,13 @@
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
+  }
+
+  /* Rótulo del bloque: dice qué es esta columna antes de leer los destinos. Minimizado no tiene
+     ancho y pasa a `sr-only`; sigue en el árbol accesible. */
+  .panel-nav__label {
+    flex: none;
+    margin: 0 0 0.75rem;
   }
 
   .panel-nav__list {
@@ -1424,26 +1436,52 @@
     color: var(--accent-line);
   }
 
-  .panel-rail[data-compact="true"] .panel-nav__home {
-    display: flex;
-    justify-content: center;
-    width: 100%;
-  }
-
-  /* La salida a la portada se ancla al pie: el riel tiene el alto de la ventana y no deja un
-     enlace colgando a media altura. */
+  /* La configuración de la persona se ancla al pie: el riel tiene el alto de la ventana y no deja
+     un enlace colgando a media altura. Debajo de la regla va la salida de la cuenta. */
   .panel-nav__foot {
     flex: none;
     margin-block-start: auto;
     padding-block-start: 2rem;
   }
 
-  .panel-nav__home {
+  .panel-nav__foot .rule {
+    margin-block: 0.75rem 0;
+  }
+
+  /* Cerrar sesión es una acción, no un destino: vive fuera del `nav`, debajo de la regla y con el
+     mismo peso callado que el resto del pie. */
+  .panel-nav__signout {
     display: inline-flex;
+    flex: none;
+    align-self: flex-start;
     align-items: center;
+    gap: 0.5rem;
     min-height: 44px;
     margin-block-start: 0.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
     font-size: 0.8125rem;
+    color: var(--text-dim);
+    transition: color 160ms ease;
+  }
+
+  .panel-nav__signout:hover {
+    color: var(--text-strong);
+  }
+
+  .panel-nav__signout .icon {
+    color: color-mix(in srgb, var(--text-dim) 78%, transparent);
+    transition: color 160ms ease;
+  }
+
+  .panel-nav__signout:hover .icon {
+    color: var(--text-strong);
+  }
+
+  .panel-rail[data-compact="true"] .panel-nav__signout {
+    align-self: stretch;
+    justify-content: center;
   }
 
   /* --- Control del riel -------------------------------------------------- */

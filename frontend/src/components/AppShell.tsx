@@ -20,6 +20,7 @@ export function AppShell({
   navToggle,
   navRail,
   navState,
+  showBrand = true,
 }: {
   children: ReactNode
   /** Control del encabezado: solo en pantalla angosta, donde el riel cerrado no tiene dónde vivir. */
@@ -28,6 +29,8 @@ export function AppShell({
   navRail?: ReactNode
   /** Forma del riel cuando existe: `expanded` (232 px), `compact` (solo iconos) o `closed` (overlay cerrado). */
   navState?: 'expanded' | 'compact' | 'closed'
+  /** Falso cuando la marca ya está en el riel: el encabezado no la repite. */
+  showBrand?: boolean
 }) {
   const hasRail = Boolean(navRail)
 
@@ -40,7 +43,7 @@ export function AppShell({
 
       <div className="app-shell__body">
         <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
-          <SiteHeader navToggle={navToggle} />
+          <SiteHeader navToggle={navToggle} brand={showBrand} />
 
           <hr className="rule" />
 

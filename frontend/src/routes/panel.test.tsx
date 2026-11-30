@@ -180,7 +180,12 @@ describe('/panel', () => {
     expect(current).toHaveLength(1)
     expect(current[0]).toHaveTextContent('Mis torneos')
     expect(screen.getByRole('link', { name: 'Ajustes' })).not.toHaveAttribute('aria-current')
-    expect(screen.getByRole('link', { name: 'Volver a la portada' })).toBeInTheDocument()
+    // Ajustes vive al pie del riel, no en la lista de apartados de trabajo.
+    expect(document.querySelector('.panel-nav__foot')).toContainElement(
+      screen.getByRole('link', { name: 'Ajustes' }),
+    )
+    // Y la cuenta se cierra desde el pie, debajo de la regla.
+    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
   })
 
   it('Administración solo aparece para una sesión administradora', async () => {
@@ -190,7 +195,8 @@ describe('/panel', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
     await waitFor(() => {
-      expect(nav.querySelectorAll('a')).toHaveLength(3)
+      // Mis torneos y Ajustes: el pie también es navegación.
+      expect(nav.querySelectorAll('a')).toHaveLength(2)
     })
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
@@ -212,9 +218,10 @@ describe('/panel', () => {
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
     // `aria-controls` apunta al `nav` real, que sigue en el DOM en los dos estados.
     expect(toggle).toHaveAttribute('aria-controls', nav.id)
-    // La salida a la portada vive en el riel, una sola vez en toda la pantalla.
-    expect(screen.getAllByRole('link', { name: 'Volver a la portada' })).toHaveLength(1)
-    expect(rail).toContainElement(screen.getByRole('link', { name: 'Volver a la portada' }))
+    // La marca vive en el riel y es el camino de vuelta a la portada.
+    expect(rail).toContainElement(screen.getByRole('link', { name: 'Krono, ir a la portada' }))
+    expect(rail).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
+    expect(rail).toContainElement(screen.getByRole('button', { name: 'Cerrar sesión' }))
 
     await userEvent.click(toggle)
 
@@ -229,9 +236,9 @@ describe('/panel', () => {
     // El texto de los destinos se oculta visualmente, no se borra: el nombre no cambia.
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('title', 'Mis torneos')
     expect(window.localStorage.getItem('krono-panel-nav')).toBe('compact')
-    // El contenido no repite la salida: el riel de alto completo la tiene.
+    // El contenido no repite la marca ni la salida: las dos viven en el riel.
     const main = document.querySelector('.panel-main') as HTMLElement
-    expect(within(main).queryByRole('link', { name: 'Volver a la portada' })).not.toBeInTheDocument()
+    expect(within(main).queryByRole('link', { name: 'Krono, ir a la portada' })).not.toBeInTheDocument()
 
     await userEvent.click(expand)
 

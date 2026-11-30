@@ -1,5 +1,6 @@
 import { useEffect, useRef, type RefObject } from 'react'
 import { X } from 'lucide-react'
+import { Brand } from '@/components/Brand'
 import { PanelNav } from '@/components/PanelNav'
 import { PanelNavToggle } from '@/components/PanelNavToggle'
 
@@ -10,18 +11,18 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
  * izquierdo del viewport, con la línea vertical del sistema como separador.
  *
  * En escritorio tiene **dos formas** y las dos son estado visible: expandido (232 px, con
- * etiquetas) y **minimizado** (solo iconos, 72 px). El control que alterna vive en el renglón
- * superior del propio riel: minimizado no hay un lugar afuera donde ponerlo, y en expandido
- * acompaña al rótulo en vez de competir con la marca en el encabezado. El contenido —encabezado
- * incluido— se corre con `padding-inline-start` (lo hace `AppShell`), así que el riel y el
- * encabezado nunca se tapan: no hay pelea de `z-index`, solo dos columnas que conviven.
+ * etiquetas) y **minimizado** (solo iconos, 72 px). La parte superior del riel muestra la marca
+ * —el encabezado no la repite en el área privada— y, a su izquierda, el control que alterna las
+ * dos formas: minimizado no hay un lugar afuera donde ponerlo, y expandido ocupa el renglón que
+ * antes era del rótulo. El contenido —encabezado incluido— se corre con `padding-inline-start`
+ * (lo hace `AppShell`), así que el riel y el encabezado nunca se tapan: no hay pelea de
+ * `z-index`, solo dos columnas que conviven.
  *
  * Abajo de 1024 px no hay ancho que descontar sin dejar el contenido sin sitio, así que el mismo
  * riel se comporta como **overlay**: scrim oscuro detrás, ancho `min(280px, 86vw)`, scroll del
  * fondo bloqueado, `role="dialog"` con trampa de foco y cierre por scrim, `Escape` o el botón del
  * renglón superior. Al cerrar, el foco vuelve al botón del encabezado que lo abrió, porque ahí no
  * hay riel donde volver. En escritorio no es modal: no hay trampa ni scrim.
- *
  * Cerrado (solo pantalla angosta) sigue montado —`aria-controls` tiene que resolver y la
  * transición necesita el elemento—, pero `aria-hidden` + `inert` lo sacan del árbol accesible y
  * del orden de tabulación.
@@ -113,7 +114,6 @@ export function PanelRail({
   }, [open, modal, returnFocusTo])
 
   const dialog = modal && open
-  const showLabel = !compact
 
   return (
     <>
@@ -123,6 +123,7 @@ export function PanelRail({
         className="panel-rail"
         data-state={open ? 'open' : 'closed'}
         data-compact={compact ? 'true' : 'false'}
+        data-modal={modal ? 'true' : 'false'}
         aria-hidden={open ? undefined : true}
         inert={!open}
       >
@@ -133,24 +134,12 @@ export function PanelRail({
           aria-modal={dialog ? true : undefined}
           aria-label={dialog ? 'Navegación' : undefined}
         >
+          {/* Renglón superior: el control a la izquierda y la marca al lado. Minimizado queda solo
+              el control, que es lo único que entra en 72 px; el regreso a la portada vuelve a
+              aparecer cuando se expande. En el overlay el encabezado está tapado, así que la
+              marca se dibuja acá y la salida visible es el botón de cerrar. */}
           <div className="panel-rail__head">
-            {/* Minimizado el rótulo no tiene ancho, pero sigue en el árbol accesible: dice qué
-                es esta columna antes de leer los destinos. */}
-            <p className={showLabel ? 'label panel-rail__label' : 'label panel-rail__label sr-only'}>
-              Navegación
-            </p>
-            {/* En pantalla angosta el overlay tapa el botón del encabezado: sin una salida
-                visible, cerrar depende de saber que se toca afuera. */}
-            {modal ? (
-              <button
-                type="button"
-                className="panel-rail__close"
-                onClick={onClose}
-                aria-label="Cerrar navegación"
-              >
-                <X aria-hidden className="icon" size={16} />
-              </button>
-            ) : (
+            {modal ? null : (
               <PanelNavToggle
                 expanded={!compact}
                 controls={navId}
@@ -160,6 +149,17 @@ export function PanelRail({
                 collapsedLabel="Expandir navegación"
               />
             )}
+            {compact && !modal ? null : <Brand />}
+            {modal ? (
+              <button
+                type="button"
+                className="panel-rail__close"
+                onClick={onClose}
+                aria-label="Cerrar navegación"
+              >
+                <X aria-hidden className="icon" size={16} />
+              </button>
+            ) : null}
           </div>
           <PanelNav isAdmin={isAdmin} navId={navId} compact={compact} />
         </div>

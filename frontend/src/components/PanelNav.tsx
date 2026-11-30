@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { Home, Settings, ShieldCheck, Trophy } from 'lucide-react'
+import { LogOut, Settings, ShieldCheck, Trophy } from 'lucide-react'
+import { signOutCurrentUser } from '@/features/auth/session'
 
 /**
  * Destinos del riel del área privada (`/panel`, `/panel/ajustes` y `/admin`).
@@ -9,12 +10,14 @@ import { Home, Settings, ShieldCheck, Trophy } from 'lucide-react'
  * a quien no lo es y el riel tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se
  * muestra.
  *
+ * `Ajustes` no está en la lista de arriba: vive al pie, sobre la regla, porque es configuración de
+ * la persona y no un apartado de trabajo. Debajo de la regla, fuera del `nav` porque **cerrar
+ * sesión es una acción y no un destino**, la salida de la cuenta. El regreso a la portada ya no
+ * ocupa un renglón acá: lo hace la marca del riel.
+ *
  * Las etiquetas no se borran al minimizar: se ocultan visualmente (`.sr-only`), así el nombre
  * accesible de cada enlace sigue siendo el texto completo en cualquier estado del riel. El
  * `title` es la ayuda para quien usa el mouse, donde el icono queda solo.
- *
- * La salida a la portada vive al pie del riel, anclada abajo (`margin-block-start: auto`): el
- * riel tiene el alto de la ventana y no deja el enlace colgando a media altura.
  *
  * El `id` es el que el botón del riel apunta con `aria-controls`; el `nav` sigue en el DOM
  * aunque el riel se achique o se cierre en pantalla angosta, para que esa referencia no se rompa.
@@ -34,57 +37,65 @@ export function PanelNav({
   )
 
   return (
-    <nav id={navId} aria-label="Secciones de tu cuenta" className="panel-nav">
-      <ul className="panel-nav__list">
-        <li>
-          <Link
-            to="/panel"
-            className="panel-nav__link"
-            title={compact ? 'Mis torneos' : undefined}
-            activeOptions={{ exact: true }}
-            activeProps={{ 'aria-current': 'page' }}
-          >
-            <Trophy aria-hidden className="icon" size={16} />
-            {text('Mis torneos')}
-          </Link>
-        </li>
-        <li>
+    <>
+      <nav id={navId} aria-label="Secciones de tu cuenta" className="panel-nav">
+        <p className={compact ? 'label panel-nav__label sr-only' : 'label panel-nav__label'}>
+          Navegación
+        </p>
+
+        <ul className="panel-nav__list">
+          <li>
+            <Link
+              to="/panel"
+              className="panel-nav__link"
+              title={compact ? 'Mis torneos' : undefined}
+              activeOptions={{ exact: true }}
+              activeProps={{ 'aria-current': 'page' }}
+            >
+              <Trophy aria-hidden className="icon" size={16} />
+              {text('Mis torneos')}
+            </Link>
+          </li>
+          {isAdmin ? (
+            <li>
+              <Link
+                to="/admin"
+                className="panel-nav__link"
+                title={compact ? 'Administración' : undefined}
+                activeProps={{ 'aria-current': 'page' }}
+              >
+                <ShieldCheck aria-hidden className="icon" size={16} />
+                {text('Administración')}
+              </Link>
+            </li>
+          ) : null}
+        </ul>
+
+        {/* El pie se ancla abajo (`margin-block-start: auto`): el riel tiene el alto de la ventana
+            y la configuración no queda colgando a media altura. */}
+        <div className="panel-nav__foot">
           <Link
             to="/panel/ajustes"
-            className="panel-nav__link"
+            className="panel-nav__link panel-nav__foot-link"
             title={compact ? 'Ajustes' : undefined}
             activeProps={{ 'aria-current': 'page' }}
           >
             <Settings aria-hidden className="icon" size={16} />
             {text('Ajustes')}
           </Link>
-        </li>
-        {isAdmin ? (
-          <li>
-            <Link
-              to="/admin"
-              className="panel-nav__link"
-              title={compact ? 'Administración' : undefined}
-              activeProps={{ 'aria-current': 'page' }}
-            >
-              <ShieldCheck aria-hidden className="icon" size={16} />
-              {text('Administración')}
-            </Link>
-          </li>
-        ) : null}
-      </ul>
+          <hr className="rule" />
+        </div>
+      </nav>
 
-      <div className="panel-nav__foot">
-        <hr className="rule" />
-        <Link
-          to="/"
-          className="link-quiet panel-nav__home"
-          title={compact ? 'Volver a la portada' : undefined}
-        >
-          <Home aria-hidden className="icon" size={16} />
-          {text('Volver a la portada')}
-        </Link>
-      </div>
-    </nav>
+      <button
+        type="button"
+        className="panel-nav__signout"
+        title={compact ? 'Cerrar sesión' : undefined}
+        onClick={() => void signOutCurrentUser()}
+      >
+        <LogOut aria-hidden className="icon" size={16} />
+        {text('Cerrar sesión')}
+      </button>
+    </>
   )
 }
