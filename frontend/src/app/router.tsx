@@ -3,6 +3,7 @@ import { parseRedirectSearch } from '@/features/auth/validation'
 import { resolvePlatformAdmin } from '@/features/platformAdmin/access'
 import { AdminPage } from '@/routes/admin'
 import { HomePage } from '@/routes/home'
+import { InvitePage } from '@/routes/invite'
 import { LoginPage } from '@/routes/login'
 import { NotFoundPage } from '@/routes/not-found'
 import { PanelLayout } from '@/routes/panel'
@@ -105,6 +106,16 @@ const panelSettingsRoute = createRoute({
  * devuelve `null` cuando no puede saberlo (build sin configurar, corte de red) y en ese caso la
  * pantalla muestra su estado en vez de un 404 mentiroso.
  */
+/**
+ * Link de invitación (`/invitacion/<token>`). Público: la pantalla resuelve a qué invita antes de
+ * pedir sesión. El token viaja en la ruta, no en la query, para que no se pierda al entrar.
+ */
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invitacion/$token',
+  component: InvitePage,
+})
+
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin',
@@ -119,6 +130,7 @@ const routeTree = rootRoute.addChildren([
   homeRoute,
   loginRoute,
   registerRoute,
+  inviteRoute,
   panelLayoutRoute.addChildren([
     panelIndexRoute,
     panelSettingsRoute,

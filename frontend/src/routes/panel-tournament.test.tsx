@@ -52,6 +52,10 @@ const tournament: MyTournament = {
   created_at: '2026-01-01T00:00:00Z',
   updated_at: '2026-01-01T00:00:00Z',
   my_role: 'owner',
+  published_at: null,
+  registration_open: false,
+  registration_closes_on: null,
+  team_mode: 'organizer',
 }
 
 function detailClient(tournaments: TableResponse): FakeSupabase {

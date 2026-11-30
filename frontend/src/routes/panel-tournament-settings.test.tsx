@@ -1,0 +1,184 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { PanelLayout } from '@/routes/panel'
+import { PanelTournamentEditPage } from '@/routes/panel-tournament-edit'
+import type { MyTournament } from '@/features/panel/data'
+import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
+import { renderRoute } from '@/test/renderRoute'
+
+/**
+ * Configuración del torneo en la pantalla de edición: publicar, abrir la inscripción con fecha
+ * límite, elegir quién arma los equipos y crear los dos links.
+ */
+
+const mocks = vi.hoisted(() => ({
+  client: null as unknown,
+  session: null as unknown,
+}))
+
+vi.mock('@/lib/supabase', () => ({
+  isSupabaseConfigured: true,
+  getSupabase: () => mocks.client,
+}))
+
+vi.mock('@/features/auth/session', () => ({
+  useSession: () => mocks.session,
+  refreshProfile: async () => {},
+  signOutCurrentUser: async () => {},
+}))
+
+const session = {
+  status: 'authenticated',
+  user: { id: 'user-ana', email: 'ana@krono.test', displayName: 'Ana', avatarPath: null },
+}
+
+const tournament: MyTournament = {
+  id: 't1',
+  slug: 'copa-primavera',
+  name: 'Copa Primavera',
+  category: 'mixed',
+  format: 'groups_playoff',
+  status: 'draft',
+  is_public: false,
+  owner_id: 'user-ana',
+  venue: null,
+  starts_on: '2027-03-14',
+  ends_on: '2027-03-15',
+  squad_max: 12,
+  lineup_max: 10,
+  self_registration: true,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+  my_role: 'owner',
+  published_at: null,
+  registration_open: false,
+  registration_closes_on: null,
+  team_mode: 'organizer',
+}
+
+function settingsClient(
+  row: MyTournament = tournament,
+  rpcs: Record<string, { data?: unknown; error?: unknown }> = {},
+): FakeSupabase {
+  return createFakeSupabase({
+    tables: {
+      my_tournaments: [row],
+      teams: [],
+      tournament_invites: [],
+      profiles: [{ id: 'user-ana', display_name: 'Ana' }],
+    },
+    rpcs: {
+      publish_tournament: { data: { ...row, status: 'published', is_public: true } },
+      update_tournament_settings: { data: row },
+      create_invite: {
+        data: {
+          id: 'inv-1',
+          tournament_id: 't1',
+          kind: 'staff',
+          role: 'scorer',
+          token: 'a'.repeat(32),
+          created_by: 'user-ana',
+          created_at: '2026-01-01T00:00:00Z',
+          expires_on: null,
+          revoked_at: null,
+        },
+      },
+      ...rpcs,
+    },
+  })
+}
+
+function renderEdit() {
+  return renderRoute(
+    {
+      panelLayout: <PanelLayout />,
+      panel: <p>mis torneos</p>,
+      panelTournament: <p>detalle</p>,
+      panelTournamentEdit: <PanelTournamentEditPage />,
+    },
+    '/panel/torneos/copa-primavera/editar',
+  )
+}
+
+describe('configuración del torneo', () => {
+  beforeEach(() => {
+    mocks.session = session
+    mocks.client = settingsClient()
+  })
+
+  afterEach(() => {
+    cleanup()
+    mocks.client = null
+  })
+
+  it('un borrador se publica desde la configuración', async () => {
+    const client = settingsClient()
+    mocks.client = client
+
+    renderEdit()
+
+    expect(await screen.findByText('No visible al público')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'publish_tournament')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'publish_tournament')?.args).toMatchObject({
+      p_id: 't1',
+    })
+  })
+
+  it('abrir la inscripción guarda la ventana sin perder el modo de equipos', async () => {
+    const client = settingsClient()
+    mocks.client = client
+
+    renderEdit()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Abierta' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'update_tournament_settings')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'update_tournament_settings')?.args,
+    ).toMatchObject({
+      p_id: 't1',
+      p_registration_open: true,
+      p_team_mode: 'organizer',
+    })
+  })
+
+  it('elegir que se anoten solos cambia el modo de equipos', async () => {
+    const client = settingsClient()
+    mocks.client = client
+
+    renderEdit()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Se anotan solos' }))
+
+    await waitFor(() => {
+      expect(
+        client.rpcCalls.find((call) => call.name === 'update_tournament_settings')?.args,
+      ).toMatchObject({ p_team_mode: 'delegate' })
+    })
+  })
+
+  it('crea el link de staff con su RPC', async () => {
+    const client = settingsClient()
+    mocks.client = client
+
+    renderEdit()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Crear link de staff' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_invite')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'create_invite')?.args).toMatchObject({
+      p_tournament_id: 't1',
+      p_kind: 'staff',
+      p_role: 'scorer',
+    })
+  })
+})

@@ -4,6 +4,7 @@ import { CalendarX, TriangleAlert } from 'lucide-react'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
 import { TournamentForm } from '@/features/tournaments/TournamentForm'
+import { TournamentSettings } from '@/features/tournaments/TournamentSettings'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 
 /**
@@ -87,6 +88,7 @@ export function PanelTournamentEditPage() {
 
       <div className="mt-6 max-w-3xl">
         <TournamentForm mode="edit" tournament={tournament} />
+        <TournamentSettings tournament={tournament} />
       </div>
     </div>
   )

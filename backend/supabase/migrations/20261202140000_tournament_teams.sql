@@ -130,9 +130,6 @@ set search_path = public, pg_temp
 as $$
 declare
   v_actor uuid := auth.uid();
-  v_name text := btrim(coalesce(p_name, ''));
-  v_club text := nullif(btrim(coalesce(p_club, '')), '');
-  v_team public.teams;
 begin
   if v_actor is null or not exists (select 1 from public.profiles p where p.id = v_actor) then
     raise exception 'not_authenticated' using errcode = 'KR012';
@@ -142,37 +139,13 @@ begin
     raise exception 'tournament_not_found: %', p_tournament_id using errcode = 'KR007';
   end if;
 
-  -- Hoy la única puerta abierta es la del organizador. Cuando exista el link de inscripción, esta
-  -- comprobación suma la rama `team_mode = 'delegate'` con su ventana de fechas.
+  -- Esta es la puerta del organizador: no mira la ventana de inscripción, porque la fecha límite
+  -- frena al inscripto externo, no a quien administra el torneo.
   if not app.can_manage_tournament(p_tournament_id) then
     raise exception 'tournament_not_editable: %', p_tournament_id using errcode = 'KR013';
   end if;
 
-  if char_length(v_name) < 2 or char_length(v_name) > 60 then
-    raise exception 'team_name_invalid' using errcode = 'KR020';
-  end if;
-
-  if char_length(v_club) > 60 then
-    raise exception 'team_club_invalid' using errcode = 'KR021';
-  end if;
-
-  if p_delegate_id is not null
-     and not exists (select 1 from public.profiles p where p.id = p_delegate_id) then
-    raise exception 'profile_not_found: %', p_delegate_id using errcode = 'KR025';
-  end if;
-
-  if exists (
-    select 1 from public.teams t
-    where t.tournament_id = p_tournament_id and lower(t.name) = lower(v_name)
-  ) then
-    raise exception 'team_name_taken: %', v_name using errcode = 'KR022';
-  end if;
-
-  insert into public.teams (tournament_id, name, club, delegate_id, created_by)
-  values (p_tournament_id, v_name, v_club, p_delegate_id, v_actor)
-  returning * into v_team;
-
-  return v_team;
+  return app.insert_team(p_tournament_id, p_name, p_club, p_delegate_id, v_actor);
 end;
 $$;
 
