@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { CircleAlert, CircleCheck, Info } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { CircleAlert, CircleCheck, Info, X } from 'lucide-react'
 
 export type FeedbackTone = 'success' | 'error' | 'info'
 
@@ -11,8 +12,8 @@ const icons = {
   info: Info,
 } as const
 
-/** La confirmación de una acción se anuncia y se va; el error se queda hasta la próxima acción. */
-const SUCCESS_TIMEOUT_MS = 7_000
+/** La confirmación de una acción se anuncia y se va; el error espera a que se lo cierren. */
+const SUCCESS_TIMEOUT_MS = 5_000
 
 /**
  * Estado de la confirmación efímera de una acción.
@@ -45,28 +46,73 @@ export function useFeedback() {
   return { feedback, announce, clear }
 }
 
+/**
+ * Aviso de una acción, en una **ventanita arriba de la pantalla**.
+ *
+ * El aviso no vive dentro del formulario que lo produjo: un resultado que aparece abajo del pliegue
+ * es un resultado que nadie lee. Se muestra sobre el borde superior, se apila si hay varios y se
+ * va solo cuando es una confirmación; el error espera a que la persona lo cierre.
+ *
+ * Se monta en un contenedor único al final del `body` para que no lo recorte ningún `overflow` ni
+ * quede debajo de un panel. La API no cambia: quien anuncia sigue usando `useFeedback().announce`.
+ */
 export function ActionFeedback({
   feedback,
   focusRef,
+  onDismiss,
 }: {
   feedback: Feedback | null
   /** Para llevar el foco al aviso después de un fallo: el teclado y el lector lo encuentran. */
   focusRef?: RefObject<HTMLDivElement | null>
+  /** Cerrar a mano. Sin esto, solo la confirmación se va sola. */
+  onDismiss?: () => void
 }) {
-  if (!feedback) return null
+  const [container, setContainer] = useState<HTMLElement | null>(null)
+
+  useEffect(() => {
+    setContainer(toastStack())
+  }, [])
+
+  if (!feedback || !container) return null
   const Icon = icons[feedback.tone]
 
-  return (
+  return createPortal(
     <div
       ref={focusRef}
       tabIndex={focusRef ? -1 : undefined}
-      className="feedback"
+      className="feedback toast"
       data-tone={feedback.tone}
       role={feedback.tone === 'error' ? 'alert' : 'status'}
       aria-live={feedback.tone === 'error' ? 'assertive' : 'polite'}
     >
       <Icon aria-hidden className="icon feedback__icon" size={16} />
       <div className="feedback__body">{feedback.message}</div>
-    </div>
+      {onDismiss ? (
+        <button
+          type="button"
+          className="toast__close"
+          aria-label="Descartar aviso"
+          onClick={onDismiss}
+        >
+          <X aria-hidden className="icon" size={14} />
+        </button>
+      ) : null}
+    </div>,
+    container,
   )
+}
+
+/**
+ * Contenedor único de avisos: `position: fixed` sobre el borde superior, centrado. Se crea una vez
+ * y se reutiliza; existe fuera del árbol de React a propósito.
+ */
+function toastStack(): HTMLElement {
+  const existing = document.getElementById('krono-toasts')
+  if (existing) return existing
+
+  const stack = document.createElement('div')
+  stack.id = 'krono-toasts'
+  stack.className = 'toast-stack'
+  document.body.appendChild(stack)
+  return stack
 }

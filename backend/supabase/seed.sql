@@ -1,5 +1,9 @@
--- Datos sintéticos para desarrollo local.
+-- Semilla de desarrollo local.
 --
--- Deliberadamente vacío en torneos: la portada pública de la v1 se valida contra una
--- lista vacía (estado "todavía no hay torneos"). Los datos de demostración se agregan
--- cuando existan equipos y fixture, siempre marcados como sintéticos.
+-- Deliberadamente vacía: los tests pgTAP cuentan filas y verifican la RLS sobre una base limpia, y
+-- un seed con datos los volvería frágiles. Los datos de demostración viven en `demo.sql` y se
+-- aplican a mano cuando hace falta mirar la plataforma con datos:
+--
+--   pnpm db:demo      # sobre un `db:reset` recién hecho
+--
+-- Todo lo de `demo.sql` es sintético y no se usa en producción.

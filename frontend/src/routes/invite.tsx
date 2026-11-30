@@ -120,7 +120,7 @@ export function InvitePage() {
           >
             {join.isPending ? 'Sumando…' : 'Sumarme al staff'}
           </button>
-          <ActionFeedback feedback={notice.feedback} />
+          <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
         </div>
       ) : (
         <div className="panel px-5 py-6 sm:px-7">
@@ -166,7 +166,7 @@ export function InvitePage() {
           {!invite.registration_open ? (
             <p className="mt-3 text-sm text-frost-dim">La inscripción está cerrada.</p>
           ) : null}
-          <ActionFeedback feedback={notice.feedback} />
+          <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
         </div>
       )}
     </AuthShell>

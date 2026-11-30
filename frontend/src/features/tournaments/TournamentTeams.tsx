@@ -127,7 +127,7 @@ export function TournamentTeams({
         </>
       )}
 
-      <ActionFeedback feedback={notice.feedback} />
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
   )
 }

@@ -27,7 +27,7 @@ type OpenAction = { kind: 'grant' | 'revoke' | 'delete'; accountId: string } | n
 export function AdminAccounts({ currentProfileId }: { currentProfileId: string }) {
   const queryClient = useQueryClient()
   const query = useQuery(platformAccountsQuery)
-  const { feedback, announce } = useFeedback()
+  const { feedback, announce, clear } = useFeedback()
   const [open, setOpen] = useState<OpenAction>(null)
 
   async function refreshOne(profileId: string) {
@@ -131,7 +131,7 @@ export function AdminAccounts({ currentProfileId }: { currentProfileId: string }
 
   return (
     <div className="flex flex-col gap-5">
-      <ActionFeedback feedback={feedback} />
+      <ActionFeedback feedback={feedback} onDismiss={clear} />
 
       <p className="note">
         {query.data.length} cuentas registradas · {admins}{' '}

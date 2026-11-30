@@ -1,0 +1,155 @@
+-- Datos sintéticos para desarrollo local (`pnpm db:demo`).
+--
+-- **Todo lo de este archivo es inventado**: cuentas, torneos, equipos y links sirven para mirar la
+-- plataforma con datos de forma y no se usan en producción. Se aplica a mano sobre el stack local;
+-- la nube no los recibe. Requiere un `pnpm db:reset` reciente, porque los tests pgTAP esperan una
+-- base limpia.
+--
+-- Cuentas (contraseña para las cuatro: `krono-demo-2027`):
+--   ana@krono.test      Ana Gómez      organizadora de los tres torneos
+--   bruno@krono.test    Bruno Sosa     staff anotador de la Copa Primavera
+--   carla@krono.test    Carla Méndez   delegada de Tiburones
+--   diego@krono.test    Diego Ferreyra sin rol: mira la plataforma desde afuera
+--
+-- Links de ejemplo (fijos para poder abrirlos a mano):
+--   staff        /invitacion/11111111111111111111111111111111  (Copa Primavera, registrador)
+--   inscripción  /invitacion/22222222222222222222222222222222  (Copa Primavera, equipo)
+--
+-- Es idempotente: se puede volver a correr sin duplicar.
+
+-- ---------------------------------------------------------------------------
+-- Cuentas
+-- ---------------------------------------------------------------------------
+
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
+) values
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000001',
+   'authenticated', 'authenticated', 'ana@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Ana Gómez"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000002',
+   'authenticated', 'authenticated', 'bruno@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Bruno Sosa"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000003',
+   'authenticated', 'authenticated', 'carla@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Carla Méndez"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000004',
+   'authenticated', 'authenticated', 'diego@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Diego Ferreyra"}', now(), now())
+on conflict (id) do nothing;
+
+-- GoTrue lee los tokens como texto no nulo: si quedan en NULL, el login falla con un 500 aunque la
+-- clave sea correcta. Se normalizan a cadena vacía, como hace el propio servicio al crear cuentas.
+update auth.users u
+   set confirmation_token = coalesce(u.confirmation_token, ''),
+       recovery_token = coalesce(u.recovery_token, ''),
+       email_change = coalesce(u.email_change, ''),
+       email_change_token_new = coalesce(u.email_change_token_new, ''),
+       email_change_token_current = coalesce(u.email_change_token_current, ''),
+       phone_change = coalesce(u.phone_change, ''),
+       phone_change_token = coalesce(u.phone_change_token, ''),
+       reauthentication_token = coalesce(u.reauthentication_token, '')
+ where u.email in ('ana@krono.test', 'bruno@krono.test', 'carla@krono.test', 'diego@krono.test');
+
+-- Identidad de proveedor: sin esta fila GoTrue no puede resolver el login por contraseña, aunque
+-- el usuario exista y la clave sea correcta.
+-- `email` es columna generada a partir de `identity_data`: no se inserta.
+insert into auth.identities (id, user_id, provider_id, identity_data, provider, created_at, updated_at)
+select
+  gen_random_uuid(),
+  u.id,
+  u.id::text,
+  jsonb_build_object('sub', u.id::text, 'email', u.email, 'email_verified', true),
+  'email',
+  now(),
+  now()
+from auth.users u
+where u.email in ('ana@krono.test', 'bruno@krono.test', 'carla@krono.test', 'diego@krono.test')
+on conflict do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Torneos
+-- ---------------------------------------------------------------------------
+
+insert into public.tournaments (
+  id, slug, name, category, format, status, is_public, owner_id, venue,
+  starts_on, ends_on, published_at, team_mode, registration_open, registration_closes_on
+) values
+  ('c0000000-0000-4000-8000-000000000001', 'copa-primavera-2027', 'Copa Primavera 2027',
+   'mixed', 'groups_playoff', 'published', true, 'a0000000-0000-4000-8000-000000000001',
+   'Pileta del Club Náutico', '2027-03-14', '2027-03-15', '2027-01-20T12:00:00Z',
+   'delegate', true, '2027-03-10'),
+  ('c0000000-0000-4000-8000-000000000002', 'copa-de-otono-2027', 'Copa de Otoño 2027',
+   'women', 'round_robin', 'draft', false, 'a0000000-0000-4000-8000-000000000001',
+   'Pileta Municipal', '2027-04-10', '2027-04-11', null,
+   'organizer', false, null),
+  ('c0000000-0000-4000-8000-000000000003', 'master-del-rio-2027', 'Máster del Río 2027',
+   'master', 'single_elimination', 'published', true, 'a0000000-0000-4000-8000-000000000001',
+   'Estadio del Río', '2027-05-22', '2027-05-22', '2027-02-01T12:00:00Z',
+   'organizer', false, null)
+on conflict (id) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Equipos
+-- ---------------------------------------------------------------------------
+
+insert into public.teams (id, tournament_id, name, club, delegate_id, created_by) values
+  -- Copa Primavera 2027 (ocho equipos)
+  ('d0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001',
+   'Tiburones', 'Club Náutico', 'a0000000-0000-4000-8000-000000000003',
+   'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001',
+   'Delfines', 'Club del Sur', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-000000000001',
+   'Orcas', 'Escuela Municipal', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000004', 'c0000000-0000-4000-8000-000000000001',
+   'Mantarrayas', 'Club Central', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000005', 'c0000000-0000-4000-8000-000000000001',
+   'Barracudas', 'Náutico Norte', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000006', 'c0000000-0000-4000-8000-000000000001',
+   'Pulpos', 'Club Rivadavia', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000007', 'c0000000-0000-4000-8000-000000000001',
+   'Sirenas', 'Club Alba', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000008', 'c0000000-0000-4000-8000-000000000001',
+   'Focas', 'Escuela del Puerto', null, 'a0000000-0000-4000-8000-000000000001'),
+  -- Copa de Otoño 2027 (borrador)
+  ('d0000000-0000-4000-8000-000000000011', 'c0000000-0000-4000-8000-000000000002',
+   'Amazonas', 'Club del Sur', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000012', 'c0000000-0000-4000-8000-000000000002',
+   'Nereidas', 'Náutico Norte', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000013', 'c0000000-0000-4000-8000-000000000002',
+   'Ondinas', 'Club Central', null, 'a0000000-0000-4000-8000-000000000001'),
+  -- Máster del Río 2027 (eliminación directa)
+  ('d0000000-0000-4000-8000-000000000021', 'c0000000-0000-4000-8000-000000000003',
+   'Veteranos del Puerto', 'Escuela del Puerto', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000022', 'c0000000-0000-4000-8000-000000000003',
+   'Tiburones Máster', 'Club Náutico', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000023', 'c0000000-0000-4000-8000-000000000003',
+   'Río Grande', 'Club Rivadavia', null, 'a0000000-0000-4000-8000-000000000001'),
+  ('d0000000-0000-4000-8000-000000000024', 'c0000000-0000-4000-8000-000000000003',
+   'La Barra', 'Club Alba', null, 'a0000000-0000-4000-8000-000000000001')
+on conflict do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Staff y links
+-- ---------------------------------------------------------------------------
+
+insert into public.tournament_staff (tournament_id, profile_id, role) values
+  ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'scorer')
+on conflict (tournament_id, profile_id) do nothing;
+
+insert into public.tournament_invites (
+  id, tournament_id, kind, role, token, created_by, expires_on
+) values
+  ('e0000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-000000000001',
+   'staff', 'registrar', '11111111111111111111111111111111',
+   'a0000000-0000-4000-8000-000000000001', null),
+  ('e0000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-000000000001',
+   'registration', null, '22222222222222222222222222222222',
+   'a0000000-0000-4000-8000-000000000001', '2027-03-10')
+on conflict (id) do nothing;

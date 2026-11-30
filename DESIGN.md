@@ -334,6 +334,13 @@ menú de cuenta**: rótulo *Apariencia* a la izquierda y el par de iconos a la d
 marcado por el tinte de control y el texto en primer plano, sin relleno sólido: dentro de un menú un
 bloque macizo pesaría más que todo lo demás.
 
+**Aviso flotante (`.toast`).** El resultado de una acción —guardado, alta, baja, publicación— aparece
+como una ventanita sobre el borde superior, centrada y por encima del contenido: un aviso que se
+dibuja abajo del pliegue no lo lee nadie. La confirmación se va sola a los cinco segundos; el error
+espera a que la persona lo cierre y por eso lleva su botón. Se apilan si hay más de uno, nunca más
+de lo que entra en dos renglones. El error **de un campo** sigue al lado del campo: lo que se avisa
+arriba es el resultado de la acción, no la validación de un formulario.
+
 **Estado vacío.** Nunca un espacio en blanco, pero tampoco un párrafo: un renglón con icono,
 frase corta y la acción. Lo que va a aparecer ahí se entiende por el contexto; explicarlo con tres
 líneas es relleno. Cuando el vacío **es** la pantalla, el vacío lleva la acción dominante (crear el

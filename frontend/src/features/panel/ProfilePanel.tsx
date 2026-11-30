@@ -210,7 +210,7 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
             perfil.
           </p>
 
-          <ActionFeedback feedback={avatarNotice.feedback} />
+          <ActionFeedback feedback={avatarNotice.feedback} onDismiss={avatarNotice.clear} />
         </div>
       </section>
 
@@ -273,7 +273,7 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
           </div>
         </div>
 
-        <ActionFeedback feedback={formNotice.feedback} />
+        <ActionFeedback feedback={formNotice.feedback} onDismiss={formNotice.clear} />
 
         <div className="flex flex-wrap items-center gap-4">
           <button type="submit" className="control-primary" disabled={save.isPending} aria-busy={save.isPending}>

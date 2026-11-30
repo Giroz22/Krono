@@ -52,6 +52,7 @@ y se vincula con `pnpm --filter`.
 | `pnpm db:reset` | Aplica migraciones + seed desde cero |
 | `pnpm db:types` | Regenera `frontend/src/lib/database.types.ts` |
 | `pnpm db:test` | Corre los tests pgTAP del backend |
+| `pnpm db:demo` | Carga cuentas, torneos y equipos sintéticos para mirar la plataforma con datos |
 | `pnpm dev` | SPA en <http://localhost:5173> |
 | `pnpm build` | Build de producción |
 
@@ -117,7 +118,9 @@ las features `database,docs`.
 
 ## Calidad antes de cerrar
 
-- Backend: `supabase db reset` reproducible desde cero y `supabase test db` en verde.
+- Backend: `supabase db reset` reproducible desde cero y `supabase test db` en verde. Los datos de
+  demostración viven en `backend/supabase/demo.sql` y se cargan con `pnpm db:demo`: nunca en el
+  seed, porque los tests cuentan filas.
 - Frontend: `pnpm --filter @krono/frontend typecheck` y `test` en verde, y verificación visual en
   navegador real (no basta con "compila"): captura a 1440 y 390 de cada superficie tocada.
 - Un cambio sin validación ejecutada se reporta como no verificado, nunca como terminado.

@@ -18,7 +18,7 @@ import { adminKeys, adminTournamentsQuery, unpublishTournament, type AdminTourna
 export function AdminTournaments() {
   const queryClient = useQueryClient()
   const query = useQuery(adminTournamentsQuery)
-  const { feedback, announce } = useFeedback()
+  const { feedback, announce, clear } = useFeedback()
 
   const [confirming, setConfirming] = useState<string | null>(null)
   const confirmButton = useRef<HTMLButtonElement | null>(null)
@@ -89,7 +89,7 @@ export function AdminTournaments() {
 
   return (
     <div className="flex flex-col gap-5">
-      <ActionFeedback feedback={feedback} />
+      <ActionFeedback feedback={feedback} onDismiss={clear} />
 
       <div className="panel overflow-hidden">
         <table className="data-table data-table--stack">

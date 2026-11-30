@@ -227,7 +227,7 @@ export function TournamentSettings({ tournament }: { tournament: TournamentDetai
         </div>
       </div>
 
-      <ActionFeedback feedback={notice.feedback} />
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
   )
 }
