@@ -125,6 +125,12 @@ Lo que eso fija de acá en adelante:
 - La legibilidad gana siempre: nada de efectos que cuesten contraste, nada de saturación.
 - El neón marca el recorrido, no decora: una palabra, un borde, un foco.
 
+La identidad es **minimalista**: se dibuja solo lo esencial y se prefiere el icono a la frase. Las
+reglas vinculantes están en [`../DESIGN.md`](../DESIGN.md) § *Identidad (normativa)* —menos, mejor;
+el icono dice y la palabra confirma; una sola pieza por función; el producto no se presenta a sí
+mismo adentro del área privada; nada que no exista—. Una pantalla que las contradice no está
+terminada, por más que compile.
+
 Restricciones que siguen vigentes:
 
 - Nada de emblemas, banderas ni insignias con carga militar o política.

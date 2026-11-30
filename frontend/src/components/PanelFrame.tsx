@@ -88,6 +88,7 @@ export function PanelFrame({ isAdmin, children }: { isAdmin: boolean; children: 
       navState={wide ? (compact ? 'compact' : 'expanded') : overlayOpen ? 'expanded' : 'closed'}
       header={!wide}
       headerEnd={false}
+      footer={false}
     >
       <main className="panel-main">{children}</main>
     </AppShell>

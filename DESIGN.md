@@ -93,13 +93,47 @@ vive en negro profundo, carbón y blanco frío.
 El sistema tiene **dos superficies** y una sola identidad. La **noche** es la apariencia por
 defecto y la que se ve en la portada. La **exterior** (día) es la misma grilla, la misma
 tipografía y el mismo verde, con alto contraste y sin glow, para operar bajo el sol de la pileta
-donde el negro con neón es ilegible. El usuario elige la apariencia en el encabezado y la
+donde el negro con neón es ilegible. El usuario elige la apariencia dentro del menú de cuenta y la
 preferencia se recuerda.
 
 La dirección fue fijada por el usuario (brief *DARK NEON PREMIUM*) antes de escribir la primera
 pantalla. Este documento la traduce a tokens y reglas para que cualquier pantalla nueva —de
 frontend, de mesa de control o de consulta pública— pertenezca al mismo sistema en lugar de
 parecer otro producto.
+
+## Identidad (normativa)
+
+Lo que sigue no es una preferencia de estilo: es **la identidad de Krono** y toda pantalla nueva
+se mide contra esto antes de darse por terminada.
+
+**1. Menos, mejor.** Se dibuja únicamente lo esencial. Si una frase se puede quitar sin que la
+pantalla mienta o deje de explicarse, se quita. El espacio negativo es parte del diseño, no un
+hueco a rellenar.
+
+**2. El icono dice, la palabra confirma.** Un dato con forma conocida —fecha, sede, formato,
+categoría, rol, visibilidad— se expresa con su icono y su valor, no con un rótulo y una oración.
+El icono siempre lleva nombre accesible; nunca reemplaza información que solo el texto puede dar.
+
+**3. Una sola pieza por función.** Una entrada de cuenta (con sesión y sin ella), una acción
+dominante por pantalla, una sola navegación —el riel— y un solo lugar para cada cosa. Si dos
+controles llevan al mismo destino, uno sobra.
+
+**4. El producto no se presenta a sí mismo.** Adentro del área privada no hay encabezado
+institucional ni pie de sitio: la marca vive en el riel y la pantalla termina en su contenido. El
+encabezado con marca y pie pertenece a la portada y al acceso.
+
+**5. El estado se dice con forma.** Chip, icono, tinte o línea; la prosa explica el porqué, no
+repite el qué. Nunca un párrafo para decir «esto está en borrador».
+
+**6. Nada que no exista.** No se anuncian secciones futuras, ni se dibujan tarjetas vacías, ni se
+promete lo que la entrega no hace. Lo que falta, falta.
+
+**7. Grilla única.** Todo cuelga del mismo borde de 24 px; los renglones operativos miden 44 px y
+respiran con 8 px de sangrado. Alinear es más barato que separar con adornos.
+
+**8. La prueba de la limpieza.** Antes de cerrar una pantalla: contar sus palabras visibles,
+preguntar qué se puede quitar, y verificar que ningún dato se diga dos veces —ni en el control, ni
+en el rótulo, ni en la ayuda del campo—.
 
 ## Colors
 
@@ -461,8 +495,8 @@ decorativo lleva `aria-hidden`.
 **Do**
 
 - Componer el titular en bloques de línea y reservar el neón para una sola palabra.
-- Rotular cada bloque de datos con `label`; el lector tiene que saber qué está mirando en dos
-  segundos.
+- Rotular un bloque de datos cuando el dato no se explica solo; si el icono y el valor alcanzan,
+  alcanzan. El lector tiene que saber qué está mirando en dos segundos, no leer una explicación.
 - Usar el dorado una vez por pantalla como detalle premium.
 - Verificar cada superficie renderizada a 1440 y a 390 antes de darla por terminada.
 - Mantener el foco por teclado y los objetivos táctiles de 44px en toda superficie operativa.

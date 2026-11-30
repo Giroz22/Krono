@@ -25,7 +25,7 @@ reincidencia: se leen de ahí y, cuando el documento no alcanza, se pregunta.
 | Ruta | Qué contiene |
 | --- | --- |
 | `docs/PRODUCT.md` | Registro de producto (usuarios, propósito, límites, principios). Lo leen Impeccable e Intent. |
-| `DESIGN.md` | Sistema visual DARK NEON PREMIUM: tokens normativos y reglas. Toda pantalla nueva lo respeta. |
+| `DESIGN.md` | Sistema visual DARK NEON PREMIUM: tokens normativos, reglas e **identidad minimalista** (§ *Identidad*). Toda pantalla nueva lo respeta. |
 | `docs/SCOPE-V1.md` | Alcance de la primera versión y preguntas abiertas. |
 | `docs/rules-cmas.md` | Reglamento CMAS v13 codificado. Normativo. |
 | `docs/ARCHITECTURE.md` | Stack, dónde vive cada cosa, modelo de datos y deploy. |
@@ -83,6 +83,9 @@ Reglas de convivencia:
   en vez de implementarlo.
 - **Diseño solo en frontend.** Impeccable e Intent están cargados únicamente en
   `krono-frontend-dev`; el backend no opina sobre estética ni el frontend sobre esquema de datos.
+- **La identidad manda.** Minimalismo, iconos antes que frases y una sola pieza por función son
+  normativos (`DESIGN.md` § *Identidad*). Una pantalla que agrega texto o controles que la regla
+  no pide se rechaza en la aceptación, no se "mejora" después.
 
 ## Cómo se ejecuta el equipo
 
