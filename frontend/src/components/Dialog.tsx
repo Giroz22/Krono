@@ -15,10 +15,13 @@ export function Dialog({
   title,
   onClose,
   children,
+  size = 'md',
 }: {
   title: string
   onClose: () => void
   children: ReactNode
+  /** `lg` para ventanas de trabajo, donde hay secciones o formularios largos. */
+  size?: 'md' | 'lg'
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
@@ -75,7 +78,7 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="dialog"
+        className={size === 'lg' ? 'dialog dialog--lg' : 'dialog'}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="dialog__head">

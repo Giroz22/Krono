@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelLayout } from '@/routes/panel'
-import { PanelTournamentEditPage } from '@/routes/panel-tournament-edit'
+import { PanelTournamentPage } from '@/routes/panel-tournament'
 import type { MyTournament } from '@/features/panel/data'
 import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
 
 /**
- * Configuración del torneo en la pantalla de edición: publicar, abrir la inscripción con fecha
- * límite, elegir quién arma los equipos y crear los dos links.
+ * Configuración del torneo dentro de la ventana de edición, por secciones: publicar, abrir la
+ * inscripción con fecha límite, elegir quién arma los equipos y crear los dos links.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -89,16 +89,24 @@ function settingsClient(
   })
 }
 
-function renderEdit() {
-  return renderRoute(
+/** Abre la ventana de edición desde el detalle del torneo. */
+async function renderEdit() {
+  renderRoute(
     {
       panelLayout: <PanelLayout />,
       panel: <p>mis torneos</p>,
-      panelTournament: <p>detalle</p>,
-      panelTournamentEdit: <PanelTournamentEditPage />,
+      panelTournament: <PanelTournamentPage />,
     },
-    '/panel/torneos/copa-primavera/editar',
+    '/panel/torneos/copa-primavera',
   )
+  await userEvent.click(await screen.findByRole('button', { name: 'Editar torneo' }))
+  await screen.findByRole('dialog', { name: 'Editar torneo' })
+}
+
+/** Cambia de sección dentro de la ventana. */
+async function openSection(label: 'Datos' | 'Inscripción' | 'Links' | 'Fixture') {
+  const dialog = screen.getByRole('dialog', { name: 'Editar torneo' })
+  await userEvent.click(within(dialog).getByRole('tab', { name: label }))
 }
 
 describe('configuración del torneo', () => {
@@ -116,7 +124,8 @@ describe('configuración del torneo', () => {
     const client = settingsClient()
     mocks.client = client
 
-    renderEdit()
+    await renderEdit()
+    await openSection('Inscripción')
 
     expect(await screen.findByText('No visible al público')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
@@ -133,7 +142,8 @@ describe('configuración del torneo', () => {
     const client = settingsClient()
     mocks.client = client
 
-    renderEdit()
+    await renderEdit()
+    await openSection('Inscripción')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Abierta' }))
 
@@ -153,7 +163,8 @@ describe('configuración del torneo', () => {
     const client = settingsClient()
     mocks.client = client
 
-    renderEdit()
+    await renderEdit()
+    await openSection('Inscripción')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Se anotan solos' }))
 
@@ -168,7 +179,8 @@ describe('configuración del torneo', () => {
     const client = settingsClient()
     mocks.client = client
 
-    renderEdit()
+    await renderEdit()
+    await openSection('Links')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Crear link de staff' }))
 

@@ -33,8 +33,21 @@ export type EditableTournament = {
 }
 
 type TournamentFormProps =
-  | { mode: 'create'; profileId: string }
-  | { mode: 'edit'; tournament: EditableTournament }
+  | {
+      mode: 'create'
+      profileId: string
+      onCancel?: () => void
+      onDone?: () => void
+      /** Sin superficie propia cuando ya vive dentro de un panel o de una ventana. */
+      framed?: boolean
+    }
+  | {
+      mode: 'edit'
+      tournament: EditableTournament
+      onCancel?: () => void
+      onDone?: () => void
+      framed?: boolean
+    }
 
 /**
  * Formulario de torneo, en sus dos modos: alta y edición.
@@ -119,6 +132,9 @@ export function TournamentForm(props: TournamentFormProps) {
     mutationFn: (input: Parameters<typeof createTournament>[0]) =>
       mode === 'edit' ? updateTournament(props.tournament.id, input) : createTournament(input),
     onSuccess: async (tournament) => {
+      // En la ventana de edición, el cierre ocurre antes de navegar: no queda una ventana abierta
+      // sobre la pantalla nueva.
+      props.onDone?.()
       // Las dos listas que muestran este torneo se invalidan antes de navegar, no después.
       await queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
       if (mode === 'create') {
@@ -182,7 +198,7 @@ export function TournamentForm(props: TournamentFormProps) {
   const busy = pending.isPending
 
   return (
-    <div className="panel px-5 py-6 sm:px-7">
+    <div className={props.framed === false ? undefined : 'panel px-5 py-6 sm:px-7'}>
       <form
         noValidate
         onSubmit={handleSubmit}
@@ -302,7 +318,11 @@ export function TournamentForm(props: TournamentFormProps) {
                 ? 'Creando…'
                 : 'Crear torneo'}
           </button>
-          {mode === 'edit' ? (
+          {props.onCancel ? (
+            <button type="button" className="control-quiet" onClick={props.onCancel}>
+              Cancelar
+            </button>
+          ) : mode === 'edit' ? (
             <Link
               to="/panel/torneos/$slug"
               params={{ slug: props.tournament.slug }}

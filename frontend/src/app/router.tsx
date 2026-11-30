@@ -14,7 +14,6 @@ import {
   parseTournamentDetailSearch,
 } from '@/routes/panel-tournament'
 import { PanelTournamentNewPage } from '@/routes/panel-tournament-new'
-import { PanelTournamentEditPage } from '@/routes/panel-tournament-edit'
 import { RegisterPage } from '@/routes/register'
 
 const rootRoute = createRootRoute({
@@ -84,16 +83,6 @@ const panelTournamentRoute = createRoute({
   component: PanelTournamentPage,
 })
 
-/**
- * La edición es una pantalla hija del detalle: `<slug>/editar`. El segmento `editar` es fijo y no
- * colisiona con el slug del torneo, que no puede tener barras.
- */
-const panelTournamentEditRoute = createRoute({
-  getParentRoute: () => panelLayoutRoute,
-  path: '/torneos/$slug/editar',
-  component: PanelTournamentEditPage,
-})
-
 const panelSettingsRoute = createRoute({
   getParentRoute: () => panelLayoutRoute,
   path: '/ajustes',
@@ -136,7 +125,6 @@ const routeTree = rootRoute.addChildren([
     panelSettingsRoute,
     panelTournamentNewRoute,
     panelTournamentRoute,
-    panelTournamentEditRoute,
   ]),
   adminRoute,
 ])

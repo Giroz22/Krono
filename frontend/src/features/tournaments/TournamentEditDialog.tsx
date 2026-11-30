@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { Dialog } from '@/components/Dialog'
+import { TournamentForm, type EditableTournament } from './TournamentForm'
+import {
+  TournamentFixtureGeneration,
+  TournamentInvites,
+  TournamentRegistrationSettings,
+} from './TournamentSettings'
+import type { TournamentDetail } from './tournamentDetail'
+
+type Section = 'data' | 'registration' | 'links' | 'fixture'
+
+const SECTIONS: { id: Section; label: string }[] = [
+  { id: 'data', label: 'Datos' },
+  { id: 'registration', label: 'Inscripción' },
+  { id: 'links', label: 'Links' },
+  { id: 'fixture', label: 'Fixture' },
+]
+
+/**
+ * Ventana de edición del torneo.
+ *
+ * Es la misma pantalla del torneo, no una página aparte: se abre sobre el detalle y no se pierde el
+ * contexto. Adentro hay **secciones** con su barra arriba —datos, inscripción, links y fixture—,
+ * porque mezclar el formulario con la publicación y los enlaces en una sola columna era un muro.
+ */
+export function TournamentEditDialog({
+  tournament,
+  onClose,
+}: {
+  tournament: TournamentDetail
+  onClose: () => void
+}) {
+  const [section, setSection] = useState<Section>('data')
+
+  return (
+    <Dialog title="Editar torneo" size="lg" onClose={onClose}>
+      <div role="tablist" aria-label="Secciones de la edición" className="dialog-tabs">
+        {SECTIONS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            id={`edit-tab-${item.id}`}
+            aria-selected={section === item.id}
+            aria-controls={`edit-panel-${item.id}`}
+            className="dialog-tabs__tab"
+            onClick={() => setSection(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div
+        role="tabpanel"
+        id={`edit-panel-${section}`}
+        aria-labelledby={`edit-tab-${section}`}
+        className="mt-5"
+      >
+        {section === 'data' ? (
+          <TournamentForm
+            mode="edit"
+            framed={false}
+            tournament={tournament as unknown as EditableTournament}
+            onCancel={onClose}
+            onDone={onClose}
+          />
+        ) : null}
+        {section === 'registration' ? (
+          <TournamentRegistrationSettings tournament={tournament} />
+        ) : null}
+        {section === 'links' ? <TournamentInvites tournament={tournament} /> : null}
+        {section === 'fixture' ? <TournamentFixtureGeneration tournament={tournament} /> : null}
+      </div>
+    </Dialog>
+  )
+}

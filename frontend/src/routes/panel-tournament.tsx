@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useState } from 'react'
 import { Link, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
@@ -20,6 +21,7 @@ import { StatusChip } from '@/components/StatusChip'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
+import { TournamentEditDialog } from '@/features/tournaments/TournamentEditDialog'
 import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
@@ -60,6 +62,7 @@ export function PanelTournamentPage() {
   const { created, updated } = useSearch({ from: '/panel/torneos/$slug' })
   const query = useQuery(tournamentBySlugQuery(slug))
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const [editing, setEditing] = useState(false)
 
   // Al llegar desde el alta, el foco entra en el nombre del torneo recién creado: en una SPA el
   // cambio de pantalla no se anuncia solo, y la persona necesita saber que la acción funcionó.
@@ -177,33 +180,21 @@ export function PanelTournamentPage() {
           {tournament.name}
         </h1>
         <span className="rise flex items-center gap-3" style={{ animationDelay: '90ms' }}>
-          <span
-            className="inline-flex items-center"
-            title={visibilityLabel}
-            aria-label={visibilityLabel}
-            role="img"
-          >
-            <VisibilityIcon
-              aria-hidden
-              className={isPublic ? 'icon text-emerald' : 'icon text-frost-dim'}
-              size={16}
-            />
-          </span>
-          <StatusChip status={tournament.status} />
           {canEdit ? (
-            <Link
-              to="/panel/torneos/$slug/editar"
-              params={{ slug }}
+            <button
+              type="button"
               className="icon-action"
               aria-label="Editar torneo"
               title="Editar torneo"
+              onClick={() => setEditing(true)}
             >
               <Pencil aria-hidden className="icon" size={16} />
-            </Link>
+            </button>
           ) : null}
         </span>
       </div>
 
+      {/* Estado y visibilidad con los demás datos del torneo: es información, no una acción. */}
       <ul className="rise mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
         {facts.map(({ icon: Icon, text }) => (
           <li key={text} className="flex items-center gap-2 text-sm text-frost-dim">
@@ -211,10 +202,29 @@ export function PanelTournamentPage() {
             {text}
           </li>
         ))}
+        <li className="flex items-center gap-2 text-sm text-frost-dim">
+            <span
+              className="inline-flex items-center"
+              title={visibilityLabel}
+              aria-label={visibilityLabel}
+              role="img"
+            >
+              <VisibilityIcon
+                aria-hidden
+                className={isPublic ? 'icon text-emerald' : 'icon text-frost-dim'}
+                size={16}
+              />
+            </span>
+          <StatusChip status={tournament.status} />
+        </li>
       </ul>
 
       {/* El torneo se lee en capas: equipos, cómo se juega y —cuando exista el plantel— quiénes
           juegan. Las pestañas cambian la vista sin salir del torneo. */}
+      {editing ? (
+        <TournamentEditDialog tournament={tournament} onClose={() => setEditing(false)} />
+      ) : null}
+
       <TournamentTabs
         tabs={[
           {

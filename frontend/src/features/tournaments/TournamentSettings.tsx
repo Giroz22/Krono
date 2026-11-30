@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, EyeOff, Globe, Link2, ListTree, Trash2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
-import type { TournamentDetail } from './tournamentDetail'
 import {
   createInvite,
   invitesQuery,
@@ -15,27 +14,34 @@ import {
   type InviteKind,
   type TeamMode,
 } from './invites'
+import type { TournamentDetail } from './tournamentDetail'
 
 /**
- * Configuración del torneo: publicación, ventana de inscripción, modo de equipos y links.
+ * Configuración del torneo, repartida en las secciones de la ventana de edición.
  *
- * Vive en la pantalla de edición y no en el detalle: son las reglas del torneo, no su lectura. El
- * estado se dice con forma —chip, ojo, interruptor de dos opciones— y el texto queda para lo que
- * el icono no puede decir: la fecha de cierre y la URL del link.
+ * Cada bloque hace una sola cosa y se muestra en su pestaña: publicación e inscripción, links y
+ * fixture. Comparten el mismo criterio de invalidación —torneo, panel y la consulta propia— para
+ * que la pantalla de atrás quede al día sin recargar.
  */
-export function TournamentSettings({ tournament }: { tournament: TournamentDetail }) {
+
+function useTournamentInvalidation(tournamentId: string) {
   const queryClient = useQueryClient()
-  const notice = useFeedback()
-  const [copied, setCopied] = useState<string | null>(null)
-
-  const invites = useQuery(invitesQuery(tournament.id))
-  const matches = useQuery(matchesQuery(tournament.id))
-
-  function invalidateAll() {
+  return () => {
     void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
     void queryClient.invalidateQueries({ queryKey: ['panel', 'my-tournaments'] })
-    void queryClient.invalidateQueries({ queryKey: ['panel', 'invites', tournament.id] })
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'invites', tournamentId] })
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournamentId] })
   }
+}
+
+/** Publicación, ventana de inscripción y quién arma los equipos. */
+export function TournamentRegistrationSettings({
+  tournament,
+}: {
+  tournament: TournamentDetail
+}) {
+  const notice = useFeedback()
+  const invalidateAll = useTournamentInvalidation(tournament.id)
 
   const publish = useMutation({
     mutationFn: () =>
@@ -46,7 +52,8 @@ export function TournamentSettings({ tournament }: { tournament: TournamentDetai
       invalidateAll()
       notice.announce({
         tone: 'success',
-        message: tournament.status === 'draft' ? 'El torneo ya es público.' : 'El torneo volvió a borrador.',
+        message:
+          tournament.status === 'draft' ? 'El torneo ya es público.' : 'El torneo volvió a borrador.',
       })
     },
     onError: () => notice.announce({ tone: 'error', message: 'No pudimos cambiar la publicación.' }),
@@ -65,34 +72,6 @@ export function TournamentSettings({ tournament }: { tournament: TournamentDetai
     onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardar la inscripción.' }),
   })
 
-  const invite = useMutation({
-    mutationFn: (kind: InviteKind) => createInvite({ tournamentId: tournament.id, kind }),
-    onSuccess: () => {
-      invalidateAll()
-      notice.announce({ tone: 'success', message: 'Link creado.' })
-    },
-    onError: () => notice.announce({ tone: 'error', message: 'No pudimos crear el link.' }),
-  })
-
-  const fixture = useMutation({
-    mutationFn: (replace: boolean) => generateFixture(tournament.id, replace),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournament.id] })
-      notice.announce({ tone: 'success', message: 'Fixture generado.' })
-    },
-    onError: (failure) =>
-      notice.announce({ tone: 'error', message: fixtureErrorMessage(failure) }),
-  })
-
-  const revoke = useMutation({
-    mutationFn: revokeInvite,
-    onSuccess: () => {
-      invalidateAll()
-      notice.announce({ tone: 'success', message: 'Link revocado.' })
-    },
-    onError: () => notice.announce({ tone: 'error', message: 'No pudimos revocar el link.' }),
-  })
-
   const registrationOpen = tournament.registration_open
   const closesOn = tournament.registration_closes_on ?? ''
 
@@ -103,6 +82,123 @@ export function TournamentSettings({ tournament }: { tournament: TournamentDetai
       registrationClosesOn: next.closesOn ?? closesOn,
     })
   }
+
+  return (
+    <section aria-label="Publicación e inscripción" className="flex flex-col gap-6">
+      {/* Publicación: el ojo dice el estado; la acción es la transición. */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-sm text-frost">
+          {tournament.status === 'draft' ? (
+            <EyeOff aria-hidden className="icon text-frost-dim" size={16} />
+          ) : (
+            <Globe aria-hidden className="icon text-emerald" size={16} />
+          )}
+          {tournament.status === 'draft' ? 'No visible al público' : 'Visible al público'}
+        </p>
+        <button
+          type="button"
+          className="control"
+          onClick={() => publish.mutate()}
+          disabled={publish.isPending}
+        >
+          {tournament.status === 'draft' ? 'Publicar' : 'Volver a borrador'}
+        </button>
+      </div>
+
+      <hr className="rule" />
+
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <span className="label">Inscripción</span>
+          <div className="segmented" role="group" aria-label="Inscripción">
+            <button
+              type="button"
+              className="segmented-item px-3 text-sm normal-case tracking-normal"
+              aria-pressed={registrationOpen}
+              onClick={() => saveRegistration({ open: true })}
+              disabled={settings.isPending}
+            >
+              Abierta
+            </button>
+            <button
+              type="button"
+              className="segmented-item px-3 text-sm normal-case tracking-normal"
+              aria-pressed={!registrationOpen}
+              onClick={() => saveRegistration({ open: false })}
+              disabled={settings.isPending}
+            >
+              Cerrada
+            </button>
+          </div>
+        </div>
+
+        <label className="field w-full max-w-[16rem]">
+          <span className="label">Cierra el</span>
+          <input
+            type="date"
+            className="field-input"
+            value={closesOn}
+            onChange={(event) => saveRegistration({ closesOn: event.target.value })}
+            disabled={settings.isPending}
+          />
+        </label>
+      </div>
+
+      <hr className="rule" />
+
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <span className="label">Equipos</span>
+        <div className="segmented" role="group" aria-label="Quién crea los equipos">
+          <button
+            type="button"
+            className="segmented-item px-3 text-sm normal-case tracking-normal"
+            aria-pressed={tournament.team_mode === 'organizer'}
+            onClick={() => saveRegistration({ mode: 'organizer' })}
+            disabled={settings.isPending}
+          >
+            Los armo yo
+          </button>
+          <button
+            type="button"
+            className="segmented-item px-3 text-sm normal-case tracking-normal"
+            aria-pressed={tournament.team_mode === 'delegate'}
+            onClick={() => saveRegistration({ mode: 'delegate' })}
+            disabled={settings.isPending}
+          >
+            Se anotan solos
+          </button>
+        </div>
+      </div>
+
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </section>
+  )
+}
+
+/** Los dos links de invitación, con su estado y sus acciones. */
+export function TournamentInvites({ tournament }: { tournament: TournamentDetail }) {
+  const notice = useFeedback()
+  const invalidateAll = useTournamentInvalidation(tournament.id)
+  const [copied, setCopied] = useState<string | null>(null)
+  const invites = useQuery(invitesQuery(tournament.id))
+
+  const invite = useMutation({
+    mutationFn: (kind: InviteKind) => createInvite({ tournamentId: tournament.id, kind }),
+    onSuccess: () => {
+      invalidateAll()
+      notice.announce({ tone: 'success', message: 'Link creado.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos crear el link.' }),
+  })
+
+  const revoke = useMutation({
+    mutationFn: revokeInvite,
+    onSuccess: () => {
+      invalidateAll()
+      notice.announce({ tone: 'success', message: 'Link revocado.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos revocar el link.' }),
+  })
 
   async function copy(token: string) {
     try {
@@ -118,152 +214,70 @@ export function TournamentSettings({ tournament }: { tournament: TournamentDetai
   const registrationInvite = invites.data?.find((row) => row.kind === 'registration')
 
   return (
-    <section aria-labelledby="torneo-ajustes" className="mt-10">
-      <h2 id="torneo-ajustes" className="label">
-        Publicación e inscripción
-      </h2>
-      <hr className="rule mt-3" />
+    <section aria-label="Links de invitación" className="flex flex-col gap-4">
+      <InviteRow
+        label="Link de staff"
+        kind="staff"
+        token={staffInvite?.token ?? null}
+        copied={copied === staffInvite?.token}
+        busy={invite.isPending || revoke.isPending}
+        onCreate={() => invite.mutate('staff')}
+        onCopy={() => staffInvite && void copy(staffInvite.token)}
+        onRevoke={() => staffInvite && revoke.mutate(staffInvite.id)}
+      />
+      <InviteRow
+        label="Link de inscripción"
+        kind="registration"
+        token={registrationInvite?.token ?? null}
+        copied={copied === registrationInvite?.token}
+        busy={invite.isPending || revoke.isPending}
+        onCreate={() => invite.mutate('registration')}
+        onCopy={() => registrationInvite && void copy(registrationInvite.token)}
+        onRevoke={() => registrationInvite && revoke.mutate(registrationInvite.id)}
+      />
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </section>
+  )
+}
 
-      <div className="mt-5 flex flex-col gap-6">
-        {/* Publicación: el ojo dice el estado; la acción es la transición. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-sm text-frost">
-            {tournament.status === 'draft' ? (
-              <EyeOff aria-hidden className="icon text-frost-dim" size={16} />
-            ) : (
-              <Globe aria-hidden className="icon text-emerald" size={16} />
-            )}
-            {tournament.status === 'draft' ? 'No visible al público' : 'Visible al público'}
-          </p>
-          <button
-            type="button"
-            className="control"
-            onClick={() => publish.mutate()}
-            disabled={publish.isPending}
-          >
-            {tournament.status === 'draft' ? 'Publicar' : 'Volver a borrador'}
-          </button>
-        </div>
+/** Fixture: cuántos cruces hay y el botón para armarlo o rehacerlo. */
+export function TournamentFixtureGeneration({ tournament }: { tournament: TournamentDetail }) {
+  const notice = useFeedback()
+  const matches = useQuery(matchesQuery(tournament.id))
+  const queryClient = useQueryClient()
 
-        <hr className="rule" />
+  const fixture = useMutation({
+    mutationFn: (replace: boolean) => generateFixture(tournament.id, replace),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournament.id] })
+      notice.announce({ tone: 'success', message: 'Fixture generado.' })
+    },
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: fixtureErrorMessage(failure) }),
+  })
 
-        {/* Ventana de inscripción: dos opciones y una fecha. */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="flex flex-col gap-2">
-            <span className="label">Inscripción</span>
-            <div className="segmented" role="group" aria-label="Inscripción">
-              <button
-                type="button"
-                className="segmented-item px-3 text-sm normal-case tracking-normal"
-                aria-pressed={registrationOpen}
-                onClick={() => saveRegistration({ open: true })}
-                disabled={settings.isPending}
-              >
-                Abierta
-              </button>
-              <button
-                type="button"
-                className="segmented-item px-3 text-sm normal-case tracking-normal"
-                aria-pressed={!registrationOpen}
-                onClick={() => saveRegistration({ open: false })}
-                disabled={settings.isPending}
-              >
-                Cerrada
-              </button>
-            </div>
-          </div>
-
-          <label className="field w-full max-w-[16rem]">
-            <span className="label">Cierra el</span>
-            <input
-              type="date"
-              className="field-input"
-              value={closesOn}
-              onChange={(event) => saveRegistration({ closesOn: event.target.value })}
-              disabled={settings.isPending}
-            />
-          </label>
-        </div>
-
-        <hr className="rule" />
-
-        {/* Quién arma los equipos. */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <span className="label">Equipos</span>
-          <div className="segmented" role="group" aria-label="Quién crea los equipos">
-            <button
-              type="button"
-              className="segmented-item px-3 text-sm normal-case tracking-normal"
-              aria-pressed={tournament.team_mode === 'organizer'}
-              onClick={() => saveRegistration({ mode: 'organizer' })}
-              disabled={settings.isPending}
-            >
-              Los armo yo
-            </button>
-            <button
-              type="button"
-              className="segmented-item px-3 text-sm normal-case tracking-normal"
-              aria-pressed={tournament.team_mode === 'delegate'}
-              onClick={() => saveRegistration({ mode: 'delegate' })}
-              disabled={settings.isPending}
-            >
-              Se anotan solos
-            </button>
-          </div>
-        </div>
-
-        <hr className="rule" />
-
-        {/* Fixture: se genera con los equipos cargados y se puede rehacer mientras no haya
-            resultados. El dibujo del cuadro es la pantalla siguiente. */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-sm text-frost">
-            <ListTree aria-hidden className="icon text-frost-dim" size={16} />
-            Fixture
-            <span className="text-frost-dim">
-              {matches.data ? `${matches.data.length} partidos` : '—'}
-            </span>
-          </p>
-          <button
-            type="button"
-            className="control"
-            onClick={() => fixture.mutate(Boolean(matches.data?.length))}
-            disabled={fixture.isPending || matches.isPending}
-          >
-            {fixture.isPending
-              ? 'Generando…'
-              : matches.data?.length
-                ? 'Regenerar fixture'
-                : 'Generar fixture'}
-          </button>
-        </div>
-
-        <hr className="rule" />
-
-        {/* Los dos links, cada uno con su estado. */}
-        <div className="flex flex-col gap-4">
-          <InviteRow
-            label="Link de staff"
-            kind="staff"
-            token={staffInvite?.token ?? null}
-            copied={copied === staffInvite?.token}
-            busy={invite.isPending || revoke.isPending}
-            onCreate={() => invite.mutate('staff')}
-            onCopy={() => staffInvite && void copy(staffInvite.token)}
-            onRevoke={() => staffInvite && revoke.mutate(staffInvite.id)}
-          />
-          <InviteRow
-            label="Link de inscripción"
-            kind="registration"
-            token={registrationInvite?.token ?? null}
-            copied={copied === registrationInvite?.token}
-            busy={invite.isPending || revoke.isPending}
-            onCreate={() => invite.mutate('registration')}
-            onCopy={() => registrationInvite && void copy(registrationInvite.token)}
-            onRevoke={() => registrationInvite && revoke.mutate(registrationInvite.id)}
-          />
-        </div>
-      </div>
+  return (
+    <section aria-label="Fixture" className="flex flex-col gap-4">
+      <p className="flex items-center gap-2 text-sm text-frost">
+        <ListTree aria-hidden className="icon text-frost-dim" size={16} />
+        {matches.data ? `${matches.data.length} partidos` : 'Sin fixture generado'}
+      </p>
+      <p className="text-sm text-frost-dim">
+        Se arma con los equipos cargados, según el formato del torneo. Regenerarlo reemplaza el
+        cuadro; con resultados cargados ya no se puede.
+      </p>
+      <button
+        type="button"
+        className="control self-start"
+        onClick={() => fixture.mutate(Boolean(matches.data?.length))}
+        disabled={fixture.isPending || matches.isPending}
+      >
+        {fixture.isPending
+          ? 'Generando…'
+          : matches.data?.length
+            ? 'Regenerar fixture'
+            : 'Generar fixture'}
+      </button>
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>

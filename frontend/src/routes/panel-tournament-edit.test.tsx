@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelLayout } from '@/routes/panel'
-import { PanelTournamentEditPage } from '@/routes/panel-tournament-edit'
 import { PanelTournamentPage } from '@/routes/panel-tournament'
 import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
@@ -68,20 +67,18 @@ function editClient(
   })
 }
 
-function renderEdit(path = '/panel/torneos/copa-primavera/editar') {
-  return renderRoute(
+/** Abre la ventana de edición desde el detalle. */
+async function renderEdit() {
+  renderRoute(
     {
       panelLayout: <PanelLayout />,
       panel: <p>mis torneos</p>,
       panelTournament: <PanelTournamentPage />,
-      panelTournamentEdit: <PanelTournamentEditPage />,
     },
-    path,
+    '/panel/torneos/copa-primavera',
   )
-}
-
-function field(name: string): HTMLElement {
-  return screen.getByLabelText(name)
+  await userEvent.click(await screen.findByRole('button', { name: 'Editar torneo' }))
+  return screen.findByRole('dialog', { name: 'Editar torneo' })
 }
 
 describe('edición de un torneo', () => {
@@ -95,19 +92,18 @@ describe('edición de un torneo', () => {
     mocks.client = null
   })
 
-  it('arranca con los datos del torneo cargados', async () => {
-    renderEdit()
+  it('arranca con los datos del torneo cargados, en una ventana', async () => {
+    const dialog = await renderEdit()
 
     await waitFor(() => {
-      expect(field('Nombre del torneo')).toHaveValue('Copa Primavera')
+      expect(within(dialog).getByLabelText('Nombre del torneo')).toHaveValue('Copa Primavera')
     })
-    expect(field('Categoría')).toHaveValue('mixed')
-    expect(field('Formato')).toHaveValue('groups_playoff')
-    expect(field('Fecha de inicio')).toHaveValue('2027-03-14')
-    expect(field('Fecha de fin')).toHaveValue('2027-03-15')
-    expect(field('Sede')).toHaveValue('Pileta del Club')
-    // La acción dice qué hace, no "enviar".
-    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Categoría')).toHaveValue('mixed')
+    expect(within(dialog).getByLabelText('Formato')).toHaveValue('groups_playoff')
+    expect(within(dialog).getByLabelText('Fecha de inicio')).toHaveValue('2027-03-14')
+    expect(within(dialog).getByLabelText('Fecha de fin')).toHaveValue('2027-03-15')
+    expect(within(dialog).getByLabelText('Sede')).toHaveValue('Pileta del Club')
   })
 
   it('guarda los cambios con la RPC de edición y vuelve al detalle', async () => {
@@ -116,12 +112,12 @@ describe('edición de un torneo', () => {
     })
     mocks.client = client
 
-    renderEdit()
+    const dialog = await renderEdit()
 
-    const name = await screen.findByLabelText('Nombre del torneo')
+    const name = within(dialog).getByLabelText('Nombre del torneo')
     await userEvent.clear(name)
     await userEvent.type(name, 'Copa de Otoño')
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
 
     await waitFor(() => {
       expect(client.rpcCalls).toHaveLength(1)
@@ -145,15 +141,20 @@ describe('edición de un torneo', () => {
     expect(await screen.findByText('Guardamos los cambios.')).toBeInTheDocument()
   })
 
-  it('un torneo que la persona no administra no se puede editar', async () => {
+  it('un torneo que la persona no administra no ofrece la edición', async () => {
     mocks.client = editClient([{ ...tournament, my_role: 'scorer' }])
 
-    renderEdit()
+    renderRoute(
+      {
+        panelLayout: <PanelLayout />,
+        panel: <p>mis torneos</p>,
+        panelTournament: <PanelTournamentPage />,
+      },
+      '/panel/torneos/copa-primavera',
+    )
 
-    await waitFor(() => {
-      expect(screen.getByText('No podés editar este torneo.')).toBeInTheDocument()
-    })
-    expect(screen.queryByLabelText('Nombre del torneo')).not.toBeInTheDocument()
+    await screen.findByRole('heading', { name: 'Copa Primavera' })
+    expect(screen.queryByRole('button', { name: 'Editar torneo' })).not.toBeInTheDocument()
   })
 
   it('traduce el rechazo del servidor sin mostrar el código', async () => {
@@ -161,19 +162,19 @@ describe('edición de un torneo', () => {
       error: { code: 'KR013', message: 'tournament_not_editable' },
     })
 
-    renderEdit()
+    const dialog = await renderEdit()
 
-    const name = await screen.findByLabelText('Nombre del torneo')
+    const name = within(dialog).getByLabelText('Nombre del torneo')
     await userEvent.clear(name)
     await userEvent.type(name, 'Copa Nueva')
-    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Solo quien administra el torneo puede cambiar sus datos.')
     expect(alert).not.toHaveTextContent('KR013')
   })
 
-  it('el detalle ofrece editar solo a quien administra', async () => {
+  it('el detalle abre la edición en una ventana, no en otra página', async () => {
     mocks.client = editClient([{ ...tournament, my_role: 'owner' }])
     renderRoute(
       {
@@ -184,8 +185,11 @@ describe('edición de un torneo', () => {
       '/panel/torneos/copa-primavera',
     )
 
-    const action = await screen.findByRole('link', { name: 'Editar torneo' })
-    expect(action).toHaveAttribute('href', '/panel/torneos/copa-primavera/editar')
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar torneo' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Editar torneo' })
+    // La ventana se abre sobre el detalle: el titular sigue detrás y no hay navegación.
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getByRole('heading', { name: 'Copa Primavera' })).toBeInTheDocument()
   })
 
   it('el anotador ve el torneo pero no el acceso a editar', async () => {
@@ -200,7 +204,6 @@ describe('edición de un torneo', () => {
     )
 
     await screen.findByRole('heading', { name: 'Copa Primavera' })
-    const main = within(screen.getByRole('main'))
-    expect(main.queryByRole('link', { name: 'Editar torneo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar torneo' })).not.toBeInTheDocument()
   })
 })
