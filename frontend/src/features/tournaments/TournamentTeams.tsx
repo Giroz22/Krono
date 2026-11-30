@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, Users } from 'lucide-react'
+import { ChevronRight, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
 import { TextField } from '@/components/FormField'
@@ -97,7 +97,7 @@ export function TournamentTeams({
       ) : query.isError ? (
         <p className="mt-4 text-sm text-frost-dim">
           No pudimos cargar los equipos.{' '}
-          <button type="button" className="link-quiet text-sm" onClick={() => void query.refetch()}>
+          <button type="button" className="link-quiet text-action text-sm" onClick={() => void query.refetch()}>
             Reintentar
           </button>
         </p>
@@ -130,7 +130,8 @@ export function TournamentTeams({
                     className="row-button"
                     onClick={() => setOpenTeamId(team.id)}
                   >
-                    {team.name}
+                    <span className="truncate">{team.name}</span>
+                    <ChevronRight aria-hidden className="icon row-button__chevron" size={16} />
                   </button>
                 </li>
               ))}
@@ -221,22 +222,29 @@ function TeamDialog({
             />
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <button type="button" className="control" onClick={() => setEditing(true)}>
+              <button
+                type="button"
+                className="control"
+                data-tone="edit"
+                onClick={() => setEditing(true)}
+              >
+                <Pencil aria-hidden className="icon" size={16} />
                 Editar equipo
               </button>
               {confirmingDelete ? (
                 <span className="flex items-center gap-3">
                   <button
                     type="button"
-                    className="link-quiet text-sm"
+                    className="link-quiet text-action text-sm"
                     onClick={onDelete}
                     disabled={busy}
                   >
+                    <Trash2 aria-hidden className="icon" size={16} />
                     Confirmar baja
                   </button>
                   <button
                     type="button"
-                    className="link-quiet text-sm"
+                    className="link-quiet text-action text-sm"
                     onClick={() => setConfirmingDelete(false)}
                   >
                     No
@@ -245,9 +253,12 @@ function TeamDialog({
               ) : (
                 <button
                   type="button"
-                  className="link-quiet text-sm text-danger"
+                  className="link-quiet text-action text-sm"
+                  data-tone="danger"
+                  style={{ color: 'var(--danger)' }}
                   onClick={() => setConfirmingDelete(true)}
                 >
+                  <Trash2 aria-hidden className="icon" size={16} />
                   Eliminar equipo
                 </button>
               )}

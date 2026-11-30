@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, UserRound } from 'lucide-react'
+import { ChevronRight, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
 import { SelectField, TextField } from '@/components/FormField'
@@ -125,6 +125,7 @@ export function TournamentPlayers({
                   {player.last_name ? ` ${player.last_name}` : ''}
                 </span>
                 <span className="row-button__meta">{teamName.get(player.team_id) ?? 'Sin equipo'}</span>
+                <ChevronRight aria-hidden className="icon row-button__chevron" size={16} />
               </button>
             </li>
           ))}
@@ -219,22 +220,29 @@ function PlayerDialog({
             <>
               <hr className="rule my-4" />
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <button type="button" className="control" onClick={() => setEditing(true)}>
+                <button
+                  type="button"
+                  className="control"
+                  data-tone="edit"
+                  onClick={() => setEditing(true)}
+                >
+                  <Pencil aria-hidden className="icon" size={16} />
                   Editar deportista
                 </button>
                 {confirmingDelete ? (
                   <span className="flex items-center gap-3">
                     <button
                       type="button"
-                      className="link-quiet text-sm"
+                      className="link-quiet text-action text-sm"
                       onClick={onDelete}
                       disabled={busy}
                     >
+                      <Trash2 aria-hidden className="icon" size={16} />
                       Confirmar baja
                     </button>
                     <button
                       type="button"
-                      className="link-quiet text-sm"
+                      className="link-quiet text-action text-sm"
                       onClick={() => setConfirmingDelete(false)}
                     >
                       No
@@ -243,9 +251,10 @@ function PlayerDialog({
                 ) : (
                   <button
                     type="button"
-                    className="link-quiet text-sm text-danger"
+                    className="link-quiet text-action text-sm"
                     onClick={() => setConfirmingDelete(true)}
                   >
+                    <Trash2 aria-hidden className="icon" size={16} />
                     Eliminar del torneo
                   </button>
                 )}

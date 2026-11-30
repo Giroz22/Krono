@@ -403,6 +403,20 @@
     box-shadow: none;
   }
 
+  /* Editar es una acción de construcción: turquesa del sistema, el mismo tono que el foco. La baja
+     va en `danger`, así las dos nunca se confunden en la misma fila de acciones. */
+  .control[data-tone="edit"]:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent-focus) 55%, transparent);
+    background-color: color-mix(in srgb, var(--accent-focus) 10%, transparent);
+    color: var(--accent-focus);
+  }
+
+  .control[data-tone="edit"]:hover:not(:disabled) {
+    border-color: var(--accent-focus);
+    background-color: color-mix(in srgb, var(--accent-focus) 18%, transparent);
+    box-shadow: none;
+  }
+
   /* La acción dominante de una pantalla: bloque sólido, sin encender otro neón.
      De noche es claro sobre oscuro; de día es tinta sobre claro. El rol cambia, no el gesto. */
   .control-primary {
@@ -1998,21 +2012,65 @@
     gap: 0.75rem;
     width: 100%;
     min-height: 44px;
+    padding-inline: 0.5rem;
+    margin-inline: -0.5rem;
     border: 0;
     border-radius: var(--radius-control);
     background: none;
     font-size: 0.875rem;
     color: var(--text-strong);
     text-align: start;
+    /* Es un botón, pero se lee como una fila: el cursor y el hover son lo que avisa que se toca. */
+    cursor: pointer;
     transition: background-color 160ms ease;
   }
 
   .row-button:hover {
-    background-color: var(--rail-row-wash);
+    background-color: color-mix(in srgb, var(--text-strong) 9%, transparent);
+  }
+
+  .row-button:active {
+    background-color: color-mix(in srgb, var(--text-strong) 14%, transparent);
+  }
+
+  /* El chevron vive apagado y se enciende al pasar: la fila dice "hay algo adentro" sin sumar
+     iconos permanentes a una lista que se lee de corrido. */
+  .row-button__chevron {
+    flex: none;
+    color: var(--text-dim);
+    opacity: 0;
+    transform: translateX(-2px);
+    transition: opacity 160ms ease, transform 160ms ease;
+  }
+
+  .row-button:hover .row-button__chevron,
+  .row-button:focus-visible .row-button__chevron {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Acción de texto con tono: la baja se lee en rojo sin dejar de ser una acción de texto. */
+  .link-quiet[data-tone="danger"] {
+    color: var(--danger);
+    text-decoration-color: color-mix(in srgb, var(--danger) 70%, transparent);
+  }
+
+  .link-quiet[data-tone="danger"]:hover {
+    color: var(--danger);
+    text-decoration-color: var(--danger);
+  }
+
+  /* Acción de texto con icono: se mantienen en una línea y conservan el alto táctil. */
+  .text-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
   }
 
   .row-button__meta {
     flex: none;
+    margin-inline-start: auto;
     font-size: 0.8125rem;
     color: var(--text-dim);
   }
