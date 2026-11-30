@@ -362,8 +362,9 @@ px, nombre visible y chevron; al abrirlo, un desplegable con el nombre completo,
 corresponda a su contexto. En el encabezado de las rutas públicas navega —*Mi panel*, *Mi perfil*,
 *Administración* si la sesión es administradora— y cierra con *Salir*. En el riel del área privada
 **no repite destinos** —el riel ya tiene *Mis torneos*, *Ajustes* y *Administración* a pocos px— y
-el menú queda para lo que es solo de la persona: la fila *Apariencia* y *Salir*. Duplicar un destino
-no es una comodidad: es una decisión que nadie tomó. `aria-haspopup` y `aria-expanded` en el disparador; el foco entra en el primer
+el menú queda para lo que es solo de la persona: la fila *Apariencia*, *Ajustes* (su configuración,
+no un apartado de trabajo) y *Salir*. Duplicar un destino no es una comodidad: es una decisión que
+nadie tomó. `aria-haspopup` y `aria-expanded` en el disparador; el foco entra en el primer
 destino, vuelve al disparador con Escape y el menú se cierra al tabular afuera o al hacer clic en otra
 parte. La lista es un `ul` de enlaces y botones reales: sin `role="menu"` no se promete el patrón
 completo de menús. El nombre del disparador se trunca con elipsis —el completo vive en el `title` y en
@@ -399,13 +400,12 @@ icono encendido: en una columna el estado se marca como fila, no con la línea d
 una fila horizontal. El neón queda para el titular; el icono activo usa `--rail-active-ink`
 (`accent-line` de noche, el verde de tinta de día).
 
-Al pie, anclado abajo por `margin-block-start: auto`: *Ajustes* —configuración de la persona, no un
-apartado de trabajo— y, **debajo de la regla y fuera del `nav`**, una sola pieza: la entrada de
-cuenta. La apariencia y la salida no cuelgan de la columna, viven **dentro de su menú**: son de la
-persona y no de la pantalla, y el riel deja de competir con un tercer bloque de controles. El
-regreso a la portada no ocupa un renglón aparte: lo hace la marca. *Administración* solo existe
-para una sesión administradora: la ruta responde 404 a quien no lo es y el riel tampoco anuncia la
-puerta.
+El riel es **solo navegación de trabajo**: *Mis torneos* y, si la sesión es administradora,
+*Administración*. Nada más cuelga de la columna. Al pie, separada por la regla, va una sola pieza:
+la entrada de cuenta. *Ajustes*, la apariencia y la salida viven **dentro de su menú**: son de la
+persona y no de la pantalla, y el riel deja de competir con un tercer bloque de controles. Por eso
+`/panel/ajustes` no marca ningún destino del riel. El regreso a la portada no ocupa un renglón
+aparte: lo hace la marca.
 
 En escritorio el riel tiene **dos formas visibles**: expandido (232 px) y **minimizado** (72 px,
 solo iconos). Minimizado no es oculto: el riel sigue en el DOM, en el árbol accesible y tabulable,

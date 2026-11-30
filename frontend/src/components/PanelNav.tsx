@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Settings, ShieldCheck, Trophy } from 'lucide-react'
+import { ShieldCheck, Trophy } from 'lucide-react'
 import { panelSection } from '@/lib/panelNav'
 
 /**
@@ -12,10 +12,9 @@ import { panelSection } from '@/lib/panelNav'
  * `Administración` solo existe para una sesión administradora: la ruta responde 404 a quien no lo
  * es y el riel tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se muestra.
  *
- * `Ajustes` no está en la lista de arriba: vive al pie, sobre la regla, porque es configuración de
- * la persona y no un apartado de trabajo. Debajo de la regla va el pie de cuenta —apariencia,
- * cuenta y cerrar sesión—, que arma `PanelRail`: son preferencias y acciones, no destinos. El
- * regreso a la portada tampoco ocupa un renglón acá: lo hace la marca del riel.
+ * Acá solo hay destinos de trabajo. *Ajustes* no está: es configuración de la persona y vive en su
+ * menú, junto a la apariencia y la salida (`AccountMenu scope="panel"`). El regreso a la portada
+ * tampoco ocupa un renglón: lo hace la marca del riel.
  *
  * Las etiquetas no se borran al minimizar: se ocultan visualmente (`.sr-only`), así el nombre
  * accesible de cada enlace sigue siendo el texto completo en cualquier estado del riel. El
@@ -25,8 +24,8 @@ import { panelSection } from '@/lib/panelNav'
  * aunque el riel se achique o se cierre en pantalla angosta, para que esa referencia no se rompa.
  *
  * El apartado actual se calcula con `panelSection` sobre la ruta: *Mis torneos* también es el
- * apartado del alta y del detalle de un torneo (`/panel/torneos/*`), y `Ajustes` no se marca en
- * esas rutas. Por eso no se usa `activeOptions` de `Link`: el prefijo marcaría de más.
+ * apartado del alta y del detalle de un torneo (`/panel/torneos/*`). Por eso no se usa el prefijo
+ * de `activeOptions` de `Link`, que marcaría de más.
  */
 export function PanelNav({
   isAdmin,
@@ -77,19 +76,6 @@ export function PanelNav({
           ) : null}
         </ul>
 
-        {/* El pie se ancla abajo (`margin-block-start: auto`): el riel tiene el alto de la ventana
-            y la configuración no queda colgando a media altura. */}
-        <div className="panel-nav__foot">
-          <Link
-            to="/panel/ajustes"
-            className="panel-nav__link panel-nav__foot-link"
-            title={compact ? 'Ajustes' : undefined}
-            aria-current={section === 'settings' ? 'page' : undefined}
-          >
-            <Settings aria-hidden className="icon" size={16} />
-            {text('Ajustes')}
-          </Link>
-        </div>
     </nav>
   )
 }

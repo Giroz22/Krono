@@ -104,6 +104,7 @@ describe('menú de cuenta del riel', () => {
 
     expect(await screen.findByRole('group', { name: 'Apariencia' })).toBeInTheDocument()
     expect(screen.getByText('Apariencia')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('href', '/panel/ajustes')
     expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
 
     // Los destinos ya están en el riel: el menú no los duplica.
@@ -158,11 +159,11 @@ describe('menú de cuenta del encabezado', () => {
       expect(screen.getByRole('heading', { name: 'Ajustes de la cuenta' })).toBeInTheDocument()
     })
 
-    // El apartado activo se movió: la navegación no se rearmó, siguió a la ruta.
+    // La navegación no se rearmó: siguió a la ruta y *Ajustes* no es un destino del riel, así que
+    // ninguna fila queda marcada.
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
-    const current = nav.querySelectorAll('[aria-current="page"]')
-    expect(current).toHaveLength(1)
-    expect(current[0]).toHaveTextContent('Ajustes')
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(0)
+    expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('aria-current')
     // El menú se cerró al navegar: no queda abierto sobre la pantalla nueva.
     expect(screen.queryByRole('link', { name: 'Mi perfil' })).not.toBeInTheDocument()
   })

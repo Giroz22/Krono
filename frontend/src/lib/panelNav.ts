@@ -15,7 +15,7 @@
  */
 export const PANEL_NAV_STORAGE_KEY = 'krono-panel-nav'
 
-export type PanelSection = 'tournaments' | 'settings' | 'admin'
+export type PanelSection = 'tournaments' | 'admin'
 
 /**
  * Apartado del área privada al que pertenece una ruta.
@@ -23,17 +23,18 @@ export type PanelSection = 'tournaments' | 'settings' | 'admin'
  * *Mis torneos* no es solo `/panel`: el alta (`/panel/torneos/nuevo`) y el detalle
  * (`/panel/torneos/$slug`) son pantallas del mismo apartado, y tienen que marcarlo como actual
  * para que el riel diga dónde está la persona. No alcanza con quitarle `exact` al `Link`: el
- * router resuelve `/panel` por prefijo y entonces `/panel/ajustes` —otro apartado— quedaría
- * marcado también. La regla vive acá, en una sola función, en vez de repartirse entre enlaces.
+ * router resuelve `/panel` por prefijo y entonces `/panel/ajustes` —que no es un apartado del
+ * riel— quedaría marcado también. La regla vive acá, en una sola función, en vez de repartirse
+ * entre enlaces.
  *
- * `Ajustes` sigue siendo exacto: no tiene pantallas hijas.
+ * `Ajustes` no es un apartado del riel: es configuración de la persona y vive en su menú, así que
+ * `/panel/ajustes` no marca ningún destino.
  */
 export function panelSection(pathname: string): PanelSection | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   if (path === '/panel' || path === '/panel/torneos' || path.startsWith('/panel/torneos/')) {
     return 'tournaments'
   }
-  if (path === '/panel/ajustes') return 'settings'
   if (path === '/admin' || path.startsWith('/admin/')) return 'admin'
   return null
 }

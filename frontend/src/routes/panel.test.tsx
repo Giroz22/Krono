@@ -228,11 +228,8 @@ describe('/panel', () => {
     const current = nav.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0]).toHaveTextContent('Mis torneos')
-    expect(screen.getByRole('link', { name: 'Ajustes' })).not.toHaveAttribute('aria-current')
-    // Ajustes vive al pie del riel, no en la lista de apartados de trabajo.
-    expect(document.querySelector('.panel-nav__foot')).toContainElement(
-      screen.getByRole('link', { name: 'Ajustes' }),
-    )
+    // El riel solo tiene destinos de trabajo: Ajustes vive en el menú de la cuenta, no acá.
+    expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
     // Y la persona vive debajo de la regla, en una sola entrada de cuenta.
     expect(document.querySelector('.panel-rail__person')).toContainElement(
       screen.getByRole('button', { name: /menú de cuenta/ }),
@@ -240,7 +237,7 @@ describe('/panel', () => {
   })
 
   it.each(['/panel/torneos/nuevo', '/panel/torneos/copa-primavera'])(
-    'en %s el riel marca Mis torneos y no Ajustes',
+    'en %s el riel marca Mis torneos',
     async (path) => {
       mocks.client = panelClient([])
 
@@ -250,7 +247,6 @@ describe('/panel', () => {
       const current = nav.querySelectorAll('[aria-current="page"]')
       expect(current).toHaveLength(1)
       expect(current[0]).toHaveTextContent('Mis torneos')
-      expect(screen.getByRole('link', { name: 'Ajustes' })).not.toHaveAttribute('aria-current')
     },
   )
 
@@ -261,8 +257,8 @@ describe('/panel', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
     await waitFor(() => {
-      // Mis torneos y Ajustes: el pie también es navegación.
-      expect(nav.querySelectorAll('a')).toHaveLength(2)
+      // Un solo destino en el riel: Ajustes se fue al menú de la cuenta.
+      expect(nav.querySelectorAll('a')).toHaveLength(1)
     })
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
@@ -286,7 +282,6 @@ describe('/panel', () => {
     expect(toggle).toHaveAttribute('aria-controls', nav.id)
     // La marca vive en el riel y es el camino de vuelta a la portada.
     expect(rail).toContainElement(screen.getByRole('link', { name: 'Krono, ir a la portada' }))
-    expect(rail).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
     expect(rail).toContainElement(screen.getByRole('button', { name: /menú de cuenta/ }))
 
     await userEvent.click(toggle)

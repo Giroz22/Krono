@@ -98,10 +98,10 @@ describe('/panel/ajustes', () => {
     // Los torneos no viven acá: eso es `/panel`.
     expect(screen.queryByText('mis torneos')).not.toBeInTheDocument()
 
+    // Ajustes no es un destino del riel: es configuración de la persona y vive en su menú, así
+    // que esta pantalla no marca ningún apartado.
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
-    const current = nav.querySelectorAll('[aria-current="page"]')
-    expect(current).toHaveLength(1)
-    expect(current[0]).toHaveTextContent('Ajustes')
+    expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(0)
     expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('aria-current')
   })
 

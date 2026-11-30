@@ -100,8 +100,8 @@ describe('riel del área privada', () => {
     // El texto no se borra: se oculta visualmente, así el nombre del enlace no cambia de estado.
     const destination = screen.getByRole('link', { name: 'Mis torneos' })
     expect(destination).toHaveAttribute('title', 'Mis torneos')
-    // Ajustes vive al pie y conserva su nombre: no hay etiqueta visible que leer.
-    expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('title', 'Ajustes')
+    // El riel solo tiene destinos de trabajo: Ajustes vive en el menú de la cuenta.
+    expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
 
     await userEvent.click(expand)
 
@@ -202,10 +202,9 @@ describe('riel del área privada', () => {
     // Sin rótulo visible: el nombre del landmark lo resuelve el `aria-label` del `nav`.
     expect(screen.queryByText('Navegación')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('aria-current', 'page')
-    expect(rail()).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
-
-    // Debajo de la regla va **una sola** cosa: la entrada de cuenta. La apariencia y la salida
-    // viven adentro de su menú, así que no quedan controles sueltos en el riel.
+    // El riel es solo navegación de trabajo: Ajustes, apariencia y salida viven en el menú de
+    // cuenta, así que no quedan controles sueltos en la columna.
+    expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
     const person = document.querySelector('.panel-rail__person') as HTMLElement
     expect(person.querySelector('.rule')).not.toBeNull()
     // Acá no hay sesión simulada: la entrada cae en `Entrar`. Con sesión es el menú de cuenta, y

@@ -1494,14 +1494,6 @@
     color: var(--rail-active-ink);
   }
 
-  /* La configuración de la persona se ancla al pie: el riel tiene el alto de la ventana y no deja
-     un destino colgando a media altura. */
-  .panel-nav__foot {
-    flex: none;
-    margin-block-start: auto;
-    padding-block-start: 2rem;
-  }
-
   /* --- Bloque de la persona ---------------------------------------------- */
 
   /* Debajo de la regla va una sola cosa: la entrada de cuenta. Lo que antes estaba acá suelto

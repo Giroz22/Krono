@@ -1,6 +1,13 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, LayoutDashboard, LogOut, ShieldHalf, UserRound } from 'lucide-react'
+import {
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  ShieldHalf,
+  UserRound,
+} from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { usePlatformAdminFlag } from '@/features/platformAdmin/access'
@@ -14,7 +21,8 @@ import { signOutCurrentUser, type SessionUser } from './session'
  * - En el **encabezado** (portada, acceso) navega: *Mi panel*, *Mi perfil* y *Administración*
  *   para la sesión administradora. Ahí no hay otra navegación de cuenta a la vista.
  * - En el **riel del área privada** (`scope="panel"`) no repite destinos —el riel ya tiene los
- *   suyos— y el menú queda para lo que es de la persona y de nadie más: la apariencia y la salida.
+ *   suyos— y el menú queda para lo que es de la persona y de nadie más: la apariencia, *Ajustes*
+ *   —configuración suya— y la salida.
  *   *Mi panel* y *Mi perfil* serían duplicados de *Mis torneos* y *Ajustes* a pocos px de
  *   distancia, y un destino repetido no es una comodidad: es una decisión que nadie tomó.
  *
@@ -139,10 +147,18 @@ export function AccountMenu({
 
           <ul ref={list} className="account-menu__list">
             {scope === 'panel' ? (
-              <li className="account-menu__row">
-                <span className="account-menu__label">Apariencia</span>
-                <ThemeToggle />
-              </li>
+              <>
+                <li className="account-menu__row">
+                  <span className="account-menu__label">Apariencia</span>
+                  <ThemeToggle />
+                </li>
+                <li>
+                  <Link to="/panel/ajustes" className="account-menu__item" onClick={() => close()}>
+                    <Settings aria-hidden className="icon" size={16} />
+                    Ajustes
+                  </Link>
+                </li>
+              </>
             ) : (
               <>
                 <li>
