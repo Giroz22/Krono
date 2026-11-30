@@ -1,10 +1,8 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { LogOut, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { Brand } from '@/components/Brand'
 import { PanelNav } from '@/components/PanelNav'
 import { PanelNavToggle } from '@/components/PanelNavToggle'
-import { ThemeToggle } from '@/components/ThemeToggle'
-import { signOutCurrentUser } from '@/features/auth/session'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -167,25 +165,13 @@ export function PanelRail({
           </div>
           <PanelNav isAdmin={isAdmin} navId={navId} compact={compact} />
 
-          {/* Bloque de la persona, al pie y debajo de su regla: apariencia, cuenta y salida. En el
-              área privada no hay encabezado donde ponerlo. Minimizado quedan solo la salida y los
-              destinos: la apariencia y la cuenta vuelven al expandir, porque un menú de 18 rem no
-              entra en 72 px. */}
+          {/* Pie: la persona, debajo de su regla. La navegación de esa persona es el riel; el
+              menú de cuenta reúne lo que es solo suyo —apariencia y salir— y por eso acá no
+              quedan controles sueltos. Minimizado no entra el menú, así que el bloque vuelve al
+              expandir: en 72 px el riel es navegación y nada más. */}
           <div className="panel-rail__person">
-            <ThemeToggle />
             <hr className="rule" />
-            <div className="panel-rail__account">
-              {account}
-              <button
-                type="button"
-                className="panel-rail__signout"
-                title={compact ? 'Cerrar sesión' : undefined}
-                onClick={() => void signOutCurrentUser()}
-              >
-                <LogOut aria-hidden className="icon" size={16} />
-                <span className={compact ? 'sr-only' : 'panel-nav__text'}>Cerrar sesión</span>
-              </button>
-            </div>
+            {account}
           </div>
         </div>
       </aside>

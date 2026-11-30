@@ -100,12 +100,8 @@ describe('riel del área privada', () => {
     // El texto no se borra: se oculta visualmente, así el nombre del enlace no cambia de estado.
     const destination = screen.getByRole('link', { name: 'Mis torneos' })
     expect(destination).toHaveAttribute('title', 'Mis torneos')
-    // Ajustes vive al pie y Cerrar sesión debajo de la regla: los dos conservan su nombre.
+    // Ajustes vive al pie y conserva su nombre: no hay etiqueta visible que leer.
     expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('title', 'Ajustes')
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toHaveAttribute(
-      'title',
-      'Cerrar sesión',
-    )
 
     await userEvent.click(expand)
 
@@ -151,8 +147,9 @@ describe('riel del área privada', () => {
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveFocus()
 
     // Tab en el último elemento no escapa: vuelve al primero del diálogo, que ahora es la marca
-    // del renglón superior (el foco inicial entra en el primer destino de la navegación).
-    const last = screen.getByRole('button', { name: 'Cerrar sesión' })
+    // del renglón superior (el foco inicial entra en el primer destino de la navegación). Sin
+    // sesión simulada, la última parada del pie es `Entrar`.
+    const last = screen.getByRole('link', { name: 'Entrar' })
     const first = rail().querySelector('.site-brand') as HTMLElement
     expect(screen.getByRole('button', { name: 'Cerrar navegación' })).toBeInTheDocument()
     last.focus()
@@ -194,30 +191,28 @@ describe('riel del área privada', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
-  it('el riel muestra la marca, el rótulo, los destinos y la salida de la cuenta al pie', async () => {
+  it('el riel muestra la marca, los destinos y la entrada de cuenta al pie', async () => {
     renderFrame()
 
     await screen.findByRole('button', { name: 'Minimizar navegación' })
 
-    // En escritorio la marca vive en el riel y **no hay encabezado**: la marca, el control, la
-    // apariencia y la cuenta caben en la columna.
+    // En escritorio la marca vive en el riel y **no hay encabezado**.
     expect(rail()).toContainElement(screen.getByRole('link', { name: 'Krono, ir a la portada' }))
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
-    expect(rail()).toContainElement(screen.getByRole('group', { name: 'Apariencia' }))
-    // Acá no hay sesión simulada: el pie cae en `Entrar`. Con sesión es el menú de cuenta, y eso
-    // lo cubre `/panel` en su propio test.
-    expect(rail()).toContainElement(screen.getByRole('link', { name: 'Entrar' }))
     // Sin rótulo visible: el nombre del landmark lo resuelve el `aria-label` del `nav`.
     expect(screen.queryByText('Navegación')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('aria-current', 'page')
     expect(rail()).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
-    // Ajustes va al pie, sobre la regla, y Cerrar sesión debajo —fuera del `nav`, porque es una
-    // acción y no un destino—.
-    const foot = document.querySelector('.panel-nav__foot') as HTMLElement
-    expect(foot).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
-    expect(screen.getByRole('navigation')).not.toContainElement(
-      screen.getByRole('button', { name: 'Cerrar sesión' }),
-    )
+
+    // Debajo de la regla va **una sola** cosa: la entrada de cuenta. La apariencia y la salida
+    // viven adentro de su menú, así que no quedan controles sueltos en el riel.
+    const person = document.querySelector('.panel-rail__person') as HTMLElement
+    expect(person.querySelector('.rule')).not.toBeNull()
+    // Acá no hay sesión simulada: la entrada cae en `Entrar`. Con sesión es el menú de cuenta, y
+    // eso lo cubre `AccountMenu.test`.
+    expect(person).toContainElement(screen.getByRole('link', { name: 'Entrar' }))
+    expect(screen.queryByRole('group', { name: 'Apariencia' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
 })

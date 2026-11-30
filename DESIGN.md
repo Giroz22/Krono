@@ -291,11 +291,10 @@ nombre accesible viaja en texto oculto (`sr-only`) para que un lector de pantall
 `Noche` y `Día`, y el `title` da la frase de ayuda al mouse. El estado activo **no** se llena de neón
 de noche: se tiñe al 18% con el icono en neón, porque el titular ya es dueño del acento. De día el
 activo es verde de tinta con icono blanco. La preferencia se guarda y también se puede forzar con
-`?theme=light`. En el bloque de la persona del riel el control pierde el contenedor: los dos
-cuadrados de 44 px quedan sueltos, alineados al borde de arranque, porque ahí es una preferencia
-secundaria y no la barra de un encabezado. El activo usa el mismo lenguaje que el apartado actual
-del riel —tinte de acento al 13 % e icono encendido—, no el relleno sólido del encabezado: sin
-contenedor que lo respalde, un bloque macizo pesaría más que el resto de la columna.
+`?theme=light`. En el área privada el control no vive en el riel: es una **fila del menú de
+cuenta**, con su rótulo *Apariencia* a la izquierda y el par de iconos a la derecha, y el activo se
+marca con el tinte de control y el texto en primer plano, sin relleno sólido: dentro de un menú un
+bloque macizo pesaría más que todo lo demás.
 
 **Estado vacío.** Nunca un espacio en blanco: panel con etiqueta, titular y una línea que explica
 qué va a aparecer ahí. Es información, no relleno. Cuando el vacío **es** la pantalla, el vacío
@@ -359,9 +358,12 @@ sola fila de 72 px de alto: la marca no se comprime y el resto sí. No lleva nav
 derecha termina en `Entrar`; con sesión, en la entrada de cuenta.
 
 **Entrada de cuenta (`.account-trigger`, `.account-menu`).** Único control de la persona: avatar de 32
-px, nombre visible y chevron; al abrirlo, un desplegable con el nombre completo, el email y los
-destinos (Mi panel, Mi perfil, Administración solo para la sesión administradora, y Salir, separado
-por una hairline). `aria-haspopup` y `aria-expanded` en el disparador; el foco entra en el primer
+px, nombre visible y chevron; al abrirlo, un desplegable con el nombre completo, el email y lo que
+corresponda a su contexto. En el encabezado de las rutas públicas navega —*Mi panel*, *Mi perfil*,
+*Administración* si la sesión es administradora— y cierra con *Salir*. En el riel del área privada
+**no repite destinos** —el riel ya tiene *Mis torneos*, *Ajustes* y *Administración* a pocos px— y
+el menú queda para lo que es solo de la persona: la fila *Apariencia* y *Salir*. Duplicar un destino
+no es una comodidad: es una decisión que nadie tomó. `aria-haspopup` y `aria-expanded` en el disparador; el foco entra en el primer
 destino, vuelve al disparador con Escape y el menú se cierra al tabular afuera o al hacer clic en otra
 parte. La lista es un `ul` de enlaces y botones reales: sin `role="menu"` no se promete el patrón
 completo de menús. El nombre del disparador se trunca con elipsis —el completo vive en el `title` y en
@@ -398,11 +400,12 @@ una fila horizontal. El neón queda para el titular; el icono activo usa `--rail
 (`accent-line` de noche, el verde de tinta de día).
 
 Al pie, anclado abajo por `margin-block-start: auto`: *Ajustes* —configuración de la persona, no un
-apartado de trabajo— y, **debajo de la regla y fuera del `nav`**, el bloque de la persona: el
-selector de apariencia, la entrada de cuenta y *Cerrar sesión*, que es una acción y no un destino.
-Preferencias y acciones no son destinos del `nav`. El regreso a la portada no ocupa un renglón
-aparte: lo hace la marca. *Administración* solo existe para una sesión administradora: la ruta
-responde 404 a quien no lo es y el riel tampoco anuncia la puerta.
+apartado de trabajo— y, **debajo de la regla y fuera del `nav`**, una sola pieza: la entrada de
+cuenta. La apariencia y la salida no cuelgan de la columna, viven **dentro de su menú**: son de la
+persona y no de la pantalla, y el riel deja de competir con un tercer bloque de controles. El
+regreso a la portada no ocupa un renglón aparte: lo hace la marca. *Administración* solo existe
+para una sesión administradora: la ruta responde 404 a quien no lo es y el riel tampoco anuncia la
+puerta.
 
 En escritorio el riel tiene **dos formas visibles**: expandido (232 px) y **minimizado** (72 px,
 solo iconos). Minimizado no es oculto: el riel sigue en el DOM, en el árbol accesible y tabulable,

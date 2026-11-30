@@ -2,11 +2,21 @@ import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent
 import { Link } from '@tanstack/react-router'
 import { ChevronDown, LayoutDashboard, LogOut, ShieldHalf, UserRound } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
+import { ThemeToggle } from '@/components/ThemeToggle'
 import { usePlatformAdminFlag } from '@/features/platformAdmin/access'
 import { signOutCurrentUser, type SessionUser } from './session'
 
 /**
- * Entrada de cuenta del encabezado: un solo control que abre los destinos de la persona.
+ * Entrada de cuenta: un solo control que abre lo de la persona.
+ *
+ * Qué muestra el menú depende de **dónde** vive:
+ *
+ * - En el **encabezado** (portada, acceso) navega: *Mi panel*, *Mi perfil* y *Administración*
+ *   para la sesión administradora. Ahí no hay otra navegación de cuenta a la vista.
+ * - En el **riel del área privada** (`scope="panel"`) no repite destinos —el riel ya tiene los
+ *   suyos— y el menú queda para lo que es de la persona y de nadie más: la apariencia y la salida.
+ *   *Mi panel* y *Mi perfil* serían duplicados de *Mis torneos* y *Ajustes* a pocos px de
+ *   distancia, y un destino repetido no es una comodidad: es una decisión que nadie tomó.
  *
  * No es `role="menu"`: es una lista de enlaces y un botón reales dentro de un `ul`, así el
  * teclado y el lector de pantalla usan sus reglas de siempre. Lo que sí se implementa completo
@@ -17,7 +27,14 @@ import { signOutCurrentUser, type SessionUser } from './session'
  * El encabezado no crece: el nombre se trunca y el completo vive acá adentro, con el email, que
  * es la respuesta a "¿con qué cuenta estoy?".
  */
-export function AccountMenu({ user }: { user: SessionUser }) {
+export function AccountMenu({
+  user,
+  scope = 'site',
+}: {
+  user: SessionUser
+  /** `panel`: el menú es de la persona —apariencia y salir—; el riel ya navega. */
+  scope?: 'site' | 'panel'
+}) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -121,26 +138,35 @@ export function AccountMenu({ user }: { user: SessionUser }) {
           </div>
 
           <ul ref={list} className="account-menu__list">
-            <li>
-              <Link to="/panel" className="account-menu__item" onClick={() => close()}>
-                <LayoutDashboard aria-hidden className="icon" size={16} />
-                Mi panel
-              </Link>
-            </li>
-            <li>
-              <Link to="/panel/ajustes" className="account-menu__item" onClick={() => close()}>
-                <UserRound aria-hidden className="icon" size={16} />
-                Mi perfil
-              </Link>
-            </li>
-            {access.isAdmin ? (
-              <li>
-                <Link to="/admin" className="account-menu__item" onClick={() => close()}>
-                  <ShieldHalf aria-hidden className="icon" size={16} />
-                  Administración
-                </Link>
+            {scope === 'panel' ? (
+              <li className="account-menu__row">
+                <span className="account-menu__label">Apariencia</span>
+                <ThemeToggle />
               </li>
-            ) : null}
+            ) : (
+              <>
+                <li>
+                  <Link to="/panel" className="account-menu__item" onClick={() => close()}>
+                    <LayoutDashboard aria-hidden className="icon" size={16} />
+                    Mi panel
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/panel/ajustes" className="account-menu__item" onClick={() => close()}>
+                    <UserRound aria-hidden className="icon" size={16} />
+                    Mi perfil
+                  </Link>
+                </li>
+                {access.isAdmin ? (
+                  <li>
+                    <Link to="/admin" className="account-menu__item" onClick={() => close()}>
+                      <ShieldHalf aria-hidden className="icon" size={16} />
+                      Administración
+                    </Link>
+                  </li>
+                ) : null}
+              </>
+            )}
             <li className="account-menu__sep">
               <button
                 type="button"

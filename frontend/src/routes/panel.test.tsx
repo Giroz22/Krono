@@ -233,8 +233,10 @@ describe('/panel', () => {
     expect(document.querySelector('.panel-nav__foot')).toContainElement(
       screen.getByRole('link', { name: 'Ajustes' }),
     )
-    // Y la cuenta se cierra desde el pie, debajo de la regla.
-    expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
+    // Y la persona vive debajo de la regla, en una sola entrada de cuenta.
+    expect(document.querySelector('.panel-rail__person')).toContainElement(
+      screen.getByRole('button', { name: /menú de cuenta/ }),
+    )
   })
 
   it.each(['/panel/torneos/nuevo', '/panel/torneos/copa-primavera'])(
@@ -285,7 +287,7 @@ describe('/panel', () => {
     // La marca vive en el riel y es el camino de vuelta a la portada.
     expect(rail).toContainElement(screen.getByRole('link', { name: 'Krono, ir a la portada' }))
     expect(rail).toContainElement(screen.getByRole('link', { name: 'Ajustes' }))
-    expect(rail).toContainElement(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    expect(rail).toContainElement(screen.getByRole('button', { name: /menú de cuenta/ }))
 
     await userEvent.click(toggle)
 

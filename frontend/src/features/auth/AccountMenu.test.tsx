@@ -2,20 +2,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelLayout } from '@/routes/panel'
+import { SiteHeader } from '@/components/SiteHeader'
 import { createFakeSupabase } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
 
 /**
- * La entrada de cuenta del encabezado navega, no hace scroll: *Mi perfil* es `/panel/ajustes`.
+ * La entrada de cuenta tiene dos contenidos según dónde vive.
  *
- * Se monta el layout real del área privada —que trae el encabezado con la entrada de cuenta—,
- * así el test también comprueba que pasar de un apartado a otro no recarga: el `aria-current`
- * se mueve con la ruta y la barra sigue en su lugar.
+ * En el **encabezado** (portada) navega: *Mi panel*, *Mi perfil*, *Administración* si la sesión
+ * es administradora, y *Salir*. En el **riel del área privada** no repite destinos —el riel ya
+ * los tiene— y el menú queda para lo de la persona: la apariencia y la salida.
+ *
+ * El primer grupo monta el layout real del área privada, así también comprueba que cambiar de
+ * apartado no rearma la barra.
  */
 
 const mocks = vi.hoisted(() => ({
   client: null as unknown,
   session: null as unknown,
+  signOut: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase', () => ({
@@ -26,7 +31,7 @@ vi.mock('@/lib/supabase', () => ({
 vi.mock('@/features/auth/session', () => ({
   useSession: () => mocks.session,
   refreshProfile: async () => {},
-  signOutCurrentUser: async () => {},
+  signOutCurrentUser: () => mocks.signOut(),
 }))
 
 const session = {
@@ -48,6 +53,7 @@ function menuClient(options: { isAdmin?: boolean } = {}) {
   })
 }
 
+/** Área privada: el menú vive en el riel. */
 function renderPanelWithMenu() {
   return renderRoute(
     {
@@ -60,14 +66,81 @@ function renderPanelWithMenu() {
   )
 }
 
+/** Portada con sesión: el menú vive en el encabezado. */
+function renderSiteMenu() {
+  return renderRoute(
+    {
+      home: <SiteHeader />,
+      panelLayout: <PanelLayout />,
+      panel: <p>mis torneos</p>,
+      panelSettings: <h1>Ajustes de la cuenta</h1>,
+    },
+    '/',
+  )
+}
+
 function accountTrigger(): HTMLElement {
   return screen.getByRole('button', { name: /Ana, menú de cuenta/ })
 }
 
-describe('AccountMenu', () => {
+describe('menú de cuenta del riel', () => {
   beforeEach(() => {
     mocks.session = session
     mocks.client = menuClient()
+    mocks.signOut = vi.fn()
+  })
+
+  afterEach(() => {
+    cleanup()
+    mocks.client = null
+    document.documentElement.removeAttribute('data-theme')
+    localStorage.clear()
+  })
+
+  it('reúne apariencia y salida, y no repite los destinos del riel', async () => {
+    renderPanelWithMenu()
+
+    await userEvent.click(await waitFor(() => accountTrigger()))
+
+    expect(await screen.findByRole('group', { name: 'Apariencia' })).toBeInTheDocument()
+    expect(screen.getByText('Apariencia')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+
+    // Los destinos ya están en el riel: el menú no los duplica.
+    expect(screen.queryByRole('link', { name: 'Mi panel' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Mi perfil' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
+    // Y el riel ya no tiene una salida suelta: la cuenta es la única puerta.
+    expect(screen.getAllByRole('button', { name: 'Salir' })).toHaveLength(1)
+  })
+
+  it('cambiar la apariencia aplica el tema y deja el menú abierto', async () => {
+    renderPanelWithMenu()
+
+    await userEvent.click(await waitFor(() => accountTrigger()))
+    await userEvent.click(await screen.findByRole('button', { name: 'Día' }))
+
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light')
+    expect(localStorage.getItem('krono-theme')).toBe('light')
+    // Elegir una preferencia no navega: el menú sigue donde estaba.
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+  })
+
+  it('Salir cierra la sesión desde el menú', async () => {
+    renderPanelWithMenu()
+
+    await userEvent.click(await waitFor(() => accountTrigger()))
+    await userEvent.click(screen.getByRole('button', { name: 'Salir' }))
+
+    expect(mocks.signOut).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('menú de cuenta del encabezado', () => {
+  beforeEach(() => {
+    mocks.session = session
+    mocks.client = menuClient()
+    mocks.signOut = vi.fn()
   })
 
   afterEach(() => {
@@ -76,7 +149,7 @@ describe('AccountMenu', () => {
   })
 
   it('Mi perfil lleva a /panel/ajustes y la barra sigue en su lugar', async () => {
-    renderPanelWithMenu()
+    renderSiteMenu()
 
     await userEvent.click(await waitFor(() => accountTrigger()))
     await userEvent.click(await screen.findByRole('link', { name: 'Mi perfil' }))
@@ -96,23 +169,19 @@ describe('AccountMenu', () => {
 
   it('Administración solo está en el menú de una sesión administradora', async () => {
     mocks.client = menuClient({ isAdmin: false })
-    renderPanelWithMenu()
+    renderSiteMenu()
 
     await userEvent.click(await waitFor(() => accountTrigger()))
     expect(await screen.findByRole('link', { name: 'Mi panel' })).toBeInTheDocument()
-    // El rol llegó vacío: el destino no se anuncia ni en el menú ni en la barra.
+    // El rol llegó vacío: el destino no se anuncia ni en el menú ni en el riel.
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
 
   it('con rol de administrador el menú suma Administración', async () => {
     mocks.client = menuClient({ isAdmin: true })
-    renderPanelWithMenu()
+    renderSiteMenu()
 
-    await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Administración' })).toBeInTheDocument()
-    })
-
-    await userEvent.click(accountTrigger())
+    await userEvent.click(await waitFor(() => accountTrigger()))
     const perfil = await screen.findByRole('link', { name: 'Mi perfil' })
     expect(perfil.closest('ul')?.textContent).toContain('Administración')
   })

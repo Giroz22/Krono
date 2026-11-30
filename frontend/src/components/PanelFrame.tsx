@@ -82,7 +82,7 @@ export function PanelFrame({ isAdmin, children }: { isAdmin: boolean; children: 
           onClose={closeNav}
           returnFocusTo={toggleRef}
           toggleRef={toggleRef}
-          account={<SessionEntry />}
+          account={<SessionEntry scope="panel" />}
         />
       }
       navState={wide ? (compact ? 'compact' : 'expanded') : overlayOpen ? 'expanded' : 'closed'}
