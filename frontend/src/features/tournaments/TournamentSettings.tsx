@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, EyeOff, Globe, Link2, Trash2 } from 'lucide-react'
+import { Check, Copy, EyeOff, Globe, Link2, ListTree, Trash2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
 import type { TournamentDetail } from './tournamentDetail'
 import {
   createInvite,
@@ -28,6 +29,7 @@ export function TournamentSettings({ tournament }: { tournament: TournamentDetai
   const [copied, setCopied] = useState<string | null>(null)
 
   const invites = useQuery(invitesQuery(tournament.id))
+  const matches = useQuery(matchesQuery(tournament.id))
 
   function invalidateAll() {
     void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
@@ -70,6 +72,16 @@ export function TournamentSettings({ tournament }: { tournament: TournamentDetai
       notice.announce({ tone: 'success', message: 'Link creado.' })
     },
     onError: () => notice.announce({ tone: 'error', message: 'No pudimos crear el link.' }),
+  })
+
+  const fixture = useMutation({
+    mutationFn: (replace: boolean) => generateFixture(tournament.id, replace),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournament.id] })
+      notice.announce({ tone: 'success', message: 'Fixture generado.' })
+    },
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: fixtureErrorMessage(failure) }),
   })
 
   const revoke = useMutation({
@@ -198,6 +210,32 @@ export function TournamentSettings({ tournament }: { tournament: TournamentDetai
               Se anotan solos
             </button>
           </div>
+        </div>
+
+        <hr className="rule" />
+
+        {/* Fixture: se genera con los equipos cargados y se puede rehacer mientras no haya
+            resultados. El dibujo del cuadro es la pantalla siguiente. */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="flex items-center gap-2 text-sm text-frost">
+            <ListTree aria-hidden className="icon text-frost-dim" size={16} />
+            Fixture
+            <span className="text-frost-dim">
+              {matches.data ? `${matches.data.length} partidos` : '—'}
+            </span>
+          </p>
+          <button
+            type="button"
+            className="control"
+            onClick={() => fixture.mutate(Boolean(matches.data?.length))}
+            disabled={fixture.isPending || matches.isPending}
+          >
+            {fixture.isPending
+              ? 'Generando…'
+              : matches.data?.length
+                ? 'Regenerar fixture'
+                : 'Generar fixture'}
+          </button>
         </div>
 
         <hr className="rule" />

@@ -43,6 +43,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"matches": {
+                  Row: {
+                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"created_at": string,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at": string | null,"slot": number,"tournament_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"created_at"?: string,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at"?: string | null,"slot": number,"tournament_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"created_at"?: string,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"phase"?: Database["public"]['Enums']["match_phase"],"round"?: number,"scheduled_at"?: string | null,"slot"?: number,"tournament_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "matches_away_source_match_id_fkey"
+      columns: ["away_source_match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_home_source_match_id_fkey"
+      columns: ["home_source_match_id"]
+isOneToOne: false
+      referencedRelation: "matches"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "my_tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"platform_admins": {
                   Row: {
                     "granted_at": string,"granted_by": string | null,"profile_id": string
@@ -301,6 +351,9 @@ isOneToOne: false
 "delete_team":
 { Args: { "p_team_id": string }; Returns: undefined
                            },
+"generate_fixture":
+{ Args: { "p_replace"?: boolean,"p_tournament_id": string }; Returns: number
+                           },
 "grant_platform_admin":
 { Args: { "target_profile_id": string }; Returns: undefined
                            },
@@ -461,7 +514,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "invite_kind": "staff"|"registration","staff_role": "admin"|"scorer"|"registrar","team_mode": "organizer"|"delegate","tournament_category": "men"|"women"|"mixed"|"master"|"youth","tournament_format": "round_robin"|"single_elimination"|"groups_playoff","tournament_status": "draft"|"published"|"in_progress"|"finished"
+            "invite_kind": "staff"|"registration","match_phase": "group"|"playoff"|"round_robin","staff_role": "admin"|"scorer"|"registrar","team_mode": "organizer"|"delegate","tournament_category": "men"|"women"|"mixed"|"master"|"youth","tournament_format": "round_robin"|"single_elimination"|"groups_playoff","tournament_status": "draft"|"published"|"in_progress"|"finished"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -581,7 +634,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "invite_kind": ["staff", "registration"],"staff_role": ["admin", "scorer", "registrar"],"team_mode": ["organizer", "delegate"],"tournament_category": ["men", "women", "mixed", "master", "youth"],"tournament_format": ["round_robin", "single_elimination", "groups_playoff"],"tournament_status": ["draft", "published", "in_progress", "finished"]
+            "invite_kind": ["staff", "registration"],"match_phase": ["group", "playoff", "round_robin"],"staff_role": ["admin", "scorer", "registrar"],"team_mode": ["organizer", "delegate"],"tournament_category": ["men", "women", "mixed", "master", "youth"],"tournament_format": ["round_robin", "single_elimination", "groups_playoff"],"tournament_status": ["draft", "published", "in_progress", "finished"]
           }
         }
 } as const
