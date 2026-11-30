@@ -161,7 +161,32 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "delete_platform_account":
+            "create_tournament":
+{ Args: { "p_category": Database["public"]['Enums']["tournament_category"],"p_ends_on"?: string,"p_format": Database["public"]['Enums']["tournament_format"],"p_name": string,"p_starts_on"?: string,"p_venue"?: string }; Returns: {
+              "category": Database["public"]['Enums']["tournament_category"],
+"created_at": string,
+"ends_on": string | null,
+"format": Database["public"]['Enums']["tournament_format"],
+"id": string,
+"is_public": boolean,
+"lineup_max": number,
+"name": string,
+"owner_id": string,
+"self_registration": boolean,
+"slug": string,
+"squad_max": number,
+"starts_on": string | null,
+"status": Database["public"]['Enums']["tournament_status"],
+"updated_at": string,
+"venue": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tournaments"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"delete_platform_account":
 { Args: { "target_profile_id": string }; Returns: undefined
                            },
 "grant_platform_admin":
