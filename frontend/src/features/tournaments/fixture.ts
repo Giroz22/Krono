@@ -69,3 +69,17 @@ export async function swapMatchTeams(
   })
   if (error) throw error
 }
+
+/** Guarda en lote dónde quedó cada nodo del mapa (coordenadas dentro del lienzo). */
+export async function saveMatchPositions(
+  tournamentId: string,
+  batch: { id: string; x: number; y: number }[],
+): Promise<number> {
+  if (batch.length === 0) return 0
+  const { data, error } = await getSupabase().rpc('save_match_positions', {
+    p_tournament_id: tournamentId,
+    p_positions: batch,
+  })
+  if (error) throw error
+  return data ?? 0
+}

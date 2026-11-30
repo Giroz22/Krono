@@ -20,6 +20,7 @@ import { StatusChip } from '@/components/StatusChip'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
+import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/labels'
 
@@ -211,9 +212,22 @@ export function PanelTournamentPage() {
         ))}
       </ul>
 
-      <TournamentTeams tournamentId={tournament.id} canManage={canEdit} />
-
-      <TournamentFixture tournamentId={tournament.id} canManage={canEdit} />
+      {/* El torneo se lee en capas: equipos, cómo se juega y —cuando exista el plantel— quiénes
+          juegan. Las pestañas cambian la vista sin salir del torneo. */}
+      <TournamentTabs
+        tabs={[
+          {
+            id: 'equipos',
+            label: 'Equipos',
+            content: <TournamentTeams tournamentId={tournament.id} canManage={canEdit} />,
+          },
+          {
+            id: 'fixture',
+            label: 'Fixture',
+            content: <TournamentFixture tournamentId={tournament.id} canManage={canEdit} />,
+          },
+        ]}
+      />
     </div>
   )
 }

@@ -334,14 +334,19 @@ menú de cuenta**: rótulo *Apariencia* a la izquierda y el par de iconos a la d
 marcado por el tinte de control y el texto en primer plano, sin relleno sólido: dentro de un menú un
 bloque macizo pesaría más que todo lo demás.
 
-**Fixture (`.bracket`, `.slot`).** El cuadro es información, no un tablero: columnas por ronda, una
-casilla por lado y texto para lo que todavía no existe (`1º Grupo A`, `Ganador Semifinal 1`). Los
-cruces de grupos y round robin van en línea —local, guion, visitante—, porque apilar los dos lados
-hacía que dos cruces seguidos se leyeran como una tabla de cuatro equipos. Quien administra el
-torneo puede mover un equipo: se arrastra, o se toca un equipo y después el otro, que es lo que
-hace la acción posible con teclado y en el teléfono. La casilla elegida se marca con el borde
-encendido; las demás se ven como texto hasta el hover. Un lado derivado no se mueve: se resuelve
-con resultados.
+**Pestañas del torneo (`.tournament-tabs`).** El torneo se lee en capas —*Equipos*, *Fixture* y,
+cuando exista el plantel, *Jugadores*— y esta barra dice en qué capa estás sin agregar un nivel al
+menú lateral. Misma tipografía de rótulo que el resto, con la línea `emerald` de 2 px bajo la
+pestaña activa. No son rutas: es la misma pantalla con otra vista.
+
+**Mapa del torneo (`.board`, `.node`).** El fixture es un lienzo, no una tabla: cada cruce es un
+nodo con su cabecera (grupo y fecha, o ronda del playoff) y sus dos lados, sobre una grilla de
+puntos. Se puede hacer tres cosas, y cada una empieza en un lugar distinto para que no se pisen:
+**recorrer** (arrastrar el fondo), **mover un nodo** (arrastrar la cabecera; la posición se guarda
+en el torneo y la ven todos) y **mover un equipo** (arrastrar su casilla a otra, o tocar dos
+casillas, que es lo que funciona con teclado y en el teléfono). Un lado derivado —siembra o ganador
+de otro partido— no se mueve: se resuelve con resultados. Las flechas entre nodos salen de los
+vínculos guardados, no de un cálculo del cliente.
 
 **Aviso flotante (`.toast`).** El resultado de una acción —guardado, alta, baja, publicación— aparece
 como una ventanita sobre el borde superior, centrada y por encima del contenido: un aviso que se

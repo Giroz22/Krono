@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelLayout } from '@/routes/panel'
 import { PanelTournamentPage } from '@/routes/panel-tournament'
@@ -81,6 +81,8 @@ function match(overrides: Record<string, unknown>) {
     home_score: null,
     away_score: null,
     scheduled_at: null,
+    position_x: 40,
+    position_y: 40,
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     ...overrides,
@@ -112,11 +114,10 @@ function fixtureClient(role = 'owner', rpcs: Record<string, { data?: unknown; er
   })
 }
 
-/** Abre la ventana del mapa y devuelve su contenido: el cuadro vive ahí, no en el detalle. */
+/** Cambia a la pestaña Fixture: el mapa vive dentro del detalle, no en una ventana. */
 async function openMap() {
-  await userEvent.click(await screen.findByRole('button', { name: 'Abrir el mapa del torneo' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Mapa del torneo' })
-  return within(dialog)
+  await userEvent.click(await screen.findByRole('tab', { name: 'Fixture' }))
+  return screen
 }
 
 function renderDetail() {
@@ -146,24 +147,30 @@ describe('fixture del torneo', () => {
 
     const map = await openMap()
 
-    expect(map.getByText('Grupo A')).toBeInTheDocument()
+    // Cada cruce es un nodo con su ronda en la cabecera.
+    expect(map.getAllByText('Grupo A · Fecha 1').length).toBeGreaterThan(0)
     expect(map.getAllByText('Tiburones').length).toBeGreaterThan(0)
-    expect(map.getByText('Semifinales')).toBeInTheDocument()
-    expect(map.getByText('Final')).toBeInTheDocument()
+    expect(map.getAllByText('Playoff · Ronda 1').length).toBeGreaterThan(0)
+    expect(map.getAllByText('Playoff · Ronda 2').length).toBeGreaterThan(0)
     // Las siembras se leen tal cual; los cruces derivados citan al partido del que salen.
     expect(map.getAllByText('1º Grupo A').length).toBeGreaterThan(0)
     expect(map.getAllByText(/Ganador Semifinal/).length).toBeGreaterThan(0)
   })
 
-  it('el mapa se cierra con Escape', async () => {
+  it('las pestañas cambian la vista sin salir del torneo', async () => {
     renderDetail()
 
-    await openMap()
-    await userEvent.keyboard('{Escape}')
+    // Arranca en equipos: la lista de equipos, no los nodos del mapa.
+    expect(await screen.findByRole('tab', { name: 'Equipos' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.queryByText('Playoff · Ronda 1')).not.toBeInTheDocument()
 
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: 'Mapa del torneo' })).not.toBeInTheDocument()
-    })
+    await openMap()
+
+    expect(screen.getByRole('tab', { name: 'Fixture' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByText('Playoff · Ronda 1').length).toBeGreaterThan(0)
   })
 
   it('el organizador mueve un equipo tocando dos casillas', async () => {

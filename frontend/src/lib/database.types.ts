@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"matches": {
                   Row: {
-                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"created_at": string,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at": string | null,"slot": number,"tournament_id": string,"updated_at": string
+                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"created_at": string,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"phase": Database["public"]['Enums']["match_phase"],"position_x": number,"position_y": number,"round": number,"scheduled_at": string | null,"slot": number,"tournament_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"created_at"?: string,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at"?: string | null,"slot": number,"tournament_id": string,"updated_at"?: string
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"created_at"?: string,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"phase": Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"round": number,"scheduled_at"?: string | null,"slot": number,"tournament_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"created_at"?: string,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"phase"?: Database["public"]['Enums']["match_phase"],"round"?: number,"scheduled_at"?: string | null,"slot"?: number,"tournament_id"?: string,"updated_at"?: string
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"created_at"?: string,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"phase"?: Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"round"?: number,"scheduled_at"?: string | null,"slot"?: number,"tournament_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -421,6 +421,9 @@ isOneToOne: false
                            },
 "revoke_platform_admin":
 { Args: { "target_profile_id": string }; Returns: undefined
+                           },
+"save_match_positions":
+{ Args: { "p_positions": Json,"p_tournament_id": string }; Returns: number
                            },
 "swap_match_teams":
 { Args: { "p_from_match": string,"p_from_side": string,"p_to_match": string,"p_to_side": string }; Returns: undefined
