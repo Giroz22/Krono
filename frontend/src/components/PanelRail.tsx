@@ -139,21 +139,11 @@ export function PanelRail({
           aria-modal={dialog ? true : undefined}
           aria-label={dialog ? 'Navegación' : undefined}
         >
-          {/* Renglón superior: el control a la izquierda y la marca al lado. Minimizado queda solo
-              el control, que es lo único que entra en 72 px; el regreso a la portada vuelve a
-              aparecer cuando se expande. En el overlay el encabezado está tapado, así que la
-              marca se dibuja acá y la salida visible es el botón de cerrar. */}
+          {/* Masthead: la marca en el borde de la grilla (24 px) y el control del riel en el
+              extremo derecho de ese mismo renglón, como el control de una ventana. Minimizado
+              queda solo el control, centrado: es lo único que entra en 72 px. En el overlay la
+              marca se dibuja acá —el encabezado está tapado— y la salida visible es la X. */}
           <div className="panel-rail__head">
-            {modal ? null : (
-              <PanelNavToggle
-                expanded={!compact}
-                controls={navId}
-                onToggle={onToggle}
-                buttonRef={toggleRef}
-                expandedLabel="Minimizar navegación"
-                collapsedLabel="Expandir navegación"
-              />
-            )}
             {compact && !modal ? null : <Brand />}
             {modal ? (
               <button
@@ -164,26 +154,38 @@ export function PanelRail({
               >
                 <X aria-hidden className="icon" size={16} />
               </button>
-            ) : null}
+            ) : (
+              <PanelNavToggle
+                expanded={!compact}
+                controls={navId}
+                onToggle={onToggle}
+                buttonRef={toggleRef}
+                expandedLabel="Minimizar navegación"
+                collapsedLabel="Expandir navegación"
+              />
+            )}
           </div>
           <PanelNav isAdmin={isAdmin} navId={navId} compact={compact} />
 
-          {/* Pie de cuenta: apariencia, la persona y la salida. En el área privada no hay
-              encabezado donde ponerlo, y acá convive con lo demás que es de la persona y no del
-              torneo. Minimizado quedan solo la salida y los destinos: la apariencia y la cuenta
-              vuelven al expandir, porque un menú de 18 rem no entra en 72 px. */}
-          <div className="panel-rail__account">
+          {/* Bloque de la persona, al pie y debajo de su regla: apariencia, cuenta y salida. En el
+              área privada no hay encabezado donde ponerlo. Minimizado quedan solo la salida y los
+              destinos: la apariencia y la cuenta vuelven al expandir, porque un menú de 18 rem no
+              entra en 72 px. */}
+          <div className="panel-rail__person">
             <ThemeToggle />
-            {account}
-            <button
-              type="button"
-              className="panel-rail__signout"
-              title={compact ? 'Cerrar sesión' : undefined}
-              onClick={() => void signOutCurrentUser()}
-            >
-              <LogOut aria-hidden className="icon" size={16} />
-              <span className={compact ? 'sr-only' : 'panel-nav__text'}>Cerrar sesión</span>
-            </button>
+            <hr className="rule" />
+            <div className="panel-rail__account">
+              {account}
+              <button
+                type="button"
+                className="panel-rail__signout"
+                title={compact ? 'Cerrar sesión' : undefined}
+                onClick={() => void signOutCurrentUser()}
+              >
+                <LogOut aria-hidden className="icon" size={16} />
+                <span className={compact ? 'sr-only' : 'panel-nav__text'}>Cerrar sesión</span>
+              </button>
+            </div>
           </div>
         </div>
       </aside>

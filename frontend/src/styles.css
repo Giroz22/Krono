@@ -1297,19 +1297,22 @@
     min-height: 0;
   }
 
-  /* Renglón superior: el control a la izquierda y la marca al lado; en el overlay, la marca a la
-     izquierda y la salida visible a la derecha. */
+  /* Renglón superior: la marca en el borde de la grilla y el control en el extremo derecho, como
+     el control de una ventana. En el overlay, la salida visible ocupa ese extremo. */
   .panel-rail__head {
     display: flex;
     flex: none;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: space-between;
     gap: 0.5rem;
-    margin: 0 0 1rem;
+    margin: 0 0 0.25rem;
   }
 
-  .panel-rail[data-modal="true"] .panel-rail__head {
-    justify-content: space-between;
+  /* Dentro del riel el control no necesita los márgenes negativos que lo pegaban a la marca en
+     el encabezado: acá cierra la fila contra el borde derecho de la grilla. */
+  .panel-rail__head .nav-toggle,
+  .panel-rail__head .panel-rail__close {
+    margin-inline: 0;
   }
 
   /* La marca no se estira dentro del riel: mantiene su ancho y su punto dorado. */
@@ -1342,6 +1345,19 @@
     background-color: var(--control-bg-hover);
   }
 
+  /* Tokens del riel: el tinte del apartado actual y la tinta de su icono. De noche el acento
+     del sistema es neón y no se usa para rellenar estados; de día el neón no se lee sobre claro
+     y el riel usa el verde de tinta. Un solo par de variables resuelve los dos temas. */
+  .panel-rail {
+    --rail-active-ink: var(--accent-line);
+    --rail-active-wash: color-mix(in srgb, var(--rail-active-ink) 13%, transparent);
+    --rail-row-wash: color-mix(in srgb, var(--text-strong) 6%, transparent);
+  }
+
+  [data-theme="light"] .panel-rail {
+    --rail-active-ink: var(--accent);
+  }
+
   .panel-nav {
     display: flex;
     flex: 1 1 auto;
@@ -1349,58 +1365,65 @@
     min-height: 0;
   }
 
-  /* Rótulo del bloque: no se dibuja. El `nav` ya se llama *Secciones de tu cuenta* para lectores
-     de pantalla, y una columna con tres destinos bajo la marca se entiende sin que se lo digan. */
-
+  /* Sin rótulo visible: el `nav` se llama *Secciones de tu cuenta* por `aria-label` y la columna
+     se entiende por su forma —marca arriba, destinos abajo—. El aire que dejaba el rótulo lo pone
+     la lista, para que los destinos arranquen a la misma altura de siempre. */
   .panel-nav__list {
     display: flex;
     flex-direction: column;
     gap: 0.125rem;
-    /* Sin rótulo, el aire que separaba el bloque del renglón de la marca lo pone la lista: los
-       destinos arrancan a la altura de siempre. */
     margin: 0.875rem 0 0;
     padding: 0;
     list-style: none;
   }
 
+  /* Un destino es un renglón completo, no un texto suelto: el fondo de hover y el tinte del
+     apartado actual necesitan ancho para leerse como superficie. Sangra 8 px a cada lado para que
+     el icono quede en el borde de la grilla (24 px) y el renglón respire hasta el borde. */
   .panel-nav__link {
-    display: inline-flex;
-    align-self: flex-start;
+    display: flex;
     align-items: center;
-    gap: 0.625rem;
+    gap: 0.75rem;
+    width: calc(100% + 1rem);
     min-height: 44px;
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    border-radius: var(--radius-control);
     font-family: var(--font-display);
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
     color: var(--text-dim);
-    transition: color 160ms ease;
+    transition: color 160ms ease, background-color 160ms ease;
   }
 
   .panel-nav__link .icon {
+    flex: none;
     color: color-mix(in srgb, var(--text-dim) 78%, transparent);
     transition: color 160ms ease;
   }
 
   .panel-nav__link:hover {
     color: var(--text-strong);
+    background-color: var(--rail-row-wash);
   }
 
   .panel-nav__link:hover .icon {
     color: var(--text-strong);
   }
 
-  /* El apartado actual no vuelve a encender el neón —el titular ya es dueño del acento—: texto
-     en primer plano y una línea `emerald` de 2 px bajo la etiqueta, el mismo gesto que
-     `.nav-link` en las dos orientaciones. */
+  /* El apartado actual se marca como una fila, no como una palabra subrayada: tinte de acento,
+     texto en primer plano e icono encendido. Sustituye al subrayado de 2 px que servía cuando el
+     destino era texto suelto; el gesto de la línea queda para `.nav-link`, que vive en una fila
+     horizontal. */
   .panel-nav__link[aria-current="page"] {
     color: var(--text-strong);
-    box-shadow: inset 0 -2px 0 var(--accent-line);
+    background-color: var(--rail-active-wash);
   }
 
   .panel-nav__link[aria-current="page"] .icon {
-    color: var(--accent-line);
+    color: var(--rail-active-ink);
   }
 
   /* --- Riel minimizado: solo iconos -------------------------------------- */
@@ -1409,20 +1432,10 @@
      siendo el texto completo (`sr-only`), no el icono. `display: flex` es lo que estira el área
      táctil: `align-self` no aplica dentro del `<li>`, que no es flex. */
   .panel-rail[data-compact="true"] .panel-nav__link {
-    display: flex;
-    width: 100%;
     justify-content: center;
-  }
-
-  /* Sin etiquetas no hay subrayado que marcar: el apartado actual se lee con el icono encendido
-     y la misma línea `emerald` de 2 px, ahora vertical y pegada al borde del riel. Se estira el
-     renglón hacia el borde con un margen negativo y se devuelve con relleno, así el icono queda
-     centrado igual que los demás. Sin relleno: el neón es del titular y de esa línea. */
-  .panel-rail[data-compact="true"] .panel-nav__link[aria-current="page"] {
-    width: calc(100% + 0.875rem);
-    margin-inline-start: -0.875rem;
-    padding-inline-start: 0.875rem;
-    box-shadow: inset 2px 0 0 var(--accent-line);
+    width: 100%;
+    margin-inline: 0;
+    padding-inline: 0;
   }
 
   /* El icono es la única etiqueta: no se apaga al 78 % como cuando acompaña texto. */
@@ -1432,38 +1445,38 @@
 
   .panel-rail[data-compact="true"] .panel-nav__link:hover .icon,
   .panel-rail[data-compact="true"] .panel-nav__link[aria-current="page"] .icon {
-    color: var(--accent-line);
+    color: var(--rail-active-ink);
   }
 
   /* La configuración de la persona se ancla al pie: el riel tiene el alto de la ventana y no deja
-     un enlace colgando a media altura. Debajo de la regla va la salida de la cuenta. */
+     un destino colgando a media altura. */
   .panel-nav__foot {
     flex: none;
     margin-block-start: auto;
     padding-block-start: 2rem;
   }
 
-  .panel-nav__foot .rule {
-    margin-block: 0.75rem 0;
-  }
+  /* --- Bloque de la persona ---------------------------------------------- */
 
-  /* --- Pie de cuenta del riel --------------------------------------------- */
-
-  /* Apariencia, persona y salida, debajo de la regla del pie. En el área privada no hay
-     encabezado: esto es lo que antes vivía ahí, y se apila porque el riel es una columna. */
-  .panel-rail__account {
+  /* Apariencia, cuenta y salida, al pie y debajo de su regla: lo que no es un destino del torneo
+     ni un apartado, sino la persona. La regla separa esos dos mundos y nada más. */
+  .panel-rail__person {
     display: flex;
     flex: none;
     flex-direction: column;
-    align-items: stretch;
     gap: 0.25rem;
     margin-block-start: 0.5rem;
   }
 
+  .panel-rail__person .rule {
+    width: calc(100% + 1rem);
+    margin-inline: -0.5rem;
+    margin-block: 0.25rem;
+  }
+
   /* El selector de apariencia es una preferencia chica, no una barra: sin la caja del encabezado,
-     sin estirarse al ancho del riel y con los iconos en 44 px de alto. Se lee al lado de la
-     cuenta, no por encima de ella. */
-  .panel-rail__account .segmented {
+     sin estirarse al ancho del riel y con los iconos en 44 px de alto. */
+  .panel-rail__person .segmented {
     align-self: flex-start;
     gap: 0.25rem;
     padding: 0;
@@ -1471,34 +1484,60 @@
     background-color: transparent;
   }
 
-  /* Cada opción conserva los 44 px de alto táctil del sistema: lo que se achicó es la caja —la
-     del encabezado medía todo el ancho—, no el blanco.  */
-  .panel-rail__account .segmented-item {
+  /* Cada opción conserva el blanco táctil del sistema; lo que se achicó es el contenedor. */
+  .panel-rail__person .segmented-item {
     width: 44px;
     min-width: 44px;
     min-height: 44px;
+    border-color: transparent;
     border-radius: var(--radius-control);
+    color: var(--text-dim);
   }
 
-  /* La cuenta pierde la caja del encabezado y pasa a ser un renglón del riel: avatar, nombre y
-     chevron, con el mismo alto táctil que un destino. */
+  .panel-rail__person .segmented-item:hover {
+    background-color: var(--rail-row-wash);
+    color: var(--text-strong);
+  }
+
+  /* El activo del riel usa el mismo lenguaje que el apartado actual —tinte + icono encendido— y
+     no el relleno sólido del encabezado: acá no hay contenedor que lo respalde. */
+  .panel-rail__person .segmented-item[aria-pressed="true"] {
+    border-color: transparent;
+    background-color: var(--rail-active-wash);
+    color: var(--rail-active-ink);
+  }
+
+  /* La cuenta es un renglón más del riel: mismo sangrado, mismo alto y misma wash que un
+     destino, para que el bloque se lea como una lista y no como tres cajas distintas. */
+  .panel-rail__account {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.125rem;
+  }
+
   .panel-rail__account .account {
     display: flex;
   }
 
   .panel-rail__account .account-trigger {
-    width: 100%;
+    width: calc(100% + 1rem);
     min-height: 44px;
-    padding: 0 0.25rem;
-    border-color: transparent;
+    margin-inline: -0.5rem;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: var(--radius-control);
     background-color: transparent;
     font-size: 0.8125rem;
     text-align: start;
   }
 
   .panel-rail__account .account-trigger:hover {
-    border-color: transparent;
-    background-color: var(--control-bg-hover);
+    background-color: var(--rail-row-wash);
+  }
+
+  .panel-rail__account .account-trigger[aria-expanded="true"] {
+    background-color: var(--rail-active-wash);
   }
 
   .panel-rail__account .account-trigger__chevron {
@@ -1509,18 +1548,20 @@
      de la ventana, y a 18 rem de ancho no entraría en la columna ni con el riel expandido. */
   .panel-rail__account .account-menu {
     top: auto;
-    right: 0;
-    bottom: calc(100% + 0.5rem);
-    left: 0;
+    right: -0.5rem;
+    bottom: calc(100% + 0.25rem);
+    left: -0.5rem;
     width: auto;
   }
 
   .panel-rail__signout {
     display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
+    width: calc(100% + 1rem);
     min-height: 44px;
-    padding: 0 0.25rem;
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
     border: 0;
     border-radius: var(--radius-control);
     background: none;
@@ -1532,10 +1573,11 @@
 
   .panel-rail__signout:hover {
     color: var(--text-strong);
-    background-color: var(--control-bg-hover);
+    background-color: var(--rail-row-wash);
   }
 
   .panel-rail__signout .icon {
+    flex: none;
     color: color-mix(in srgb, var(--text-dim) 78%, transparent);
     transition: color 160ms ease;
   }
@@ -1546,14 +1588,17 @@
 
   /* Minimizado: la apariencia y la cuenta no entran en 72 px (un menú de 18 rem no se puede
      achicar a 44), así que vuelven al expandir. La salida sí queda, como icono. */
-  .panel-rail[data-compact="true"] .panel-rail__account .segmented,
+  .panel-rail[data-compact="true"] .panel-rail__person .segmented,
+  .panel-rail[data-compact="true"] .panel-rail__person .rule,
   .panel-rail[data-compact="true"] .panel-rail__account .account {
     display: none;
   }
 
   .panel-rail[data-compact="true"] .panel-rail__signout {
     justify-content: center;
-    padding: 0;
+    width: 100%;
+    margin-inline: 0;
+    padding-inline: 0;
   }
 
   /* --- Control del riel -------------------------------------------------- */

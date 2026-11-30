@@ -89,7 +89,6 @@ export function PanelNav({
             <Settings aria-hidden className="icon" size={16} />
             {text('Ajustes')}
           </Link>
-          <hr className="rule" />
         </div>
     </nav>
   )
