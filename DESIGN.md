@@ -347,6 +347,12 @@ así el cuadro se lee de izquierda a derecha y no como un ovillo de líneas. Las
 salen de los vínculos guardados (`home_source_match_id` / `away_source_match_id`), no de un cálculo
 del cliente.
 
+Cada caja —tarjeta de grupo o nodo del playoff— lleva **un tono propio** en el borde de arranque y
+en su cabecera, y **las flechas que salen de ella usan ese mismo tono**: el flujo se sigue por color
+y no solo por posición. La paleta es la del sistema en dosis mínimas —`accent-line`, `accent-focus`,
+`detail`, `detail-alt`, `accent-soft`— y se repite en orden de lectura cuando hay más cajas que
+tonos.
+
 El lienzo **no tiene barras de scroll**: se recorre arrastrando el fondo, y en la esquina superior
 derecha hay un control de **pantalla completa** que lo lleva a ocupar todo el viewport (opaco,
 `Escape` para salir, scroll del fondo bloqueado). Se puede hacer tres cosas, y cada una empieza en

@@ -26,6 +26,16 @@ const CARD_W = 300
 const NODE_HEAD_H = 26
 const NODE_SLOT_H = (NODE_H - NODE_HEAD_H) / 2
 
+/* Un tono por pieza del cuadro: la tarjeta o el nodo que emite el flujo, y sus flechas con el
+   mismo color. Con cuatro alcanza para leer de dónde viene cada línea sin inventar croma. */
+const TONES = [
+  'var(--accent-line)',
+  'var(--accent-focus)',
+  'var(--detail)',
+  'var(--detail-alt)',
+  'var(--accent-soft)',
+] as const
+
 /** Centro vertical de una casilla, relativo al borde superior del nodo. */
 function slotCenter(side: Side): number {
   return NODE_HEAD_H + (side === 'away' ? NODE_SLOT_H : 0) + NODE_SLOT_H / 2
@@ -318,6 +328,19 @@ export function TournamentFixture({
     stageCursor += stageHeight(stage.matches) + 32
   }
 
+  // El color se asigna por caja en orden de lectura: primero las tarjetas de grupo, después los
+  // nodos del playoff.
+  const boxTone = new Map<string, string>()
+  let toneIndex = 0
+  for (const stage of stages) {
+    boxTone.set(stage.key, TONES[toneIndex % TONES.length]!)
+    toneIndex += 1
+  }
+  for (const match of [...playoff].sort((a, b) => a.round - b.round || a.slot - b.slot)) {
+    boxTone.set(match.id, TONES[toneIndex % TONES.length]!)
+    toneIndex += 1
+  }
+
   const width = Math.max(
     900,
     ...playoff.map((match) => position(match).x + NODE_W + 80),
@@ -329,7 +352,7 @@ export function TournamentFixture({
     ...playoff.map((match) => position(match).y + NODE_H + 80),
   )
 
-  const edges: { key: string; d: string }[] = []
+  const edges: { key: string; d: string; tone: string }[] = []
 
   // Playoff → playoff.
   for (const match of playoff) {
@@ -343,6 +366,7 @@ export function TournamentFixture({
       const y2 = target.y + slotCenter(side)
       edges.push({
         key: `${match.id}-${side}`,
+        tone: boxTone.get(source.id) ?? TONES[0],
         d: `M ${from.x + NODE_W} ${y1} C ${from.x + NODE_W + 60} ${y1}, ${target.x - 60} ${y2}, ${target.x} ${y2}`,
       })
     }
@@ -365,6 +389,7 @@ export function TournamentFixture({
       const toY = target.y + slotCenter(side)
       edges.push({
         key: `${match.id}-${side}-stage`,
+        tone: boxTone.get(stage.key) ?? TONES[0],
         d: `M ${40 + CARD_W} ${fromY} C ${40 + CARD_W + 80} ${fromY}, ${target.x - 80} ${toY}, ${target.x} ${toY}`,
       })
     }
@@ -419,7 +444,7 @@ export function TournamentFixture({
         >
           <svg className="board__edges" width={width} height={height} aria-hidden>
             {edges.map((edge) => (
-              <path key={edge.key} d={edge.d} className="board__edge" />
+              <path key={edge.key} d={edge.d} className="board__edge" style={{ stroke: edge.tone }} />
             ))}
           </svg>
 
@@ -427,7 +452,14 @@ export function TournamentFixture({
             <div
               key={stage.key}
               className="stage"
-              style={{ left: 40, top: stageTops.get(stage.key), width: CARD_W }}
+              style={
+                {
+                  left: 40,
+                  top: stageTops.get(stage.key),
+                  width: CARD_W,
+                  '--node-tone': boxTone.get(stage.key),
+                } as React.CSSProperties
+              }
             >
               <div className="stage__head">{stage.title}</div>
               <ul className="stage__list">
@@ -478,7 +510,15 @@ export function TournamentFixture({
               <div
                 key={match.id}
                 className="node"
-                style={{ left: point.x, top: point.y, width: NODE_W, height: NODE_H }}
+                style={
+                  {
+                    left: point.x,
+                    top: point.y,
+                    width: NODE_W,
+                    height: NODE_H,
+                    '--node-tone': boxTone.get(match.id),
+                  } as React.CSSProperties
+                }
               >
                 <div
                   className="node__head"
