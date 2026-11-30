@@ -19,6 +19,7 @@ import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { StatusChip } from '@/components/StatusChip'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
+import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/labels'
 
 /**
@@ -208,6 +209,8 @@ export function PanelTournamentPage() {
           </li>
         ))}
       </ul>
+
+      <TournamentTeams tournamentId={tournament.id} canManage={canEdit} />
     </div>
   )
 }

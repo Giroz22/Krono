@@ -122,8 +122,6 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
    con tablas independientes?
 2. **Exportación.** ¿Hace falta exportar planilla (CSV/PDF) para el club, o alcanza con la
    consulta web?
-3. **Visibilidad por defecto.** ¿Un torneo nace público al publicarse, o el organizador tiene que
-   habilitarlo explícitamente?
 4. **Datos personales de menores.** Las categorías formativas incluyen jugadores menores.
    ¿Qué datos se piden en el plantel y cuáles se evitan?
 5. **Desempate por sorteo.** Cuando todo lo anterior empata, ¿sortea el sistema (con semilla
@@ -143,4 +141,14 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
   `security definer`; esconder el panel en el cliente no cuenta como protección.
 - Las reglas de resultado de un partido (empate válido, alargue, muerte súbita / gol de oro) se
   configuran por torneo y por etapa.
+- **La visibilidad la decide el organizador, no el default.** El torneo nace en borrador; el
+  organizador decide cuándo hacerlo público y cuándo abrir inscripciones, con fecha límite propia.
+  La fecha límite frena a quien llega por el link; el organizador sigue cargando equipos y
+  jugadores cuando lo necesite.
+- **Dos vías de inscripción conviven, y el organizador elige cuál rige en su torneo:** puede
+  repartir él a los jugadores en equipos, o dejar que una persona registre su equipo y sus
+  jugadores. En los dos casos conserva el control para corregir a mano.
+- **Dos links de invitación por torneo**, cada uno con su token: uno de *staff* (sumar anotador o
+  registrador con permisos acotados) y otro de *inscripción* (equipos, cuando el torneo es
+  privado o la inscripción está abierta por link).
 - La operación de partido en vivo queda para una fase posterior; la v1 gestiona el torneo.

@@ -1,0 +1,188 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { PanelLayout } from '@/routes/panel'
+import { PanelTournamentPage } from '@/routes/panel-tournament'
+import type { MyTournament } from '@/features/panel/data'
+import { createFakeSupabase, type FakeSupabase, type TableResponse } from '@/test/fakeSupabase'
+import { renderRoute } from '@/test/renderRoute'
+
+/**
+ * Equipos dentro del detalle del torneo: lista, alta en el lugar y baja con confirmación.
+ * Quien administra ve las acciones; el resto, solo la información.
+ */
+
+const mocks = vi.hoisted(() => ({
+  client: null as unknown,
+  session: null as unknown,
+}))
+
+vi.mock('@/lib/supabase', () => ({
+  isSupabaseConfigured: true,
+  getSupabase: () => mocks.client,
+}))
+
+vi.mock('@/features/auth/session', () => ({
+  useSession: () => mocks.session,
+  refreshProfile: async () => {},
+  signOutCurrentUser: async () => {},
+}))
+
+const session = {
+  status: 'authenticated',
+  user: { id: 'user-ana', email: 'ana@krono.test', displayName: 'Ana', avatarPath: null },
+}
+
+const tournament: MyTournament = {
+  id: 't1',
+  slug: 'copa-primavera',
+  name: 'Copa Primavera',
+  category: 'mixed',
+  format: 'groups_playoff',
+  status: 'published',
+  is_public: true,
+  owner_id: 'user-ana',
+  venue: null,
+  starts_on: '2027-03-14',
+  ends_on: '2027-03-15',
+  squad_max: 12,
+  lineup_max: 10,
+  self_registration: true,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+  my_role: 'owner',
+}
+
+function teamsClient(
+  teams: TableResponse,
+  rpcs: { create_team?: { data?: unknown; error?: unknown } } = {},
+): FakeSupabase {
+  return createFakeSupabase({
+    tables: {
+      my_tournaments: [tournament],
+      teams,
+      profiles: [{ id: 'user-ana', display_name: 'Ana' }],
+    },
+    rpcs,
+  })
+}
+
+function renderDetail() {
+  return renderRoute(
+    {
+      panelLayout: <PanelLayout />,
+      panel: <p>mis torneos</p>,
+      panelTournament: <PanelTournamentPage />,
+    },
+    '/panel/torneos/copa-primavera',
+  )
+}
+
+const tigres = {
+  id: 'team-1',
+  tournament_id: 't1',
+  name: 'Tiburones',
+  club: 'Club Náutico',
+  delegate_id: null,
+  created_by: 'user-ana',
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+}
+
+describe('equipos del torneo', () => {
+  beforeEach(() => {
+    mocks.session = session
+    mocks.client = teamsClient([tigres])
+  })
+
+  afterEach(() => {
+    cleanup()
+    mocks.client = null
+  })
+
+  it('lista los equipos con su club', async () => {
+    renderDetail()
+
+    expect(await screen.findByText('Tiburones')).toBeInTheDocument()
+    expect(screen.getByText(/Club Náutico/)).toBeInTheDocument()
+  })
+
+  it('sin equipos lo dice sin inventar una tabla vacía', async () => {
+    mocks.client = teamsClient([])
+
+    renderDetail()
+
+    expect(await screen.findByText('Todavía no hay equipos.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar equipo' })).toBeInTheDocument()
+  })
+
+  it('agrega un equipo desde el detalle y lo llama por la RPC', async () => {
+    const client = teamsClient([], {
+      create_team: { data: { ...tigres, name: 'Orcas', club: null } },
+    })
+    mocks.client = client
+
+    renderDetail()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Agregar equipo' }))
+    await userEvent.type(screen.getByLabelText('Equipo'), 'Orcas')
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar equipo' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls).toHaveLength(1)
+    })
+    expect(client.rpcCalls[0]).toMatchObject({
+      name: 'create_team',
+      args: { p_tournament_id: 't1', p_name: 'Orcas' },
+    })
+  })
+
+  it('traduce el nombre repetido y marca el campo', async () => {
+    mocks.client = teamsClient([tigres], {
+      create_team: { error: { code: 'KR022', message: 'team_name_taken' } },
+    })
+
+    renderDetail()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Agregar equipo' }))
+    await userEvent.type(screen.getByLabelText('Equipo'), 'Tiburones')
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar equipo' }))
+
+    expect(
+      await screen.findByText('Ya hay un equipo con ese nombre en este torneo.'),
+    ).toBeInTheDocument()
+  })
+
+  it('la baja pide confirmación en el lugar, sin diálogo', async () => {
+    const client = teamsClient([tigres])
+    mocks.client = client
+
+    renderDetail()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Borrar Tiburones' }))
+    expect(screen.getByRole('button', { name: 'Borrar' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'delete_team')).toBe(true)
+    })
+  })
+
+  it('quien no administra ve los equipos pero ninguna acción', async () => {
+    mocks.client = createFakeSupabase({
+      tables: {
+        my_tournaments: [{ ...tournament, my_role: 'scorer' }],
+        teams: [tigres],
+        profiles: [{ id: 'user-ana', display_name: 'Ana' }],
+      },
+    })
+
+    renderDetail()
+
+    await screen.findByText('Tiburones')
+    const section = screen.getByRole('region', { name: /equipos/i })
+    expect(within(section).queryByRole('button', { name: 'Agregar equipo' })).not.toBeInTheDocument()
+    expect(within(section).queryByRole('button', { name: 'Borrar Tiburones' })).not.toBeInTheDocument()
+  })
+})
