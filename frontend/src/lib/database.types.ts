@@ -202,7 +202,32 @@ isOneToOne: false
                            },
 "unpublish_tournament":
 { Args: { "target_tournament_id": string }; Returns: undefined
-                           }
+                           },
+"update_tournament":
+{ Args: { "p_category": Database["public"]['Enums']["tournament_category"],"p_ends_on"?: string,"p_format": Database["public"]['Enums']["tournament_format"],"p_id": string,"p_name": string,"p_starts_on"?: string,"p_venue"?: string }; Returns: {
+              "category": Database["public"]['Enums']["tournament_category"],
+"created_at": string,
+"ends_on": string | null,
+"format": Database["public"]['Enums']["tournament_format"],
+"id": string,
+"is_public": boolean,
+"lineup_max": number,
+"name": string,
+"owner_id": string,
+"self_registration": boolean,
+"slug": string,
+"squad_max": number,
+"starts_on": string | null,
+"status": Database["public"]['Enums']["tournament_status"],
+"updated_at": string,
+"venue": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tournaments"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             "staff_role": "admin"|"scorer"|"registrar","tournament_category": "men"|"women"|"mixed"|"master"|"youth","tournament_format": "round_robin"|"single_elimination"|"groups_playoff","tournament_status": "draft"|"published"|"in_progress"|"finished"

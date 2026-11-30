@@ -8,6 +8,7 @@ import {
   EyeOff,
   MapPin,
   Network,
+  Pencil,
   TriangleAlert,
   Trophy,
   UserRound,
@@ -30,9 +31,13 @@ import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/l
  */
 export function parseTournamentDetailSearch(search: Record<string, unknown>): {
   created?: true
+  updated?: true
 } {
-  const value = search.created
-  return { created: value === true || value === 'true' || value === 1 || value === '1' || undefined }
+  const flag = (value: unknown) => value === true || value === 'true' || value === 1 || value === '1'
+  return {
+    created: flag(search.created) || undefined,
+    updated: flag(search.updated) || undefined,
+  }
 }
 
 /**
@@ -48,16 +53,17 @@ export function parseTournamentDetailSearch(search: Record<string, unknown>): {
  */
 export function PanelTournamentPage() {
   const { slug } = useParams({ from: '/panel/torneos/$slug' })
-  const { created } = useSearch({ from: '/panel/torneos/$slug' })
+  const { created, updated } = useSearch({ from: '/panel/torneos/$slug' })
   const query = useQuery(tournamentBySlugQuery(slug))
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   // Al llegar desde el alta, el foco entra en el nombre del torneo recién creado: en una SPA el
   // cambio de pantalla no se anuncia solo, y la persona necesita saber que la acción funcionó.
   useEffect(() => {
-    if (!created || !query.data) return
+    if (!created && !updated) return
+    if (!query.data) return
     headingRef.current?.focus()
-  }, [created, query.data])
+  }, [created, updated, query.data])
 
   // La vuelta al apartado se dibuja en todos los estados, también mientras carga o falla: en
   // pantalla angosta el riel está cerrado y una pantalla a medio cargar no puede dejar sin salida.
@@ -134,6 +140,9 @@ export function PanelTournamentPage() {
     { icon: UserRound, text: myRoleLabel(tournament.my_role) },
   ]
 
+  // Editar es de quien administra: dueño o staff con rol admin. La base lo vuelve a decidir.
+  const canEdit = tournament.my_role === 'owner' || tournament.my_role === 'admin'
+
   // La visibilidad no es el estado: un publicado puede ser privado. Se dice con el ojo, y el
   // nombre accesible completa la idea para quien no ve el icono.
   const isPublic = tournament.status !== 'draft' && tournament.is_public
@@ -144,9 +153,14 @@ export function PanelTournamentPage() {
     <div>
       {back}
 
-      {created ? (
+      {created || updated ? (
         <div className="mt-4">
-          <ActionFeedback feedback={{ tone: 'success', message: 'Creamos el torneo.' }} />
+          <ActionFeedback
+            feedback={{
+              tone: 'success',
+              message: updated ? 'Guardamos los cambios.' : 'Creamos el torneo.',
+            }}
+          />
         </div>
       ) : null}
 
@@ -172,6 +186,17 @@ export function PanelTournamentPage() {
             />
           </span>
           <StatusChip status={tournament.status} />
+          {canEdit ? (
+            <Link
+              to="/panel/torneos/$slug/editar"
+              params={{ slug }}
+              className="icon-action"
+              aria-label="Editar torneo"
+              title="Editar torneo"
+            >
+              <Pencil aria-hidden className="icon" size={16} />
+            </Link>
+          ) : null}
         </span>
       </div>
 

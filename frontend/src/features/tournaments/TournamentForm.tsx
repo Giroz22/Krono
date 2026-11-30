@@ -6,6 +6,7 @@ import { SelectField, TextField } from '@/components/FormField'
 import { myTournamentsQuery } from '@/features/panel/data'
 import { categoryOptions, formatOptions } from '@/lib/labels'
 import { createTournament } from './createTournament'
+import { updateTournament } from './updateTournament'
 import { translateCreateTournamentError } from './tournamentErrors'
 import {
   EMPTY_DRAFT,
@@ -19,25 +20,53 @@ import {
   type TournamentFieldErrors,
 } from './tournamentValidation'
 
+/** Lo que el formulario necesita del torneo existente para arrancar cargado. */
+export type EditableTournament = {
+  id: string
+  slug: string
+  name: string
+  category: TournamentDraft['category']
+  format: TournamentDraft['format']
+  starts_on: string | null
+  ends_on: string | null
+  venue: string | null
+}
+
+type TournamentFormProps =
+  | { mode: 'create'; profileId: string }
+  | { mode: 'edit'; tournament: EditableTournament }
+
 /**
- * Alta de un torneo en borrador.
+ * Formulario de torneo, en sus dos modos: alta y edición.
  *
- * Pide lo mínimo que el torneo necesita para existir —nombre, categoría y formato— y deja fechas
- * y sede como opcionales: un sábado a la mañana nadie sabe todavía la sede, y un borrador sin
- * fechas sigue siendo un borrador. El dueño y el estado los pone el servidor; la pantalla no los
- * pide ni los manda.
+ * Es uno solo porque es la misma tarea —nombrar el torneo, elegir categoría y formato, y poner
+ * fechas y sede si se saben— y un formulario que se ve distinto en dos pantallas es dos
+ * formularios para la persona que los usa. Lo que cambia es el destino del envío y la etiqueta de
+ * la acción; el resto, igual.
  *
  * La validación del cliente espeja los límites de la RPC para no hacer un viaje por un nombre
  * corto, y cuando el servidor igual rechaza algo se traduce el **código** a una frase y se marca
- * el campo que corresponde. Lo que no tiene campo (sesión vencida, red) se anuncia en el aviso
- * del envío, que recibe el foco.
+ * el campo que corresponde. Lo que no tiene campo (sin permiso, sesión vencida, red) se anuncia
+ * en el aviso del envío, que recibe el foco.
  */
-export function NewTournamentForm({ profileId }: { profileId: string }) {
+export function TournamentForm(props: TournamentFormProps) {
+  const { mode } = props
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const notice = useFeedback()
 
-  const [draft, setDraft] = useState<TournamentDraft>(EMPTY_DRAFT)
+  const [draft, setDraft] = useState<TournamentDraft>(() =>
+    mode === 'edit'
+      ? {
+          name: props.tournament.name,
+          category: props.tournament.category,
+          format: props.tournament.format,
+          startsOn: props.tournament.starts_on ?? '',
+          endsOn: props.tournament.ends_on ?? '',
+          venue: props.tournament.venue ?? '',
+        }
+      : EMPTY_DRAFT,
+  )
   const [touched, setTouched] = useState<Record<TournamentField, boolean>>({
     name: false,
     category: false,
@@ -87,16 +116,24 @@ export function NewTournamentForm({ profileId }: { profileId: string }) {
   }
 
   const pending = useMutation({
-    mutationFn: createTournament,
+    mutationFn: (input: Parameters<typeof createTournament>[0]) =>
+      mode === 'edit' ? updateTournament(props.tournament.id, input) : createTournament(input),
     onSuccess: async (tournament) => {
-      // El panel tiene que traer el torneo nuevo la próxima vez que se mire: la caché se invalida
-      // antes de navegar, no después.
-      await queryClient.invalidateQueries({ queryKey: myTournamentsQuery(profileId).queryKey })
+      // Las dos listas que muestran este torneo se invalidan antes de navegar, no después.
+      await queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
+      if (mode === 'create') {
+        await queryClient.invalidateQueries({
+          queryKey: myTournamentsQuery(props.profileId).queryKey,
+        })
+      } else {
+        await queryClient.invalidateQueries({ queryKey: ['panel', 'my-tournaments'] })
+      }
       await navigate({
         to: '/panel/torneos/$slug',
         params: { slug: tournament.slug },
-        search: { created: true },
-        // El formulario ya cumplió: volver atrás lleva a mis torneos, no a un alta vacía.
+        search: mode === 'edit' ? { updated: true } : { created: true },
+        // El formulario ya cumplió: volver atrás lleva a la pantalla anterior, no a un formulario
+        // con los datos viejos.
         replace: true,
       })
     },
@@ -257,15 +294,31 @@ export function NewTournamentForm({ profileId }: { profileId: string }) {
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <button type="submit" className="control-primary" disabled={busy} aria-busy={busy}>
-            {busy ? 'Creando…' : 'Crear torneo'}
+            {mode === 'edit'
+              ? busy
+                ? 'Guardando…'
+                : 'Guardar cambios'
+              : busy
+                ? 'Creando…'
+                : 'Crear torneo'}
           </button>
-          <Link to="/panel" className="control-quiet">
-            Cancelar
-          </Link>
+          {mode === 'edit' ? (
+            <Link
+              to="/panel/torneos/$slug"
+              params={{ slug: props.tournament.slug }}
+              className="control-quiet"
+            >
+              Cancelar
+            </Link>
+          ) : (
+            <Link to="/panel" className="control-quiet">
+              Cancelar
+            </Link>
+          )}
         </div>
 
         <span className="sr-only" role="status">
-          {busy ? 'Creando el torneo' : ''}
+          {busy ? (mode === 'edit' ? 'Guardando los cambios' : 'Creando el torneo') : ''}
         </span>
       </form>
     </div>

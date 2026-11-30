@@ -1603,6 +1603,27 @@
     margin-inline: 0;
   }
 
+  /* --- Acción de icono ---------------------------------------------------- */
+
+  /* Una acción secundaria que se nombra con su icono: 44 px de blanco táctil, sin caja hasta el
+     hover. El nombre accesible va en `aria-label`, nunca en un `title` solo. */
+  .icon-action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-height: 44px;
+    border-radius: var(--radius-control);
+    color: var(--text-dim);
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+
+  .icon-action:hover {
+    color: var(--text-strong);
+    background-color: var(--control-bg-hover);
+  }
+
   /* --- Overlay del riel (pantallas angostas) ----------------------------- */
 
   /* Abajo de 1024 px el riel no puede descontar ancho: no quedaría contenido. Se vuelve overlay

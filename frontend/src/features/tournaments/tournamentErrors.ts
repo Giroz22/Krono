@@ -1,7 +1,7 @@
 /**
- * Traducción de los errores de `public.create_tournament`.
+ * Traducción de los errores de `public.create_tournament` y `public.update_tournament`.
  *
- * Se traduce el **código** (`error.code` es el SQLSTATE que emite la RPC: `KR009`…`KR012`), nunca
+ * Se traduce el **código** (`error.code` es el SQLSTATE que emite la RPC: `KR007`, `KR009`…`KR013`), nunca
  * el mensaje de Postgres: ese texto describe la excepción para quien programa. Ningún código
  * crudo llega a la pantalla.
  *
@@ -36,6 +36,14 @@ const FAILURES = {
   KR012: {
     field: null,
     message: 'Tu sesión no está activa. Volvé a entrar y probá de nuevo.',
+  },
+  KR013: {
+    field: null,
+    message: 'Solo quien administra el torneo puede cambiar sus datos.',
+  },
+  KR007: {
+    field: null,
+    message: 'Ese torneo ya no existe. Puede que lo hayan borrado.',
   },
   unauthorized: {
     field: null,

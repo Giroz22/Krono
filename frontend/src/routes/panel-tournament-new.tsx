@@ -2,7 +2,7 @@ import { EyeOff } from 'lucide-react'
 import { StatusChip } from '@/components/StatusChip'
 import { useSession } from '@/features/auth/session'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
-import { NewTournamentForm } from '@/features/tournaments/NewTournamentForm'
+import { TournamentForm } from '@/features/tournaments/TournamentForm'
 
 /**
  * Alta de un torneo (`/panel/torneos/nuevo`).
@@ -35,7 +35,7 @@ export function PanelTournamentNewPage() {
       </div>
 
       <div className="mt-6 max-w-3xl">
-        <NewTournamentForm profileId={session.user.id} />
+        <TournamentForm mode="create" profileId={session.user.id} />
       </div>
     </div>
   )
