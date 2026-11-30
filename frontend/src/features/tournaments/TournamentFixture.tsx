@@ -74,6 +74,9 @@ export function TournamentFixture({
 
   const boardRef = useRef<HTMLDivElement>(null)
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })
+  // El desplazamiento se lee desde un ref dentro del arrastre: si dependiera del estado, cada
+  // movimiento volvería a montar los listeners y el gesto se cortaría en el primer píxel.
+  const offsetRef = useRef<Point>({ x: 0, y: 0 })
   const [expanded, setExpanded] = useState(false)
   const [positions, setPositions] = useState<Record<string, Point>>({})
   const [picked, setPicked] = useState<{ match: string; side: Side } | null>(null)
@@ -128,6 +131,7 @@ export function TournamentFixture({
   }, [expanded])
 
   // --- Recorrer el lienzo (sin barras de scroll) ---------------------------
+  // Los listeners se montan una vez por lienzo: el arrastre no depende del estado de React.
   useEffect(() => {
     const board = boardRef.current
     if (!board) return
@@ -139,27 +143,41 @@ export function TournamentFixture({
     let originY = 0
 
     function onPointerDown(event: PointerEvent) {
-      if (event.target instanceof Element && event.target.closest('.node')) return
+      // Arrastrar el fondo mueve la vista; empezar sobre una caja, un equipo o un control no.
+      const target = event.target instanceof Element ? event.target : null
+      if (target?.closest('.node, .stage, button, [data-slot-match]')) return
       panning = true
       startX = event.clientX
       startY = event.clientY
-      originX = offset.x
-      originY = offset.y
+      originX = offsetRef.current.x
+      originY = offsetRef.current.y
       board!.dataset.panning = 'true'
+      try {
+        board!.setPointerCapture(event.pointerId)
+      } catch {
+        /* sin captura el arrastre sigue dentro del lienzo */
+      }
     }
 
     function onPointerMove(event: PointerEvent) {
       if (!panning) return
-      setOffset({
+      const next = {
         x: originX + (event.clientX - startX),
         y: originY + (event.clientY - startY),
-      })
+      }
+      offsetRef.current = next
+      setOffset(next)
     }
 
-    function onPointerUp() {
+    function onPointerUp(event: PointerEvent) {
       if (!panning) return
       panning = false
       delete board!.dataset.panning
+      try {
+        board!.releasePointerCapture(event.pointerId)
+      } catch {
+        /* nada que liberar */
+      }
     }
 
     board.addEventListener('pointerdown', onPointerDown)
@@ -172,8 +190,7 @@ export function TournamentFixture({
       board.removeEventListener('pointerup', onPointerUp)
       board.removeEventListener('pointercancel', onPointerUp)
     }
-    // El efecto se rearma cuando el lienzo aparece o cambia de tamaño.
-  }, [list.length, expanded, offset.x, offset.y])
+  }, [list.length, expanded])
 
   // --- Mover un nodo del playoff -----------------------------------------
   function startNodeDrag(event: ReactPointerEvent<HTMLDivElement>, match: Match) {
