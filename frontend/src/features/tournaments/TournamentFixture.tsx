@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { GitBranch, GripVertical, ListTree } from 'lucide-react'
+import { GripVertical, ListTree, Maximize2, X } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { matchesQuery, swapMatchTeams, type Match, type MatchSide } from './fixture'
 import { teamsQuery } from './teams'
@@ -8,16 +9,16 @@ import { teamsQuery } from './teams'
 type Side = MatchSide
 
 /**
- * Fixture del torneo en el detalle: grupos, round robin y cuadro de playoff.
+ * Fixture del torneo en una **ventana propia** sobre el detalle.
  *
- * Es de **solo lectura** para jugadores y externos. Quien administra el torneo puede **mover un
- * equipo** a otra casilla del mismo torneo: se arrastra con el mouse o se toca un equipo y después
- * el otro —lo segundo es lo que hace la acción posible con teclado y en el teléfono—. El servidor
- * intercambia los dos equipos de forma atómica, así que un arrastre mal soltado no borra a nadie
- * del cuadro.
+ * El cuadro es un mapa, no una tabla: vive en una ventana que se puede **arrastrar con el mouse**
+ * (o con el dedo) para recorrerlo, porque un torneo completo —grupos y playoff— no entra en el
+ * ancho de una columna. Adentro se ve el flujo entero: los grupos a la izquierda y las rondas del
+ * playoff hacia la derecha, en el orden en que se juegan.
  *
- * Los lados que no son equipos (una siembra como `1º Grupo A`, o el ganador de otro partido) no se
- * arrastran: se resuelven con la tabla y los resultados, no con el mouse.
+ * Para quien administra el torneo, un equipo se mueve **tocando dos casillas**: se elige una y
+ * después la otra. El arrastre del mouse está reservado para recorrer el mapa; mover equipos con
+ * el mouse y a la vez recorrer el mapa con el mouse sería el mismo gesto haciendo dos cosas.
  */
 export function TournamentFixture({
   tournamentId,
@@ -28,9 +29,11 @@ export function TournamentFixture({
 }) {
   const queryClient = useQueryClient()
   const query = useQuery(matchesQuery(tournamentId))
+  const teams = useQuery(teamsQuery(tournamentId))
+  const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<{ match: string; side: Side } | null>(null)
   const notice = useFeedback()
-  const teams = useQuery(teamsQuery(tournamentId))
+  const panelRef = useRef<HTMLDivElement>(null)
 
   const swap = useMutation({
     mutationFn: (input: { from: Match; fromSide: Side; to: Match; toSide: Side }) =>
@@ -50,37 +53,49 @@ export function TournamentFixture({
   const byId = new Map(matches.map((match) => [match.id, match]))
   const names = new Map((teams.data ?? []).map((team) => [team.id, team.name]))
 
-  function teamName(id: string | null): string | null {
-    return id ? (names.get(id) ?? null) : null
-  }
-
   if (query.isPending || query.isError || matches.length === 0) return null
 
   const groups = [...new Set(matches.filter((m) => m.phase === 'group').map((m) => m.group_name))]
   const playoff = matches.filter((m) => m.phase === 'playoff')
   const roundRobin = matches.filter((m) => m.phase === 'round_robin')
+  const lastRound = playoff.length > 0 ? Math.max(...playoff.map((m) => m.round)) : 0
+
+  function teamName(id: string | null): string | null {
+    return id ? (names.get(id) ?? null) : null
+  }
 
   /** Nombre corto de un cruce, para citarlo desde otro ("Ganador Semifinal 1"). */
   function shortName(match: Match): string {
     if (match.phase !== 'playoff') return `Fecha ${match.round}`
-    const last = Math.max(...playoff.map((m) => m.round))
-    if (match.round === last) return 'Final'
-    if (match.round === last - 1) return `Semifinal ${match.slot}`
-    if (match.round === last - 2) return `Cuarto ${match.slot}`
+    if (match.round === lastRound) return 'Final'
+    if (match.round === lastRound - 1) return `Semifinal ${match.slot}`
+    if (match.round === lastRound - 2) return `Cuarto ${match.slot}`
     return `Ronda ${match.round} · ${match.slot}`
   }
 
   function roundName(round: number): string {
-    const last = Math.max(...playoff.map((m) => m.round))
-    if (round === last) return 'Final'
-    if (round === last - 1) return 'Semifinales'
-    if (round === last - 2) return 'Cuartos'
+    if (round === lastRound) return 'Final'
+    if (round === lastRound - 1) return 'Semifinales'
+    if (round === lastRound - 2) return 'Cuartos'
     return `Ronda ${round}`
+  }
+
+  function sideContent(match: Match, side: Side): string {
+    const teamId = side === 'home' ? match.home_team_id : match.away_team_id
+    const label = side === 'home' ? match.home_label : match.away_label
+    const sourceId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
+    if (teamId) return teamName(teamId) ?? 'Equipo'
+    if (label) return label
+    if (sourceId) {
+      const source = byId.get(sourceId)
+      return source ? `Ganador ${shortName(source)}` : 'Por definir'
+    }
+    return 'Por definir'
   }
 
   function pick(match: Match, side: Side) {
     if (!canManage) return
-    if (!teamName(side === 'home' ? match.home_team_id : match.away_team_id)) return
+    if (!(side === 'home' ? match.home_team_id : match.away_team_id)) return
 
     if (!picked) {
       setPicked({ match: match.id, side })
@@ -98,163 +113,249 @@ export function TournamentFixture({
     swap.mutate({ from, fromSide: picked.side, to: match, toSide: side })
   }
 
-  function sideContent(match: Match, side: Side): string {
-    const teamId = side === 'home' ? match.home_team_id : match.away_team_id
-    const label = side === 'home' ? match.home_label : match.away_label
-    const sourceId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
-    if (teamId) return teamName(teamId) ?? 'Equipo'
-    if (label) return label
-    if (sourceId) {
-      const source = byId.get(sourceId)
-      return source ? `Ganador ${shortName(source)}` : 'Por definir'
-    }
-    return 'Por definir'
+  function renderSlot(match: Match, side: Side) {
+    return (
+      <Slot
+        text={sideContent(match, side)}
+        picked={picked?.match === match.id && picked.side === side}
+        movable={
+          canManage && Boolean(side === 'home' ? match.home_team_id : match.away_team_id)
+        }
+        onClick={() => pick(match, side)}
+      />
+    )
   }
 
-  return (
-    <section aria-labelledby="torneo-fixture" className="mt-10">
-      <h2 id="torneo-fixture" className="label flex items-center gap-2">
-        <ListTree aria-hidden className="icon" size={14} />
-        Fixture
-        <span className="text-gold">{matches.length}</span>
-      </h2>
+  function renderMatchRow(match: Match) {
+    return (
+      <div key={match.id} className="fixture-row">
+        {renderSlot(match, 'home')}
+        <span aria-hidden className="text-xs text-frost-dim">
+          —
+        </span>
+        {renderSlot(match, 'away')}
+      </div>
+    )
+  }
 
-      <hr className="rule mt-3" />
+  function renderRounds(list: Match[]) {
+    const rounds = [...new Set(list.map((m) => m.round))].sort((a, b) => a - b)
+    return (
+      <div className="flex flex-col gap-4">
+        {rounds.map((round) => (
+          <div key={round} className="flex flex-col gap-1">
+            <p className="label text-frost-dim">Fecha {round}</p>
+            {list
+              .filter((m) => m.round === round)
+              .sort((a, b) => a.slot - b.slot)
+              .map(renderMatchRow)}
+          </div>
+        ))}
+      </div>
+    )
+  }
 
-      {groups.length > 0
-        ? groups.map((group) => (
-            <GroupTable
-              key={group}
-              title={`Grupo ${group}`}
-              matches={matches.filter((m) => m.phase === 'group' && m.group_name === group)}
-              renderSide={(match, side) => sideContent(match, side)}
-              onPick={canManage ? pick : undefined}
-              picked={picked}
-            />
-          ))
-        : null}
+  const body = (
+    <div className="flex items-stretch gap-10">
+      {groups.map((group) => (
+        <div key={group} className="fixture-group">
+          <p className="label">Grupo {group}</p>
+          {renderRounds(matches.filter((m) => m.phase === 'group' && m.group_name === group))}
+        </div>
+      ))}
 
       {roundRobin.length > 0 ? (
-        <GroupTable
-          title="Todos contra todos"
-          matches={roundRobin}
-          renderSide={(match, side) => sideContent(match, side)}
-          onPick={canManage ? pick : undefined}
-          picked={picked}
-        />
-      ) : null}
-
-      {playoff.length > 0 ? (
-        <div className="mt-6">
-          <p className="label flex items-center gap-2">
-            <GitBranch aria-hidden className="icon" size={14} />
-            Playoff
-          </p>
-          <div className="bracket mt-3">
-            {[...new Set(playoff.map((m) => m.round))]
-              .sort((a, b) => a - b)
-              .map((round) => (
-                <div key={round} className="bracket__round">
-                  <p className="label text-frost-dim">{roundName(round)}</p>
-                  <div className="bracket__matches">
-                    {playoff
-                      .filter((m) => m.round === round)
-                      .sort((a, b) => a.slot - b.slot)
-                      .map((match) => (
-                        <div key={match.id} className="bracket__match">
-                          {(['home', 'away'] as Side[]).map((side) => (
-                            <Slot
-                              key={side}
-                              text={sideContent(match, side)}
-                              picked={picked?.match === match.id && picked.side === side}
-                              movable={
-                                canManage &&
-                                Boolean(side === 'home' ? match.home_team_id : match.away_team_id)
-                              }
-                              onClick={() => pick(match, side)}
-                              onSwap={(fromSide) =>
-                                swap.mutate({
-                                  from: byId.get(match.id)!,
-                                  fromSide,
-                                  to: match,
-                                  toSide: side,
-                                })
-                              }
-                              matchId={match.id}
-                              side={side}
-                            />
-                          ))}
-                        </div>
-                      ))}
-                  </div>
-                </div>
-              ))}
-          </div>
+        <div className="fixture-group">
+          <p className="label">Todos contra todos</p>
+          {renderRounds(roundRobin)}
         </div>
       ) : null}
 
+      {playoff.length > 0 ? (
+        <>
+          <div aria-hidden className="fixture-arrow">
+            →
+          </div>
+          {[...new Set(playoff.map((m) => m.round))]
+            .sort((a, b) => a - b)
+            .map((round) => (
+              <div key={round} className="bracket__round">
+                <p className="label">{roundName(round)}</p>
+                <div className="bracket__matches">
+                  {playoff
+                    .filter((m) => m.round === round)
+                    .sort((a, b) => a.slot - b.slot)
+                    .map((match) => (
+                      <div key={match.id} className="bracket__match">
+                        {renderSlot(match, 'home')}
+                        {renderSlot(match, 'away')}
+                      </div>
+                    ))}
+                </div>
+              </div>
+            ))}
+        </>
+      ) : null}
+    </div>
+  )
+
+  return (
+    <section aria-labelledby="torneo-fixture" className="mt-10">
+      <div className="flex items-center justify-between gap-4">
+        <h2 id="torneo-fixture" className="label flex items-center gap-2">
+          <ListTree aria-hidden className="icon" size={14} />
+          Fixture
+          <span className="text-gold">{matches.length}</span>
+        </h2>
+        <button
+          type="button"
+          className="icon-action"
+          aria-label="Abrir el mapa del torneo"
+          title="Abrir el mapa del torneo"
+          onClick={() => setOpen(true)}
+        >
+          <Maximize2 aria-hidden className="icon" size={16} />
+        </button>
+      </div>
+
+      <hr className="rule mt-3" />
+
+      <p className="mt-4 text-sm text-frost-dim">
+        {matches.length} partidos · {groups.length > 0 ? `${groups.length} grupos` : 'una fase'}
+        {playoff.length > 0 ? ' y playoff' : ''}
+      </p>
+
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+
+      {open
+        ? createPortal(
+            <FixtureDialog
+              onClose={() => {
+                setOpen(false)
+                setPicked(null)
+              }}
+              panelRef={panelRef}
+            >
+              {body}
+            </FixtureDialog>,
+            document.body,
+          )
+        : null}
     </section>
   )
 }
 
-/** Tabla de una fase por fechas: una fila por ronda y los cruces en línea. */
-function GroupTable({
-  title,
-  matches,
-  renderSide,
-  onPick,
-  picked,
+/** Ventana del mapa: cabecera con la salida, lienzo con arrastre para recorrerlo. */
+function FixtureDialog({
+  onClose,
+  panelRef,
+  children,
 }: {
-  title: string
-  matches: Match[]
-  renderSide: (match: Match, side: Side) => string
-  onPick?: (match: Match, side: Side) => void
-  picked: { match: string; side: Side } | null
+  onClose: () => void
+  panelRef: React.RefObject<HTMLDivElement | null>
+  children: React.ReactNode
 }) {
-  const rounds = [...new Set(matches.map((m) => m.round))].sort((a, b) => a - b)
+  const canvasRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.stopPropagation()
+        onClose()
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previous
+    }
+  }, [onClose])
+
+  // Recorrer el mapa: el arrastre mueve el scroll del lienzo, no los equipos.
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    let dragging = false
+    let startX = 0
+    let startY = 0
+    let scrollLeft = 0
+    let scrollTop = 0
+
+    function onPointerDown(event: PointerEvent) {
+      // Solo el fondo del lienzo: tocar un equipo sigue siendo elegir un equipo.
+      if (event.target instanceof Element && event.target.closest('.slot')) return
+      dragging = true
+      startX = event.clientX
+      startY = event.clientY
+      scrollLeft = canvas!.scrollLeft
+      scrollTop = canvas!.scrollTop
+      // La captura es una comodidad: si el puntero no la admite, el arrastre sigue igual.
+      try {
+        canvas!.setPointerCapture(event.pointerId)
+      } catch {
+        /* sin captura, el movimiento se limita al lienzo */
+      }
+      canvas!.dataset.dragging = 'true'
+    }
+
+    function onPointerMove(event: PointerEvent) {
+      if (!dragging) return
+      event.preventDefault()
+      canvas!.scrollLeft = scrollLeft - (event.clientX - startX)
+      canvas!.scrollTop = scrollTop - (event.clientY - startY)
+    }
+
+    function onPointerUp(event: PointerEvent) {
+      if (!dragging) return
+      dragging = false
+      try {
+        canvas!.releasePointerCapture(event.pointerId)
+      } catch {
+        /* nada que liberar */
+      }
+      delete canvas!.dataset.dragging
+    }
+
+    canvas.addEventListener('pointerdown', onPointerDown)
+    canvas.addEventListener('pointermove', onPointerMove)
+    canvas.addEventListener('pointerup', onPointerUp)
+    canvas.addEventListener('pointercancel', onPointerUp)
+    return () => {
+      canvas.removeEventListener('pointerdown', onPointerDown)
+      canvas.removeEventListener('pointermove', onPointerMove)
+      canvas.removeEventListener('pointerup', onPointerUp)
+      canvas.removeEventListener('pointercancel', onPointerUp)
+    }
+  }, [])
 
   return (
-    <div className="mt-6">
-      <p className="label text-frost-dim">{title}</p>
-      <div className="mt-2 flex flex-col gap-3">
-        {rounds.map((round) => (
-          <div key={round} className="flex flex-wrap items-start gap-x-8 gap-y-2">
-            <p className="w-16 shrink-0 pt-2 text-xs text-frost-dim">Fecha {round}</p>
-            <div className="flex flex-1 flex-wrap gap-x-8 gap-y-2">
-              {matches
-                .filter((m) => m.round === round)
-                .sort((a, b) => a.slot - b.slot)
-                .map((match) => (
-                  // Un cruce es una línea: local a la izquierda, visitante a la derecha. Apilarlos
-                  // hacía que dos cruces seguidos se leyeran como una tabla de cuatro equipos.
-                  <div key={match.id} className="flex min-w-[16rem] items-center gap-1">
-                    <Slot
-                      text={renderSide(match, 'home')}
-                      picked={picked?.match === match.id && picked.side === 'home'}
-                      movable={Boolean(onPick) && Boolean(match.home_team_id)}
-                      onClick={() => onPick?.(match, 'home')}
-                      onSwap={() => undefined}
-                      matchId={match.id}
-                      side="home"
-                    />
-                    <span aria-hidden className="text-xs text-frost-dim">
-                      —
-                    </span>
-                    <Slot
-                      text={renderSide(match, 'away')}
-                      picked={picked?.match === match.id && picked.side === 'away'}
-                      movable={Boolean(onPick) && Boolean(match.away_team_id)}
-                      onClick={() => onPick?.(match, 'away')}
-                      onSwap={() => undefined}
-                      matchId={match.id}
-                      side="away"
-                    />
-                  </div>
-                ))}
-            </div>
-          </div>
-        ))}
+    <div className="fixture-overlay" onClick={onClose}>
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Mapa del torneo"
+        className="fixture-dialog"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="fixture-dialog__head">
+          <p className="label">Mapa del torneo</p>
+          <button
+            type="button"
+            className="icon-action"
+            aria-label="Cerrar el mapa"
+            onClick={onClose}
+          >
+            <X aria-hidden className="icon" size={16} />
+          </button>
+        </div>
+        <div className="fixture-canvas" ref={canvasRef}>
+          <div className="fixture-canvas__inner">{children}</div>
+        </div>
+        <p className="fixture-dialog__hint">Arrastrá para recorrer el mapa.</p>
       </div>
     </div>
   )
@@ -266,20 +367,13 @@ function Slot({
   picked,
   movable,
   onClick,
-  onSwap,
-  matchId,
-  side,
 }: {
   text: string
   picked: boolean
-  /** Solo un equipo explícito y una sesión que administra el torneo se puede mover. */
+  /** Solo un equipo explícito, con permiso de administración, se puede mover. */
   movable: boolean
   onClick: () => void
-  onSwap: (fromSide: Side) => void
-  matchId: string
-  side: Side
 }) {
-  // Sin movimiento, la casilla es texto: un botón que no hace nada miente sobre lo que se puede.
   if (!movable) {
     return <span className="slot slot--static">{text}</span>
   }
@@ -289,24 +383,9 @@ function Slot({
       type="button"
       className="slot"
       data-picked={picked ? 'true' : undefined}
-      data-draggable="true"
       aria-pressed={picked}
       title="Elegí para mover"
-      draggable
       onClick={onClick}
-      onDragStart={(event) => {
-        event.dataTransfer.setData('text/plain', `${matchId}:${side}`)
-        event.dataTransfer.effectAllowed = 'move'
-      }}
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={(event) => {
-        event.preventDefault()
-        const raw = event.dataTransfer.getData('text/plain')
-        const [fromMatch, fromSide] = raw.split(':')
-        if (fromSide !== 'home' && fromSide !== 'away') return
-        if (fromMatch === matchId && fromSide === side) return
-        onSwap(fromSide)
-      }}
     >
       <GripVertical aria-hidden className="icon slot__grip" size={12} />
       {text}

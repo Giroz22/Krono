@@ -1666,6 +1666,119 @@
     margin-inline: 0;
   }
 
+  /* --- Ventana del mapa del torneo ---------------------------------------- */
+
+  /* El cuadro completo no entra en una columna: se abre en una ventana sobre el detalle y se
+     recorre arrastrando el lienzo. El arrastre mueve el scroll, no los equipos. */
+  .fixture-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background-color: var(--scrim-bg);
+    backdrop-filter: var(--panel-blur);
+    animation: scrim-in 180ms ease both;
+  }
+
+  .fixture-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(72rem, 100%);
+    height: min(46rem, 100%);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-raised);
+    box-shadow: var(--panel-inset), 0 40px 80px -50px #000;
+  }
+
+  .fixture-dialog__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+    border-bottom: 1px solid var(--panel-border);
+  }
+
+  .fixture-canvas {
+    position: relative;
+    flex: 1 1 auto;
+    overflow: auto;
+    cursor: grab;
+    overscroll-behavior: contain;
+  }
+
+  .fixture-canvas[data-dragging="true"] {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  /* La barra de scroll es solo un indicador de que hay más mapa: fina y callada, porque el gesto
+     principal es arrastrar. */
+  .fixture-canvas {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-dim) 40%, transparent) transparent;
+  }
+
+  .fixture-canvas::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .fixture-canvas::-webkit-scrollbar-thumb {
+    background-color: color-mix(in srgb, var(--text-dim) 35%, transparent);
+    border-radius: 999px;
+  }
+
+  .fixture-canvas::-webkit-scrollbar-track {
+    background-color: transparent;
+  }
+
+  .fixture-canvas__inner {
+    display: inline-flex;
+    align-items: flex-start;
+    min-width: 100%;
+    min-height: 100%;
+    padding: 1.5rem;
+    /* El lienzo se recorre con el arrastre: el gesto no lo toma el scroll nativo. */
+    touch-action: none;
+  }
+
+  .fixture-dialog__hint {
+    padding: 0.625rem 1.25rem;
+    border-top: 1px solid var(--panel-border);
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+
+  .fixture-group,
+  .bracket__round {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-width: 15rem;
+  }
+
+  /* La flecha marca el paso de grupos a playoff; se alinea con la primera fecha, no con el centro
+     de una columna que puede ser mucho más alta. */
+  .fixture-arrow {
+    align-self: flex-start;
+    margin-block-start: 5rem;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--text-dim);
+  }
+
+  .fixture-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 34px;
+  }
+
   /* --- Fixture: casillas y cuadro ----------------------------------------- */
 
   /* Una casilla es un equipo, una siembra o un clasificado que todavía no existe. Las que se
@@ -1715,14 +1828,7 @@
     opacity: 1;
   }
 
-  /* Cuadro de playoff: columnas por ronda, separadas por la línea del sistema. */
-  .bracket {
-    display: flex;
-    gap: 1.5rem;
-    overflow-x: auto;
-    padding-block-end: 0.5rem;
-  }
-
+  /* Cuadro de playoff: columnas por ronda dentro del mapa. */
   .bracket__round {
     display: flex;
     flex: 1 0 auto;
@@ -1733,9 +1839,7 @@
 
   .bracket__matches {
     display: flex;
-    flex: 1;
     flex-direction: column;
-    justify-content: space-around;
     gap: 0.75rem;
   }
 
@@ -1748,16 +1852,6 @@
 
   .bracket__match .slot {
     width: 100%;
-  }
-
-  @media (max-width: 639px) {
-    .bracket {
-      flex-direction: column;
-    }
-
-    .bracket__round {
-      min-width: 0;
-    }
   }
 
   /* --- Acción de icono ---------------------------------------------------- */

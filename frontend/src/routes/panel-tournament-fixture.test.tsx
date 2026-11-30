@@ -112,6 +112,13 @@ function fixtureClient(role = 'owner', rpcs: Record<string, { data?: unknown; er
   })
 }
 
+/** Abre la ventana del mapa y devuelve su contenido: el cuadro vive ahí, no en el detalle. */
+async function openMap() {
+  await userEvent.click(await screen.findByRole('button', { name: 'Abrir el mapa del torneo' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Mapa del torneo' })
+  return within(dialog)
+}
+
 function renderDetail() {
   return renderRoute(
     {
@@ -134,17 +141,29 @@ describe('fixture del torneo', () => {
     mocks.client = null
   })
 
-  it('dibuja grupos con sus equipos y el cuadro con siembras', async () => {
+  it('el mapa muestra el flujo completo: grupos y después el cuadro', async () => {
     renderDetail()
 
-    expect(await screen.findByText('Grupo A')).toBeInTheDocument()
-    expect(screen.getAllByText('Tiburones').length).toBeGreaterThan(0)
-    expect(screen.getByText('Playoff')).toBeInTheDocument()
-    expect(screen.getByText('Semifinales')).toBeInTheDocument()
-    expect(screen.getByText('Final')).toBeInTheDocument()
+    const map = await openMap()
+
+    expect(map.getByText('Grupo A')).toBeInTheDocument()
+    expect(map.getAllByText('Tiburones').length).toBeGreaterThan(0)
+    expect(map.getByText('Semifinales')).toBeInTheDocument()
+    expect(map.getByText('Final')).toBeInTheDocument()
     // Las siembras se leen tal cual; los cruces derivados citan al partido del que salen.
-    expect(screen.getAllByText('1º Grupo A').length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/Ganador Semifinal/).length).toBeGreaterThan(0)
+    expect(map.getAllByText('1º Grupo A').length).toBeGreaterThan(0)
+    expect(map.getAllByText(/Ganador Semifinal/).length).toBeGreaterThan(0)
+  })
+
+  it('el mapa se cierra con Escape', async () => {
+    renderDetail()
+
+    await openMap()
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: 'Mapa del torneo' })).not.toBeInTheDocument()
+    })
   })
 
   it('el organizador mueve un equipo tocando dos casillas', async () => {
@@ -153,10 +172,10 @@ describe('fixture del torneo', () => {
 
     renderDetail()
 
-    // El intercambio se busca dentro del fixture: la lista de equipos tiene sus propias acciones.
-    const fixture = await screen.findByRole('region', { name: /fixture/i })
-    const tiburones = within(fixture).getAllByRole('button', { name: 'Tiburones' })[0]!
-    const orcas = within(fixture).getAllByRole('button', { name: 'Orcas' })[0]!
+    // El intercambio vive en el mapa: la lista de equipos tiene sus propias acciones.
+    const map = await openMap()
+    const tiburones = map.getAllByRole('button', { name: 'Tiburones' })[0]!
+    const orcas = map.getAllByRole('button', { name: 'Orcas' })[0]!
 
     await userEvent.click(tiburones)
     expect(tiburones).toHaveAttribute('aria-pressed', 'true')
@@ -180,10 +199,9 @@ describe('fixture del torneo', () => {
 
     renderDetail()
 
-    await screen.findByText('Grupo A')
-    const fixture = screen.getByRole('region', { name: /fixture/i })
-    expect(within(fixture).queryByRole('button', { name: 'Tiburones' })).not.toBeInTheDocument()
-    expect(within(fixture).getAllByText('Tiburones').length).toBeGreaterThan(0)
+    const map = await openMap()
+    expect(map.queryByRole('button', { name: 'Tiburones' })).not.toBeInTheDocument()
+    expect(map.getAllByText('Tiburones').length).toBeGreaterThan(0)
   })
 
   it('el rechazo del servidor se explica sin código', async () => {
@@ -193,9 +211,9 @@ describe('fixture del torneo', () => {
 
     renderDetail()
 
-    const fixture = await screen.findByRole('region', { name: /fixture/i })
-    const tiburones = within(fixture).getAllByRole('button', { name: 'Tiburones' })[0]!
-    const delfines = within(fixture).getAllByRole('button', { name: 'Delfines' })[0]!
+    const map = await openMap()
+    const tiburones = map.getAllByRole('button', { name: 'Tiburones' })[0]!
+    const delfines = map.getAllByRole('button', { name: 'Delfines' })[0]!
 
     await userEvent.click(tiburones)
     await userEvent.click(delfines)
