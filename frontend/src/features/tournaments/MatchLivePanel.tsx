@@ -248,6 +248,37 @@ export function MatchLivePanel({
     .sort((a, b) => Number(a.left === 0) - Number(b.left === 0) || b.left - a.left)
 
   const state = clock.data?.clock_state ?? match.clock_state
+
+  // Estado del partido en una línea, arriba y centrado: es lo primero que mira la mesa.
+  const statusLabel =
+    state === 'finished'
+      ? 'Terminado'
+      : state === 'idle'
+        ? 'Sin empezar'
+        : refereeStartedAt !== null
+          ? 'Pausado · Tiempo de jueces'
+          : intermissionLeft > 0
+            ? 'Pausado · Entretiempo'
+            : teamTimeoutLeft > 0
+              ? 'Pausado · Tiempo muerto'
+              : state === 'running'
+                ? 'Corriendo'
+                : 'Pausado'
+
+  // La cuenta que corre en este momento, con la misma forma que el período y el total: rótulo
+  // arriba, tiempo abajo. Los jueces de mesa la leen de lejos.
+  const activeClock =
+    refereeStartedAt !== null
+      ? { label: 'Tiempo de jueces', ms: refereeElapsed, tone: 'text-gold' }
+      : intermissionLeft > 0
+        ? { label: 'Entretiempo', ms: intermissionLeft, tone: 'text-gold' }
+        : teamTimeoutLeft > 0
+          ? {
+              label: `Tiempo de ${teamTimeoutTeam?.name ?? 'equipo'}`,
+              ms: teamTimeoutLeft,
+              tone: 'text-emerald',
+            }
+          : null
   const period = clock.data?.period ?? match.period
   const homeScore = clock.data?.home_score ?? 0
   const awayScore = clock.data?.away_score ?? 0
@@ -260,6 +291,10 @@ export function MatchLivePanel({
 
   return (
     <section aria-label="Operación del partido">
+      <p className="mb-4 text-center text-xs uppercase tracking-[0.12em] text-frost-dim">
+        {statusLabel}
+      </p>
+
       {/* Marcador: el nombre del equipo arriba y su goles abajo, en dos columnas simétricas. */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-4">
         <p className="truncate text-end font-display text-lg font-semibold text-frost">
@@ -294,46 +329,15 @@ export function MatchLivePanel({
             {clockLabel(clock.data?.elapsed_ms ?? 0)}
           </p>
         </div>
+        {activeClock ? (
+          <div className="text-center" role="status" aria-label={`${activeClock.label}: ${clockLabel(activeClock.ms)}`}>
+            <p className="label text-frost-dim">{activeClock.label}</p>
+            <p className={`font-display text-3xl font-semibold tabular-nums ${activeClock.tone}`}>
+              {clockLabel(activeClock.ms)}
+            </p>
+          </div>
+        ) : null}
       </div>
-
-      {teamTimeoutLeft > 0 ? (
-        <p
-          className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-emerald"
-          role="status"
-          aria-label={`Tiempo muerto de ${teamTimeoutTeam?.name ?? 'un equipo'}, ${clockLabel(teamTimeoutLeft)}`}
-        >
-          Tiempo de {teamTimeoutTeam?.name ?? 'equipo'} ·{' '}
-          <span className="tabular-nums">{clockLabel(teamTimeoutLeft)}</span>
-        </p>
-      ) : null}
-
-      {intermissionLeft > 0 ? (
-        <p
-          className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-gold"
-          role="status"
-          aria-label={`Entretiempo, faltan ${clockLabel(intermissionLeft)}`}
-        >
-          Entretiempo · <span className="tabular-nums">{clockLabel(intermissionLeft)}</span>
-        </p>
-      ) : null}
-
-      {refereeStartedAt !== null ? (
-        <p
-          className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-gold"
-          role="status"
-          aria-label={`Tiempo de jueces en curso, ${clockLabel(refereeElapsed)}`}
-        >
-          Tiempo de jueces · <span className="tabular-nums">{clockLabel(refereeElapsed)}</span>
-        </p>
-      ) : null}
-
-      <p className="mt-3 text-center text-xs uppercase tracking-[0.12em] text-frost-dim">
-        {state === 'idle'
-          ? `Sin empezar · períodos de ${periodMinutes} min`
-          : state === 'finished'
-            ? 'Terminado'
-            : `${running ? 'Corriendo' : 'Pausado'} · períodos de ${periodMinutes} min`}
-      </p>
 
       {canScore ? (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -362,17 +366,7 @@ export function MatchLivePanel({
               Tiempo de jueces
             </button>
           ) : null}
-          {intermissionLeft > 0 ? (
-        <p
-          className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-gold"
-          role="status"
-          aria-label={`Entretiempo, faltan ${clockLabel(intermissionLeft)}`}
-        >
-          Entretiempo · <span className="tabular-nums">{clockLabel(intermissionLeft)}</span>
-        </p>
-      ) : null}
-
-      {refereeStartedAt !== null ? (
+          {refereeStartedAt !== null ? (
             <button
               type="button"
               className="control"
