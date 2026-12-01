@@ -703,7 +703,7 @@ isOneToOne: false
                            },
 "match_clock":
 { Args: { "p_match_id": string }; Returns: {
-              "away_score": number,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number,"home_score": number,"intermission_ends_at": string,"period": number,"period_minutes": number,"period_ms": number,"referee_timeout_started_at": string,"started_at": string,"timeout_ends_at": string,"timeout_team_id": string
+              "away_score": number,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number,"home_score": number,"intermission_ends_at": string,"period": number,"period_minutes": number,"period_ms": number,"referee_timeout_started_at": string,"started_at": string,"timeout_ends_at": string,"timeout_team_id": string,"total_ms": number
             }[]
                            },
 "next_period":

@@ -339,8 +339,11 @@ export function MatchLivePanel({
         </div>
         <div className="text-center">
           <p className="label text-frost-dim">Total</p>
-          <p className="font-display text-3xl font-semibold tabular-nums text-frost">
-            {clockLabel(clock.data?.elapsed_ms ?? 0)}
+          <p
+            className="font-display text-3xl font-semibold tabular-nums text-frost"
+            aria-label={`Duración del partido: ${clockLabel(clock.data?.total_ms ?? 0)}`}
+          >
+            {clockLabel(clock.data?.total_ms ?? 0)}
           </p>
         </div>
         {activeClock ? (

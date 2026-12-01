@@ -14,7 +14,10 @@ export type MatchEvent = Database['public']['Tables']['match_events']['Row']
 export type MatchEventKind = Database['public']['Enums']['match_event_kind']
 export type ClockState = Database['public']['Enums']['match_clock_state']
 
-/** Mientras el reloj corre, se refresca cada segundo: el tiempo lo pone el servidor. */
+/**
+ * Mientras el partido está en juego se refresca cada segundo: el reloj lo pone el servidor. También
+ * en las pausas, porque el **total** mide tiempo de pared y sigue avanzando con el partido detenido.
+ */
 export const matchClockQuery = (matchId: string) =>
   queryOptions({
     queryKey: ['panel', 'match-clock', matchId],
@@ -25,7 +28,7 @@ export const matchClockQuery = (matchId: string) =>
     },
     refetchInterval: (query) => {
       const state = query.state.data?.clock_state
-      return state === 'running' ? 1000 : 5000
+      return state === 'idle' || state === 'finished' ? 5000 : 1000
     },
   })
 
