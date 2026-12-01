@@ -363,6 +363,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tournament_days": {
+                  Row: {
+                    "created_at": string,"day": string,"ends_at": string,"id": string,"starts_at": string,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"day": string,"ends_at": string,"id"?: string,"starts_at": string,"tournament_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"day"?: string,"ends_at"?: string,"id"?: string,"starts_at"?: string,"tournament_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tournament_days_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "my_tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_days_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tournament_invites": {
                   Row: {
                     "created_at": string,"created_by": string | null,"expires_on": string | null,"id": string,"kind": Database["public"]['Enums']["invite_kind"],"revoked_at": string | null,"role": Database["public"]['Enums']["staff_role"] | null,"token": string,"tournament_id": string
@@ -1158,6 +1184,9 @@ isOneToOne: false
 "save_match_positions":
 { Args: { "p_positions": Json,"p_tournament_id": string }; Returns: number
                            },
+"schedule_matches":
+{ Args: { "p_tournament_id": string }; Returns: number
+                           },
 "set_player_photo":
 { Args: { "p_path": string,"p_player_id": string }; Returns: {
               "cap_number": number,
@@ -1179,6 +1208,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_tournament_days":
+{ Args: { "p_days": Json,"p_tournament_id": string }; Returns: number
+                           },
 "start_intermission":
 { Args: { "p_match_id": string }; Returns: {
               "away_label": string | null,

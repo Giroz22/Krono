@@ -2,7 +2,14 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Copy, EyeOff, Globe, Link2, ListTree, Trash2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { CalendarClock } from 'lucide-react'
 import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
+import {
+  saveTournamentDays,
+  slotsPerDay,
+  tournamentDays,
+  tournamentDaysQuery,
+} from './schedule'
 import {
   createInvite,
   invitesQuery,
@@ -298,6 +305,121 @@ export function TournamentRegistrationSettings({
         </div>
       </div>
 
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </section>
+  )
+}
+
+/** Días de juego: la ventana horaria de cada fecha del torneo. */
+export function TournamentSchedule({ tournament }: { tournament: TournamentDetail }) {
+  const notice = useFeedback()
+  const queryClient = useQueryClient()
+  const saved = useQuery(tournamentDaysQuery(tournament.id))
+  const [draft, setDraft] = useState<Record<string, { startsAt: string; endsAt: string }>>({})
+
+  const days = tournamentDays(tournament.starts_on, tournament.ends_on, saved.data ?? [])
+  const slotMinutes = 2 * tournament.period_minutes + tournament.intermission_minutes
+
+  const save = useMutation({
+    mutationFn: () =>
+      saveTournamentDays(
+        tournament.id,
+        days.map((day) => ({
+          day: day.day,
+          startsAt: draft[day.day]?.startsAt ?? day.startsAt,
+          endsAt: draft[day.day]?.endsAt ?? day.endsAt,
+        })),
+      ),
+    onSuccess: (count) => {
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournament.id] })
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament-days', tournament.id] })
+      notice.announce({
+        tone: 'success',
+        message:
+          count === 0
+            ? 'Guardamos los días, pero no entró ningún partido.'
+            : `${count} ${count === 1 ? 'partido programado' : 'partidos programados'}.`,
+      })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos programar los partidos.' }),
+  })
+
+  if (days.length === 0) {
+    return (
+      <section aria-label="Días de juego" className="flex flex-col gap-3">
+        <p className="flex items-center gap-2 text-sm text-frost">
+          <CalendarClock aria-hidden className="icon text-frost-dim" size={16} />
+          El torneo todavía no tiene fechas. Cargá el inicio y el fin en Datos.
+        </p>
+      </section>
+    )
+  }
+
+  return (
+    <section aria-label="Días de juego" className="flex flex-col gap-3">
+      <p className="flex items-center gap-2 text-sm text-frost">
+        <CalendarClock aria-hidden className="icon text-frost-dim" size={16} />
+        Horario de cada día. Los partidos se reparten solos: {slotMinutes} min cada uno.
+      </p>
+      <ul className="flex flex-col gap-2">
+        {days.map((day) => {
+          const startsAt = draft[day.day]?.startsAt ?? day.startsAt
+          const endsAt = draft[day.day]?.endsAt ?? day.endsAt
+          const slots = slotsPerDay(startsAt, endsAt, slotMinutes)
+          return (
+            <li key={day.day} className="flex flex-wrap items-end gap-3">
+              <span className="min-w-28 text-sm text-frost">
+                {new Date(`${day.day}T00:00:00`).toLocaleDateString('es', {
+                  weekday: 'short',
+                  day: '2-digit',
+                  month: 'short',
+                })}
+              </span>
+              <label className="field">
+                <span className="label">Desde</span>
+                <input
+                  type="time"
+                  className="field-input"
+                  value={startsAt}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      [day.day]: { startsAt: event.target.value, endsAt },
+                    }))
+                  }
+                />
+              </label>
+              <label className="field">
+                <span className="label">Hasta</span>
+                <input
+                  type="time"
+                  className="field-input"
+                  value={endsAt}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      [day.day]: { startsAt, endsAt: event.target.value },
+                    }))
+                  }
+                />
+              </label>
+              <span className="text-xs uppercase tracking-[0.12em] text-frost-dim">
+                {slots} {slots === 1 ? 'partido' : 'partidos'}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <div>
+        <button
+          type="button"
+          className="control"
+          onClick={() => save.mutate()}
+          disabled={save.isPending}
+        >
+          {save.isPending ? 'Programando…' : 'Guardar y programar'}
+        </button>
+      </div>
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
   )
