@@ -119,9 +119,18 @@ export async function recordTimeout(matchId: string, teamId: string): Promise<vo
   if (error) throw error
 }
 
-/** Tiempo de jueces (15.3): lo pide el árbitro, pausa el reloj y no gasta cuota de ningún equipo. */
+/**
+ * Tiempo de jueces (15.3): lo pide el árbitro para consultar con los otros jueces, pausa el reloj y
+ * no gasta cuota de ningún equipo. Es un cronómetro: arranca en cero y no tiene tope.
+ */
 export async function recordRefereeTimeout(matchId: string): Promise<void> {
   const { error } = await getSupabase().rpc('record_referee_timeout', { p_match_id: matchId })
+  if (error) throw error
+}
+
+/** Termina el tiempo de jueces y lo deja registrado con lo que duró. */
+export async function endRefereeTimeout(matchId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('end_referee_timeout', { p_match_id: matchId })
   if (error) throw error
 }
 

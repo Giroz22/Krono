@@ -13,6 +13,7 @@ import {
   nextPeriod,
   pauseMatch,
   recordMatchEvent,
+  endRefereeTimeout,
   recordRefereeTimeout,
   expulsionRemainingMs,
   recordTimeout,
@@ -116,7 +117,16 @@ export function MatchLivePanel({
     mutationFn: () => recordRefereeTimeout(match.id),
     onSuccess: () => {
       invalidate()
-      notice.announce({ tone: 'info', message: 'Tiempo de jueces: reloj detenido.' })
+      notice.announce({ tone: 'info', message: 'Tiempo de jueces en curso.' })
+    },
+    onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
+  })
+
+  const refereeTimeoutEnd = useMutation({
+    mutationFn: () => endRefereeTimeout(match.id),
+    onSuccess: () => {
+      invalidate()
+      notice.announce({ tone: 'success', message: 'Terminó el tiempo de jueces.' })
     },
     onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
   })
@@ -135,20 +145,19 @@ export function MatchLivePanel({
   const periodMs = clock.data?.period_ms ?? 0
   const periodRemaining = Math.max(0, periodMinutes * 60_000 - periodMs)
 
-  // Tiempo de jueces en curso: el servidor dice cuándo termina; acá solo se muestra la cuenta.
-  const refereeTimeoutEndsAt =
-    clock.data?.timeout_ends_at && clock.data?.timeout_team_id === null
-      ? Date.parse(clock.data.timeout_ends_at)
-      : null
+  // Tiempo de jueces: cronómetro que sube desde cero, sin tope, hasta que la mesa lo termina.
+  const refereeStartedAt = clock.data?.referee_timeout_started_at
+    ? Date.parse(clock.data.referee_timeout_started_at)
+    : null
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    if (refereeTimeoutEndsAt === null) return
+    if (refereeStartedAt === null) return
     const timer = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(timer)
-  }, [refereeTimeoutEndsAt])
+  }, [refereeStartedAt])
 
-  const refereeLeft = refereeTimeoutEndsAt === null ? 0 : Math.max(0, refereeTimeoutEndsAt - now)
+  const refereeElapsed = refereeStartedAt === null ? 0 : Math.max(0, now - refereeStartedAt)
 
   const warned = useRef<string | null>(null)
 
@@ -238,13 +247,13 @@ export function MatchLivePanel({
         </div>
       </div>
 
-      {refereeLeft > 0 ? (
+      {refereeStartedAt !== null ? (
         <p
           className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-gold"
           role="status"
-          aria-label={`Tiempo de jueces, le quedan ${clockLabel(refereeLeft)}`}
+          aria-label={`Tiempo de jueces en curso, ${clockLabel(refereeElapsed)}`}
         >
-          Tiempo de jueces · <span className="tabular-nums">{clockLabel(refereeLeft)}</span>
+          Tiempo de jueces · <span className="tabular-nums">{clockLabel(refereeElapsed)}</span>
         </p>
       ) : null}
 
@@ -258,7 +267,8 @@ export function MatchLivePanel({
 
       {canScore ? (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {state === 'idle' || state === 'paused' ? (
+          {/* Con el tiempo de jueces en curso el reloj no se reanuda: primero se termina la consulta. */}
+          {state === 'idle' || (state === 'paused' && refereeStartedAt === null) ? (
             <button type="button" className="control" onClick={() => start.mutate()} disabled={start.isPending}>
               <Play aria-hidden className="icon" size={14} />
               {state === 'idle' ? 'Iniciar' : 'Reanudar'}
@@ -270,7 +280,7 @@ export function MatchLivePanel({
               Pausar
             </button>
           ) : null}
-          {state !== 'finished' ? (
+          {state !== 'finished' && refereeStartedAt === null ? (
             <button
               type="button"
               className="control"
@@ -281,7 +291,18 @@ export function MatchLivePanel({
               Tiempo de jueces
             </button>
           ) : null}
-          {clockRunning ? (
+          {refereeStartedAt !== null ? (
+            <button
+              type="button"
+              className="control"
+              onClick={() => refereeTimeoutEnd.mutate()}
+              disabled={refereeTimeoutEnd.isPending}
+            >
+              <Hourglass aria-hidden className="icon" size={14} />
+              Terminar tiempo de jueces
+            </button>
+          ) : null}
+          {clockRunning && refereeStartedAt === null ? (
             <>
               <button type="button" className="control" onClick={() => next.mutate()} disabled={next.isPending}>
                 <SkipForward aria-hidden className="icon" size={14} />
