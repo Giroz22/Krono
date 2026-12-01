@@ -96,6 +96,17 @@ export function liveErrorMessage(failure: unknown): string {
   if (code === 'KR074') return 'El partido ya terminó.'
   if (code === 'KR076') return 'El evento no es válido: revisá el equipo, el jugador y la duración.'
   if (code === 'KR078') return 'Ese evento ya estaba anulado.'
+  if (code === 'KR080') return 'Ese equipo ya pidió su tiempo muerto en este período.'
   if (code === 'KR070') return 'Solo la mesa del torneo puede operar el partido.'
   return 'No pudimos guardar el cambio.'
+}
+
+
+/** Tiempo muerto: de un equipo, o de jueces si no se pasa equipo. Pausa el reloj. */
+export async function recordTimeout(matchId: string, teamId: string | null): Promise<void> {
+  const { error } = await getSupabase().rpc('record_timeout', {
+    p_match_id: matchId,
+    p_team_id: teamId ?? undefined,
+  })
+  if (error) throw error
 }

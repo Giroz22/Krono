@@ -65,6 +65,8 @@ export function TournamentRegistrationSettings({
       registrationOpen: boolean
       registrationClosesOn: string
       periodMinutes?: number
+      timeoutSeconds?: number
+      intermissionMinutes?: number
     }) => updateTournamentSettings({ id: tournament.id, ...next }),
     onSuccess: () => {
       invalidateAll()
@@ -77,18 +79,24 @@ export function TournamentRegistrationSettings({
   const closesOn = tournament.registration_closes_on ?? ''
 
   const periodMinutes = tournament.period_minutes
+  const timeoutSeconds = tournament.timeout_seconds
+  const intermissionMinutes = tournament.intermission_minutes
 
   function saveRegistration(next: {
     open?: boolean
     closesOn?: string
     mode?: TeamMode
     period?: number
+    timeout?: number
+    intermission?: number
   }) {
     settings.mutate({
       teamMode: next.mode ?? tournament.team_mode,
       registrationOpen: next.open ?? registrationOpen,
       registrationClosesOn: next.closesOn ?? closesOn,
       periodMinutes: next.period ?? periodMinutes,
+      timeoutSeconds: next.timeout ?? timeoutSeconds,
+      intermissionMinutes: next.intermission ?? intermissionMinutes,
     })
   }
 
@@ -155,26 +163,65 @@ export function TournamentRegistrationSettings({
 
       <hr className="rule" />
 
-      {/* Duración del período: 15 minutos por defecto (rules-cmas 14.2). */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <label className="label" htmlFor="period-minutes">
-          Duración del período (minutos)
+      {/* Tiempos del juego. Los valores del reglamento son el default (14.2 y 14.2.6). */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="field">
+          <span className="label">Período (min)</span>
+          <input
+            type="number"
+            min={1}
+            max={30}
+            className="field-input"
+            defaultValue={periodMinutes}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (Number.isFinite(value) && value >= 1 && value <= 30 && value !== periodMinutes) {
+                saveRegistration({ period: value })
+              }
+            }}
+            disabled={settings.isPending}
+          />
         </label>
-        <input
-          id="period-minutes"
-          type="number"
-          min={1}
-          max={30}
-          className="field-input w-24"
-          defaultValue={periodMinutes}
-          onBlur={(event) => {
-            const value = Number(event.target.value)
-            if (Number.isFinite(value) && value >= 1 && value <= 30 && value !== periodMinutes) {
-              saveRegistration({ period: value })
-            }
-          }}
-          disabled={settings.isPending}
-        />
+        <label className="field">
+          <span className="label">Tiempo muerto (s)</span>
+          <input
+            type="number"
+            min={10}
+            max={300}
+            step={10}
+            className="field-input"
+            defaultValue={timeoutSeconds}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (Number.isFinite(value) && value >= 10 && value <= 300 && value !== timeoutSeconds) {
+                saveRegistration({ timeout: value })
+              }
+            }}
+            disabled={settings.isPending}
+          />
+        </label>
+        <label className="field">
+          <span className="label">Entretiempo (min)</span>
+          <input
+            type="number"
+            min={1}
+            max={15}
+            className="field-input"
+            defaultValue={intermissionMinutes}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (
+                Number.isFinite(value) &&
+                value >= 1 &&
+                value <= 15 &&
+                value !== intermissionMinutes
+              ) {
+                saveRegistration({ intermission: value })
+              }
+            }}
+            disabled={settings.isPending}
+          />
+        </label>
       </div>
 
       <hr className="rule" />

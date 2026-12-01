@@ -56,6 +56,8 @@ const tournament = {
   registration_closes_on: null,
   team_mode: 'organizer',
   period_minutes: 15,
+  timeout_seconds: 60,
+  intermission_minutes: 3,
 }
 
 function editClient(

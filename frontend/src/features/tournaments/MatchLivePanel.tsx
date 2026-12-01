@@ -12,6 +12,7 @@ import {
   nextPeriod,
   pauseMatch,
   recordMatchEvent,
+  recordTimeout,
   startMatch,
   type MatchEvent,
   type MatchEventKind,
@@ -90,6 +91,15 @@ export function MatchLivePanel({
     onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
   })
 
+  const timeout = useMutation({
+    mutationFn: (teamId: string | null) => recordTimeout(match.id, teamId),
+    onSuccess: () => {
+      invalidate()
+      notice.announce({ tone: 'info', message: 'Tiempo muerto.' })
+    },
+    onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
+  })
+
   const annul = useMutation({
     mutationFn: (eventId: string) => annulMatchEvent(eventId, 'anulado desde la mesa'),
     onSuccess: () => {
@@ -138,10 +148,23 @@ export function MatchLivePanel({
 
   return (
     <section aria-label="Operación del partido">
-      {/* El marcador es lo que mira la pileta: centrado y más grande que todo lo demás. */}
-      <p className="text-center font-display text-6xl font-bold leading-none tabular-nums text-frost">
-        {homeScore} <span className="text-frost-dim">—</span> {awayScore}
-      </p>
+      {/* Marcador: el nombre del equipo arriba y su goles abajo, en dos columnas simétricas. */}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-4">
+        <p className="truncate text-end font-display text-lg font-semibold text-frost">
+          {home?.name ?? 'Local'}
+        </p>
+        <span />
+        <p className="truncate font-display text-lg font-semibold text-frost">
+          {away?.name ?? 'Visitante'}
+        </p>
+        <p className="text-end font-display text-6xl font-bold leading-none tabular-nums text-frost">
+          {homeScore}
+        </p>
+        <span className="font-display text-4xl font-light leading-none text-frost-dim">—</span>
+        <p className="font-display text-6xl font-bold leading-none tabular-nums text-frost">
+          {awayScore}
+        </p>
+      </div>
 
       <div className="mt-4 flex items-start justify-center gap-8">
         <div className="text-center">
@@ -170,7 +193,7 @@ export function MatchLivePanel({
       </p>
 
       {canScore ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {state === 'idle' || state === 'paused' ? (
             <button type="button" className="control" onClick={() => start.mutate()} disabled={start.isPending}>
               <Play aria-hidden className="icon" size={14} />
@@ -201,6 +224,35 @@ export function MatchLivePanel({
               </button>
             </>
           ) : null}
+        </div>
+      ) : null}
+
+      {canScore && clockRunning ? (
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+          <button
+            type="button"
+            className="control"
+            onClick={() => timeout.mutate(home?.id ?? null)}
+            disabled={timeout.isPending || !home}
+          >
+            Tiempo de {home?.name ?? 'local'}
+          </button>
+          <button
+            type="button"
+            className="control"
+            onClick={() => timeout.mutate(away?.id ?? null)}
+            disabled={timeout.isPending || !away}
+          >
+            Tiempo de {away?.name ?? 'visitante'}
+          </button>
+          <button
+            type="button"
+            className="control"
+            onClick={() => timeout.mutate(null)}
+            disabled={timeout.isPending}
+          >
+            Tiempo de jueces
+          </button>
         </div>
       ) : null}
 
@@ -359,14 +411,16 @@ function EventRow({
       ? 'Gol'
       : event.kind === 'penalty'
         ? `Penal ${event.duration_minutes}′`
-        : 'Expulsión'
+        : event.kind === 'timeout'
+          ? `Tiempo muerto ${event.duration_seconds ?? 60}″`
+          : 'Expulsión'
 
   return (
     <li className="flex items-center justify-between gap-2 text-sm">
       <span className={annulled ? 'text-frost-dim line-through' : 'text-frost'}>
         <span className="tabular-nums text-frost-dim">{clockLabel(event.clock_ms)}</span>{' '}
         {label}
-        {event.kind === 'goal' ? '' : ` · ${playerName}`}
+        {event.kind === 'goal' || event.kind === 'timeout' ? '' : ` · ${playerName}`}
       </span>
       {canScore ? (
         <button

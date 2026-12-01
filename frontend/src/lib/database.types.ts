@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"match_events": {
                   Row: {
-                    "annul_reason": string | null,"annulled_at": string | null,"annulled_by": string | null,"clock_ms": number,"created_at": string,"created_by": string | null,"duration_minutes": number | null,"id": string,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note": string | null,"period": number,"player_id": string | null,"team_id": string | null,"tournament_id": string
+                    "annul_reason": string | null,"annulled_at": string | null,"annulled_by": string | null,"clock_ms": number,"created_at": string,"created_by": string | null,"duration_minutes": number | null,"duration_seconds": number | null,"id": string,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note": string | null,"period": number,"player_id": string | null,"team_id": string | null,"tournament_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms": number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note"?: string | null,"period": number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id": string
+                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms": number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note"?: string | null,"period": number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id": string
                   }
                   Update: {
-                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms"?: number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["match_event_kind"],"match_id"?: string,"note"?: string | null,"period"?: number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id"?: string
+                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms"?: number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["match_event_kind"],"match_id"?: string,"note"?: string | null,"period"?: number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id"?: string
                   }
                   Relationships: [
                     {
@@ -107,14 +107,14 @@ isOneToOne: false
                   ]
                 },"matches": {
                   Row: {
-                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"created_at": string,"elapsed_ms": number,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number,"period_started_ms": number,"phase": Database["public"]['Enums']["match_phase"],"position_x": number,"position_y": number,"round": number,"running_since": string | null,"scheduled_at": string | null,"slot": number,"started_at": string | null,"tournament_id": string,"updated_at": string
+                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"created_at": string,"elapsed_ms": number,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number,"period_started_ms": number,"phase": Database["public"]['Enums']["match_phase"],"position_x": number,"position_y": number,"round": number,"running_since": string | null,"scheduled_at": string | null,"slot": number,"started_at": string | null,"timeout_ends_at": string | null,"timeout_team_id": string | null,"tournament_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"period"?: number,"period_started_ms"?: number,"phase": Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"round": number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot": number,"started_at"?: string | null,"tournament_id": string,"updated_at"?: string
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"period"?: number,"period_started_ms"?: number,"phase": Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"round": number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot": number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"period"?: number,"period_started_ms"?: number,"phase"?: Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"round"?: number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot"?: number,"started_at"?: string | null,"tournament_id"?: string,"updated_at"?: string
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"period"?: number,"period_started_ms"?: number,"phase"?: Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"round"?: number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot"?: number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -150,6 +150,12 @@ isOneToOne: false
     },{
       foreignKeyName: "matches_home_team_id_fkey"
       columns: ["home_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_timeout_team_id_fkey"
+      columns: ["timeout_team_id"]
 isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
@@ -343,14 +349,14 @@ isOneToOne: false
                   ]
                 },"tournaments": {
                   Row: {
-                    "category": Database["public"]['Enums']["tournament_category"],"created_at": string,"ends_on": string | null,"format": Database["public"]['Enums']["tournament_format"],"id": string,"is_public": boolean,"lineup_max": number,"name": string,"owner_id": string,"period_minutes": number,"published_at": string | null,"registration_closes_on": string | null,"registration_open": boolean,"self_registration": boolean,"slug": string,"squad_max": number,"starts_on": string | null,"status": Database["public"]['Enums']["tournament_status"],"team_mode": Database["public"]['Enums']["team_mode"],"updated_at": string,"venue": string | null
+                    "category": Database["public"]['Enums']["tournament_category"],"created_at": string,"ends_on": string | null,"format": Database["public"]['Enums']["tournament_format"],"id": string,"intermission_minutes": number,"is_public": boolean,"lineup_max": number,"name": string,"owner_id": string,"period_minutes": number,"published_at": string | null,"registration_closes_on": string | null,"registration_open": boolean,"self_registration": boolean,"slug": string,"squad_max": number,"starts_on": string | null,"status": Database["public"]['Enums']["tournament_status"],"team_mode": Database["public"]['Enums']["team_mode"],"timeout_seconds": number,"updated_at": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "category": Database["public"]['Enums']["tournament_category"],"created_at"?: string,"ends_on"?: string | null,"format": Database["public"]['Enums']["tournament_format"],"id"?: string,"is_public"?: boolean,"lineup_max"?: number,"name": string,"owner_id": string,"period_minutes"?: number,"published_at"?: string | null,"registration_closes_on"?: string | null,"registration_open"?: boolean,"self_registration"?: boolean,"slug": string,"squad_max"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"],"team_mode"?: Database["public"]['Enums']["team_mode"],"updated_at"?: string,"venue"?: string | null
+                    "category": Database["public"]['Enums']["tournament_category"],"created_at"?: string,"ends_on"?: string | null,"format": Database["public"]['Enums']["tournament_format"],"id"?: string,"intermission_minutes"?: number,"is_public"?: boolean,"lineup_max"?: number,"name": string,"owner_id": string,"period_minutes"?: number,"published_at"?: string | null,"registration_closes_on"?: string | null,"registration_open"?: boolean,"self_registration"?: boolean,"slug": string,"squad_max"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"],"team_mode"?: Database["public"]['Enums']["team_mode"],"timeout_seconds"?: number,"updated_at"?: string,"venue"?: string | null
                   }
                   Update: {
-                    "category"?: Database["public"]['Enums']["tournament_category"],"created_at"?: string,"ends_on"?: string | null,"format"?: Database["public"]['Enums']["tournament_format"],"id"?: string,"is_public"?: boolean,"lineup_max"?: number,"name"?: string,"owner_id"?: string,"period_minutes"?: number,"published_at"?: string | null,"registration_closes_on"?: string | null,"registration_open"?: boolean,"self_registration"?: boolean,"slug"?: string,"squad_max"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"],"team_mode"?: Database["public"]['Enums']["team_mode"],"updated_at"?: string,"venue"?: string | null
+                    "category"?: Database["public"]['Enums']["tournament_category"],"created_at"?: string,"ends_on"?: string | null,"format"?: Database["public"]['Enums']["tournament_format"],"id"?: string,"intermission_minutes"?: number,"is_public"?: boolean,"lineup_max"?: number,"name"?: string,"owner_id"?: string,"period_minutes"?: number,"published_at"?: string | null,"registration_closes_on"?: string | null,"registration_open"?: boolean,"self_registration"?: boolean,"slug"?: string,"squad_max"?: number,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"],"team_mode"?: Database["public"]['Enums']["team_mode"],"timeout_seconds"?: number,"updated_at"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -366,14 +372,14 @@ isOneToOne: false
           Views: {
             "match_overview": {
                   Row: {
-                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number | null,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at": string | null,"slot": number,"started_at": string | null,"tournament_id": string
+                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number | null,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at": string | null,"slot": number,"started_at": string | null,"timeout_ends_at": string | null,"timeout_team_id": string | null,"tournament_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                           "away_label"?: string | null,"away_score"?: never,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"] | null,"elapsed_ms"?: never,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: never,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string | null,"period"?: number | null,"phase"?: Database["public"]['Enums']["match_phase"] | null,"round"?: number | null,"scheduled_at"?: string | null,"slot"?: number | null,"started_at"?: string | null,"tournament_id"?: string | null
+                           "away_label"?: string | null,"away_score"?: never,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"] | null,"elapsed_ms"?: never,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: never,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string | null,"period"?: number | null,"phase"?: Database["public"]['Enums']["match_phase"] | null,"round"?: number | null,"scheduled_at"?: string | null,"slot"?: number | null,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string | null
                          }
                         Update: {
-                           "away_label"?: string | null,"away_score"?: never,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"] | null,"elapsed_ms"?: never,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: never,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string | null,"period"?: number | null,"phase"?: Database["public"]['Enums']["match_phase"] | null,"round"?: number | null,"scheduled_at"?: string | null,"slot"?: number | null,"started_at"?: string | null,"tournament_id"?: string | null
+                           "away_label"?: string | null,"away_score"?: never,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"] | null,"elapsed_ms"?: never,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: never,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string | null,"period"?: number | null,"phase"?: Database["public"]['Enums']["match_phase"] | null,"round"?: number | null,"scheduled_at"?: string | null,"slot"?: number | null,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string | null
                          }
                         Relationships: [
                     {
@@ -413,6 +419,12 @@ isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "matches_timeout_team_id_fkey"
+      columns: ["timeout_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "matches_tournament_id_fkey"
       columns: ["tournament_id"]
 isOneToOne: false
@@ -428,14 +440,14 @@ isOneToOne: false
                   ]
                 },"my_tournaments": {
                   Row: {
-                    "category": Database["public"]['Enums']["tournament_category"],"created_at": string,"ends_on": string | null,"format": Database["public"]['Enums']["tournament_format"],"id": string,"is_public": boolean,"lineup_max": number,"my_role": string | null,"name": string,"owner_id": string,"period_minutes": number,"published_at": string | null,"registration_closes_on": string | null,"registration_open": boolean,"self_registration": boolean,"slug": string,"squad_max": number,"starts_on": string | null,"status": Database["public"]['Enums']["tournament_status"],"team_mode": Database["public"]['Enums']["team_mode"],"updated_at": string,"venue": string | null
+                    "category": Database["public"]['Enums']["tournament_category"],"created_at": string,"ends_on": string | null,"format": Database["public"]['Enums']["tournament_format"],"id": string,"intermission_minutes": number,"is_public": boolean,"lineup_max": number,"my_role": string | null,"name": string,"owner_id": string,"period_minutes": number,"published_at": string | null,"registration_closes_on": string | null,"registration_open": boolean,"self_registration": boolean,"slug": string,"squad_max": number,"starts_on": string | null,"status": Database["public"]['Enums']["tournament_status"],"team_mode": Database["public"]['Enums']["team_mode"],"timeout_seconds": number,"updated_at": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                           "category"?: Database["public"]['Enums']["tournament_category"] | null,"created_at"?: string | null,"ends_on"?: string | null,"format"?: Database["public"]['Enums']["tournament_format"] | null,"id"?: string | null,"is_public"?: boolean | null,"lineup_max"?: number | null,"my_role"?: never,"name"?: string | null,"owner_id"?: string | null,"period_minutes"?: number | null,"published_at"?: string | null,"registration_closes_on"?: string | null,"registration_open"?: boolean | null,"self_registration"?: boolean | null,"slug"?: string | null,"squad_max"?: number | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"] | null,"team_mode"?: Database["public"]['Enums']["team_mode"] | null,"updated_at"?: string | null,"venue"?: string | null
+                           "category"?: Database["public"]['Enums']["tournament_category"] | null,"created_at"?: string | null,"ends_on"?: string | null,"format"?: Database["public"]['Enums']["tournament_format"] | null,"id"?: string | null,"intermission_minutes"?: number | null,"is_public"?: boolean | null,"lineup_max"?: number | null,"my_role"?: never,"name"?: string | null,"owner_id"?: string | null,"period_minutes"?: number | null,"published_at"?: string | null,"registration_closes_on"?: string | null,"registration_open"?: boolean | null,"self_registration"?: boolean | null,"slug"?: string | null,"squad_max"?: number | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"] | null,"team_mode"?: Database["public"]['Enums']["team_mode"] | null,"timeout_seconds"?: number | null,"updated_at"?: string | null,"venue"?: string | null
                          }
                         Update: {
-                           "category"?: Database["public"]['Enums']["tournament_category"] | null,"created_at"?: string | null,"ends_on"?: string | null,"format"?: Database["public"]['Enums']["tournament_format"] | null,"id"?: string | null,"is_public"?: boolean | null,"lineup_max"?: number | null,"my_role"?: never,"name"?: string | null,"owner_id"?: string | null,"period_minutes"?: number | null,"published_at"?: string | null,"registration_closes_on"?: string | null,"registration_open"?: boolean | null,"self_registration"?: boolean | null,"slug"?: string | null,"squad_max"?: number | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"] | null,"team_mode"?: Database["public"]['Enums']["team_mode"] | null,"updated_at"?: string | null,"venue"?: string | null
+                           "category"?: Database["public"]['Enums']["tournament_category"] | null,"created_at"?: string | null,"ends_on"?: string | null,"format"?: Database["public"]['Enums']["tournament_format"] | null,"id"?: string | null,"intermission_minutes"?: number | null,"is_public"?: boolean | null,"lineup_max"?: number | null,"my_role"?: never,"name"?: string | null,"owner_id"?: string | null,"period_minutes"?: number | null,"published_at"?: string | null,"registration_closes_on"?: string | null,"registration_open"?: boolean | null,"self_registration"?: boolean | null,"slug"?: string | null,"squad_max"?: number | null,"starts_on"?: string | null,"status"?: Database["public"]['Enums']["tournament_status"] | null,"team_mode"?: Database["public"]['Enums']["team_mode"] | null,"timeout_seconds"?: number | null,"updated_at"?: string | null,"venue"?: string | null
                          }
                         Relationships: [
                     {
@@ -458,6 +470,7 @@ isOneToOne: false
 "created_at": string,
 "created_by": string | null,
 "duration_minutes": number | null,
+"duration_seconds": number | null,
 "id": string,
 "kind": Database["public"]['Enums']["match_event_kind"],
 "match_id": string,
@@ -535,6 +548,7 @@ isOneToOne: false
 "ends_on": string | null,
 "format": Database["public"]['Enums']["tournament_format"],
 "id": string,
+"intermission_minutes": number,
 "is_public": boolean,
 "lineup_max": number,
 "name": string,
@@ -549,6 +563,7 @@ isOneToOne: false
 "starts_on": string | null,
 "status": Database["public"]['Enums']["tournament_status"],
 "team_mode": Database["public"]['Enums']["team_mode"],
+"timeout_seconds": number,
 "updated_at": string,
 "venue": string | null
             }
@@ -593,6 +608,8 @@ isOneToOne: false
 "scheduled_at": string | null,
 "slot": number,
 "started_at": string | null,
+"timeout_ends_at": string | null,
+"timeout_team_id": string | null,
 "tournament_id": string,
 "updated_at": string
             }
@@ -647,6 +664,8 @@ isOneToOne: false
 "scheduled_at": string | null,
 "slot": number,
 "started_at": string | null,
+"timeout_ends_at": string | null,
+"timeout_team_id": string | null,
 "tournament_id": string,
 "updated_at": string
             }
@@ -682,6 +701,8 @@ isOneToOne: false
 "scheduled_at": string | null,
 "slot": number,
 "started_at": string | null,
+"timeout_ends_at": string | null,
+"timeout_team_id": string | null,
 "tournament_id": string,
 "updated_at": string
             }
@@ -698,6 +719,7 @@ isOneToOne: false
 "ends_on": string | null,
 "format": Database["public"]['Enums']["tournament_format"],
 "id": string,
+"intermission_minutes": number,
 "is_public": boolean,
 "lineup_max": number,
 "name": string,
@@ -712,6 +734,7 @@ isOneToOne: false
 "starts_on": string | null,
 "status": Database["public"]['Enums']["tournament_status"],
 "team_mode": Database["public"]['Enums']["team_mode"],
+"timeout_seconds": number,
 "updated_at": string,
 "venue": string | null
             }
@@ -730,6 +753,7 @@ isOneToOne: false
 "created_at": string,
 "created_by": string | null,
 "duration_minutes": number | null,
+"duration_seconds": number | null,
 "id": string,
 "kind": Database["public"]['Enums']["match_event_kind"],
 "match_id": string,
@@ -742,6 +766,43 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "match_events"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"record_timeout":
+{ Args: { "p_match_id": string,"p_team_id"?: string }; Returns: {
+              "away_label": string | null,
+"away_score": number | null,
+"away_source_match_id": string | null,
+"away_team_id": string | null,
+"clock_state": Database["public"]['Enums']["match_clock_state"],
+"created_at": string,
+"elapsed_ms": number,
+"finished_at": string | null,
+"group_name": string | null,
+"home_label": string | null,
+"home_score": number | null,
+"home_source_match_id": string | null,
+"home_team_id": string | null,
+"id": string,
+"period": number,
+"period_started_ms": number,
+"phase": Database["public"]['Enums']["match_phase"],
+"position_x": number,
+"position_y": number,
+"round": number,
+"running_since": string | null,
+"scheduled_at": string | null,
+"slot": number,
+"started_at": string | null,
+"timeout_ends_at": string | null,
+"timeout_team_id": string | null,
+"tournament_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "matches"
         isOneToOne: true
         isSetofReturn: false
       } },
@@ -802,6 +863,8 @@ isOneToOne: false
 "scheduled_at": string | null,
 "slot": number,
 "started_at": string | null,
+"timeout_ends_at": string | null,
+"timeout_team_id": string | null,
 "tournament_id": string,
 "updated_at": string
             }
@@ -843,6 +906,8 @@ isOneToOne: false
 "scheduled_at": string | null,
 "slot": number,
 "started_at": string | null,
+"timeout_ends_at": string | null,
+"timeout_team_id": string | null,
 "tournament_id": string,
 "updated_at": string
             }
@@ -896,6 +961,7 @@ isOneToOne: false
 "ends_on": string | null,
 "format": Database["public"]['Enums']["tournament_format"],
 "id": string,
+"intermission_minutes": number,
 "is_public": boolean,
 "lineup_max": number,
 "name": string,
@@ -910,6 +976,7 @@ isOneToOne: false
 "starts_on": string | null,
 "status": Database["public"]['Enums']["tournament_status"],
 "team_mode": Database["public"]['Enums']["team_mode"],
+"timeout_seconds": number,
 "updated_at": string,
 "venue": string | null
             }
@@ -920,12 +987,13 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "update_tournament_settings":
-{ Args: { "p_id": string,"p_period_minutes"?: number,"p_registration_closes_on"?: string,"p_registration_open": boolean,"p_team_mode": Database["public"]['Enums']["team_mode"] }; Returns: {
+{ Args: { "p_id": string,"p_intermission_minutes"?: number,"p_period_minutes"?: number,"p_registration_closes_on"?: string,"p_registration_open": boolean,"p_team_mode": Database["public"]['Enums']["team_mode"],"p_timeout_seconds"?: number }; Returns: {
               "category": Database["public"]['Enums']["tournament_category"],
 "created_at": string,
 "ends_on": string | null,
 "format": Database["public"]['Enums']["tournament_format"],
 "id": string,
+"intermission_minutes": number,
 "is_public": boolean,
 "lineup_max": number,
 "name": string,
@@ -940,6 +1008,7 @@ isOneToOne: false
 "starts_on": string | null,
 "status": Database["public"]['Enums']["tournament_status"],
 "team_mode": Database["public"]['Enums']["team_mode"],
+"timeout_seconds": number,
 "updated_at": string,
 "venue": string | null
             }
@@ -956,6 +1025,7 @@ isOneToOne: false
 "ends_on": string | null,
 "format": Database["public"]['Enums']["tournament_format"],
 "id": string,
+"intermission_minutes": number,
 "is_public": boolean,
 "lineup_max": number,
 "name": string,
@@ -970,6 +1040,7 @@ isOneToOne: false
 "starts_on": string | null,
 "status": Database["public"]['Enums']["tournament_status"],
 "team_mode": Database["public"]['Enums']["team_mode"],
+"timeout_seconds": number,
 "updated_at": string,
 "venue": string | null
             }
@@ -981,7 +1052,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "invite_kind": "staff"|"registration","match_clock_state": "idle"|"running"|"paused"|"finished","match_event_kind": "goal"|"penalty"|"expulsion","match_phase": "group"|"playoff"|"round_robin","player_status": "enabled"|"suspended"|"inactive","staff_role": "admin"|"scorer"|"registrar","team_mode": "organizer"|"delegate","tournament_category": "men"|"women"|"mixed"|"master"|"youth","tournament_format": "round_robin"|"single_elimination"|"groups_playoff","tournament_status": "draft"|"published"|"in_progress"|"finished"
+            "invite_kind": "staff"|"registration","match_clock_state": "idle"|"running"|"paused"|"finished","match_event_kind": "goal"|"penalty"|"expulsion"|"timeout","match_phase": "group"|"playoff"|"round_robin","player_status": "enabled"|"suspended"|"inactive","staff_role": "admin"|"scorer"|"registrar","team_mode": "organizer"|"delegate","tournament_category": "men"|"women"|"mixed"|"master"|"youth","tournament_format": "round_robin"|"single_elimination"|"groups_playoff","tournament_status": "draft"|"published"|"in_progress"|"finished"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1101,7 +1172,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "invite_kind": ["staff", "registration"],"match_clock_state": ["idle", "running", "paused", "finished"],"match_event_kind": ["goal", "penalty", "expulsion"],"match_phase": ["group", "playoff", "round_robin"],"player_status": ["enabled", "suspended", "inactive"],"staff_role": ["admin", "scorer", "registrar"],"team_mode": ["organizer", "delegate"],"tournament_category": ["men", "women", "mixed", "master", "youth"],"tournament_format": ["round_robin", "single_elimination", "groups_playoff"],"tournament_status": ["draft", "published", "in_progress", "finished"]
+            "invite_kind": ["staff", "registration"],"match_clock_state": ["idle", "running", "paused", "finished"],"match_event_kind": ["goal", "penalty", "expulsion", "timeout"],"match_phase": ["group", "playoff", "round_robin"],"player_status": ["enabled", "suspended", "inactive"],"staff_role": ["admin", "scorer", "registrar"],"team_mode": ["organizer", "delegate"],"tournament_category": ["men", "women", "mixed", "master", "youth"],"tournament_format": ["round_robin", "single_elimination", "groups_playoff"],"tournament_status": ["draft", "published", "in_progress", "finished"]
           }
         }
 } as const
