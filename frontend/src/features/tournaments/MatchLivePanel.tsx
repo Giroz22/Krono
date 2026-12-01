@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Flag, Pause, Play, ShieldAlert, SkipForward, Square, Undo2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
-import { Dialog } from '@/components/Dialog'
 import {
   annulMatchEvent,
   clockLabel,
@@ -30,20 +29,18 @@ import type { Team } from './teams'
  *
  * La operación en vivo se reabrió como decisión de producto (`docs/SCOPE-V1.md` §4.0).
  */
-export function MatchLiveDialog({
+export function MatchLivePanel({
   match,
   home,
   away,
   canScore,
   teams,
-  onClose,
 }: {
   match: Match
   home: Team | null
   away: Team | null
   canScore: boolean
   teams: Team[]
-  onClose: () => void
 }) {
   const queryClient = useQueryClient()
   const notice = useFeedback()
@@ -140,7 +137,7 @@ export function MatchLiveDialog({
     (events.data ?? []).filter((event) => event.team_id === team?.id)
 
   return (
-    <Dialog title={`${home?.name ?? 'Local'} — ${away?.name ?? 'Visitante'}`} onClose={onClose}>
+    <section aria-label="Operación del partido">
       {/* El marcador es lo que mira la pileta: centrado y más grande que todo lo demás. */}
       <p className="text-center font-display text-6xl font-bold leading-none tabular-nums text-frost">
         {homeScore} <span className="text-frost-dim">—</span> {awayScore}
@@ -313,7 +310,7 @@ export function MatchLiveDialog({
       ) : null}
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
-    </Dialog>
+    </section>
   )
 }
 

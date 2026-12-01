@@ -14,6 +14,7 @@ import {
   parseTournamentDetailSearch,
 } from '@/routes/panel-tournament'
 import { PanelTournamentNewPage } from '@/routes/panel-tournament-new'
+import { PanelMatchPage } from '@/routes/panel-match'
 import { RegisterPage } from '@/routes/register'
 
 const rootRoute = createRootRoute({
@@ -83,6 +84,16 @@ const panelTournamentRoute = createRoute({
   component: PanelTournamentPage,
 })
 
+/**
+ * Página del partido: la mesa lo opera acá. La programación y los datos se editan en una ventana
+ * que se abre desde esta página o desde la lista.
+ */
+const panelMatchRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/torneos/$slug/partidos/$matchId',
+  component: PanelMatchPage,
+})
+
 const panelSettingsRoute = createRoute({
   getParentRoute: () => panelLayoutRoute,
   path: '/ajustes',
@@ -123,6 +134,7 @@ const routeTree = rootRoute.addChildren([
   panelLayoutRoute.addChildren([
     panelIndexRoute,
     panelSettingsRoute,
+    panelMatchRoute,
     panelTournamentNewRoute,
     panelTournamentRoute,
   ]),

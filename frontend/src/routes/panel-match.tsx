@@ -1,0 +1,216 @@
+import { useState } from 'react'
+import { Link, useParams } from '@tanstack/react-router'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { CalendarClock, ChevronLeft, Pencil } from 'lucide-react'
+import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { Dialog } from '@/components/Dialog'
+import { LoadingPanel, StatePanel } from '@/components/StatePanel'
+import { MatchLivePanel } from '@/features/tournaments/MatchLivePanel'
+import { matchesQuery } from '@/features/tournaments/fixture'
+import { updateMatchSchedule } from '@/features/tournaments/overview'
+import { teamsQuery } from '@/features/tournaments/teams'
+import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
+import { TriangleAlert, CalendarX } from 'lucide-react'
+
+/**
+ * Página del partido: la mesa lo opera acá.
+ *
+ * El reloj y los eventos necesitan lugar y foco; una ventana encima de la lista no alcanza. Por eso
+ * el partido tiene su propia página y la **programación** se edita en una ventana desde acá.
+ * Quien no es mesa ve el mismo partido, sin controles.
+ */
+export function PanelMatchPage() {
+  const { slug, matchId } = useParams({ from: '/panel/torneos/$slug/partidos/$matchId' })
+  const tournament = useQuery(tournamentBySlugQuery(slug))
+  const matches = useQuery(matchesQuery(tournament.data?.id ?? ''))
+  const teams = useQuery(teamsQuery(tournament.data?.id ?? ''))
+  const [scheduling, setScheduling] = useState(false)
+  const notice = useFeedback()
+
+  const match = (matches.data ?? []).find((item) => item.id === matchId) ?? null
+  const teamList = teams.data ?? []
+  const home = teamList.find((team) => team.id === match?.home_team_id) ?? null
+  const away = teamList.find((team) => team.id === match?.away_team_id) ?? null
+  const canScore =
+    tournament.data?.my_role === 'owner' ||
+    tournament.data?.my_role === 'admin' ||
+    tournament.data?.my_role === 'scorer'
+
+  const save = useMutation({
+    mutationFn: (value: string) => updateMatchSchedule(matchId, value),
+    onSuccess: () => {
+      setScheduling(false)
+      void matches.refetch()
+      notice.announce({ tone: 'success', message: 'Partido programado.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos programar el partido.' }),
+  })
+
+  const back = (
+    <Link
+      to="/panel/torneos/$slug"
+      params={{ slug }}
+      className="link-quiet inline-flex items-center gap-1.5 text-sm"
+    >
+      <ChevronLeft aria-hidden className="icon" size={14} />
+      Volver al torneo
+    </Link>
+  )
+
+  if (tournament.isPending || matches.isPending) {
+    return (
+      <div>
+        {back}
+        <div className="mt-4">
+          <LoadingPanel label="Cargando el partido…" />
+        </div>
+      </div>
+    )
+  }
+
+  if (tournament.isError || !tournament.data || matches.isError) {
+    return (
+      <div>
+        {back}
+        <div className="mt-4">
+          <StatePanel
+            icon={TriangleAlert}
+            label="Error"
+            title="No pudimos cargar el partido."
+            action={
+              <button type="button" className="control" onClick={() => void matches.refetch()}>
+                Reintentar
+              </button>
+            }
+          />
+        </div>
+      </div>
+    )
+  }
+
+  if (!match) {
+    return (
+      <div>
+        {back}
+        <div className="mt-4">
+          <StatePanel
+            icon={CalendarX}
+            label="Partido"
+            title="No encontramos ese partido."
+            action={
+              <Link to="/panel/torneos/$slug" params={{ slug }} className="control-quiet">
+                Volver al torneo
+              </Link>
+            }
+          />
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      {back}
+
+      <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+        <h1 className="screen-title rise">
+          {home?.name ?? 'Local'} <span className="text-frost-dim">—</span> {away?.name ?? 'Visitante'}
+        </h1>
+        {canScore ? (
+          <button
+            type="button"
+            className="icon-action"
+            aria-label="Programar partido"
+            title="Programar partido"
+            onClick={() => setScheduling(true)}
+          >
+            <Pencil aria-hidden className="icon" size={16} />
+          </button>
+        ) : null}
+      </div>
+
+      <p className="mt-1 flex items-center gap-2 text-sm text-frost-dim">
+        <CalendarClock aria-hidden className="icon" size={14} />
+        {match.scheduled_at
+          ? new Intl.DateTimeFormat('es', {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(new Date(match.scheduled_at))
+          : 'Sin programar'}
+      </p>
+
+      <div className="panel mt-6 px-5 py-6 sm:px-7">
+        <MatchLivePanel
+          match={match}
+          home={home}
+          away={away}
+          canScore={canScore}
+          teams={teamList.filter(
+            (team) => team.id === match.home_team_id || team.id === match.away_team_id,
+          )}
+        />
+      </div>
+
+      {scheduling ? (
+        <ScheduleDialog
+          current={match.scheduled_at}
+          busy={save.isPending}
+          onSave={(value) => save.mutate(value)}
+          onClose={() => setScheduling(false)}
+        />
+      ) : null}
+
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </div>
+  )
+}
+
+/** Programar fecha y hora del partido, en una ventana. */
+function ScheduleDialog({
+  current,
+  busy,
+  onSave,
+  onClose,
+}: {
+  current: string | null
+  busy: boolean
+  onSave: (value: string) => void
+  onClose: () => void
+}) {
+  const initial = current ? new Date(current).toISOString().slice(0, 16) : ''
+  const [value, setValue] = useState(initial)
+
+  return (
+    <Dialog title="Programar partido" onClose={onClose}>
+      <form
+        className="flex flex-col gap-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (value === '') return
+          onSave(new Date(value).toISOString())
+        }}
+      >
+        <label className="field">
+          <span className="label">Fecha y hora</span>
+          <input
+            type="datetime-local"
+            className="field-input"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            disabled={busy}
+          />
+        </label>
+        <div className="flex items-center gap-3">
+          <button type="submit" className="control-primary" disabled={busy || value === ''}>
+            {busy ? 'Guardando…' : 'Guardar'}
+          </button>
+          <button type="button" className="control-quiet" onClick={onClose}>
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

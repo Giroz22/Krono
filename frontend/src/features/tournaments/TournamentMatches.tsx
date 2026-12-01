@@ -1,12 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Swords } from 'lucide-react'
-import { MatchLiveDialog } from './MatchLiveDialog'
-import { matchesQuery, type Match } from './fixture'
+import { clockLabel } from './liveMatch'
+import { matchesOverviewQuery, type MatchOverview } from './overview'
 import { teamsQuery } from './teams'
 
 /**
- * Partidos del torneo: la lista completa y el detalle de cada cruce en una ventana.
+ * Partidos del torneo: la lista completa. Cada fila lleva a la página del partido, donde la mesa lo
+ * opera; el marcador y el reloj se ven ya en la lista.
  *
  * Por ahora muestra lo que la base ya sabe: quién juega, en qué ronda, si está programado y —cuando
  * la mesa lo cargue— el resultado. La operación en vivo (reloj corriendo, goles y faltas en tiempo
@@ -14,25 +16,22 @@ import { teamsQuery } from './teams'
  */
 export function TournamentMatches({
   tournamentId,
-  myRole,
+  slug,
 }: {
   tournamentId: string
-  /** Rol de quien mira: la mesa (dueño, admin o anotador) opera; el resto solo mira. */
-  myRole: string | null
+  /** Slug del torneo: cada fila lleva a la página del partido. */
+  slug: string
 }) {
-  const matches = useQuery(matchesQuery(tournamentId))
+  const matches = useQuery(matchesOverviewQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
-  const [openId, setOpenId] = useState<string | null>(null)
 
   const teamList = teams.data ?? []
-  const byTeam = new Map(teamList.map((team) => [team.id, team]))
   const names = useMemo(() => new Map(teamList.map((team) => [team.id, team.name])), [teamList])
   const list = matches.data ?? []
   const byId = new Map(list.map((match) => [match.id, match]))
   const lastRound = list.some((match) => match.phase === 'playoff')
     ? Math.max(...list.filter((match) => match.phase === 'playoff').map((match) => match.round))
     : 0
-  const open = list.find((match) => match.id === openId) ?? null
 
   if (matches.isPending || matches.isError) return null
 
@@ -41,7 +40,7 @@ export function TournamentMatches({
     return phase !== 0 ? phase : a.round - b.round || a.slot - b.slot
   })
 
-  function side(match: Match, which: 'home' | 'away'): string {
+  function side(match: MatchOverview, which: 'home' | 'away'): string {
     const teamId = which === 'home' ? match.home_team_id : match.away_team_id
     const label = which === 'home' ? match.home_label : match.away_label
     const sourceId = which === 'home' ? match.home_source_match_id : match.away_source_match_id
@@ -69,44 +68,52 @@ export function TournamentMatches({
         </p>
       ) : (
         <ul className="mt-2">
-          {ordered.map((match) => (
-            <li key={match.id} className="border-b border-emerald/10 last:border-b-0">
-              <button type="button" className="row-button" onClick={() => setOpenId(match.id)}>
-                <span className="truncate">
-                  {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
-                  {side(match, 'away')}
-                </span>
-                <span className="row-button__meta">{scheduleLabel(match)}</span>
-              </button>
-            </li>
-          ))}
+          {ordered.map((match) => {
+            const running = match.clock_state === 'running'
+            const played =
+              (match.home_score ?? 0) + (match.away_score ?? 0) > 0 || match.clock_state === 'finished'
+            return (
+              <li key={match.id} className="border-b border-emerald/10 last:border-b-0">
+                <Link
+                  to="/panel/torneos/$slug/partidos/$matchId"
+                  params={{ slug, matchId: match.id }}
+                  className="row-button"
+                >
+                  <span className="truncate">
+                    {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
+                    {side(match, 'away')}
+                  </span>
+                  {/* Marcador y reloj cuando hay algo que contar; si no, la fecha programada. */}
+                  <span className="row-button__meta flex items-center gap-3">
+                    {played ? (
+                      <span className="tabular-nums text-frost">
+                        {match.home_score} — {match.away_score}
+                      </span>
+                    ) : null}
+                    {running || match.clock_state === 'paused' ? (
+                      <span className="tabular-nums text-gold">{clockLabel(match.elapsed_ms ?? 0)}</span>
+                    ) : null}
+                    <span>{scheduleLabel(match)}</span>
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
         </ul>
       )}
 
-      {open ? (
-        <MatchLiveDialog
-          match={open}
-          home={open.home_team_id ? (byTeam.get(open.home_team_id) ?? null) : null}
-          away={open.away_team_id ? (byTeam.get(open.away_team_id) ?? null) : null}
-          canScore={myRole === 'owner' || myRole === 'admin' || myRole === 'scorer'}
-          teams={teamList.filter(
-            (team) => team.id === open.home_team_id || team.id === open.away_team_id,
-          )}
-          onClose={() => setOpenId(null)}
-        />
-      ) : null}
     </section>
   )
 }
 
-function phaseLabel(match: Match): string {
+function phaseLabel(match: MatchOverview): string {
   if (match.phase === 'group') return 'Grupos'
   if (match.phase === 'playoff') return 'Playoff'
   return 'Todos contra todos'
 }
 
 /** Nombre corto del cruce, para citarlo desde el partido siguiente. */
-function roundLabel(match: Match, lastRound: number): string {
+function roundLabel(match: MatchOverview, lastRound: number): string {
   if (match.phase !== 'playoff') return `fecha ${match.round}`
   if (match.round === lastRound) return 'la final'
   if (match.round === lastRound - 1) return `Semifinal ${match.slot}`
@@ -114,7 +121,7 @@ function roundLabel(match: Match, lastRound: number): string {
   return `ronda ${match.round} · ${match.slot}`
 }
 
-function scheduleLabel(match: Match): string {
+function scheduleLabel(match: MatchOverview): string {
   if (!match.scheduled_at) return 'Sin programar'
   return new Intl.DateTimeFormat('es', {
     day: '2-digit',

@@ -32,6 +32,8 @@ export type RouteScreens = {
   panelTournamentNew?: ReactNode
   /** Hija `/panel/torneos/$slug`. */
   panelTournament?: ReactNode
+  /** Hija `/panel/torneos/$slug/partidos/$matchId`. */
+  panelMatch?: ReactNode
   admin?: ReactNode
   /** Página pública de invitación (`/invitacion/$token`). */
   invite?: ReactNode
@@ -63,6 +65,11 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     getParentRoute: () => panelLayoutRoute,
     path: '/',
     component: screen(screens.panel),
+  })
+  const panelMatchRoute = createRoute({
+    getParentRoute: () => panelLayoutRoute,
+    path: '/torneos/$slug/partidos/$matchId',
+    component: screen(screens.panelMatch ?? <p>partido</p>),
   })
   const panelSettingsRoute = createRoute({
     getParentRoute: () => panelLayoutRoute,
@@ -100,6 +107,7 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
       panelSettingsRoute,
       panelTournamentNewRoute,
       panelTournamentRoute,
+      panelMatchRoute,
     ]),
     createRoute({
       getParentRoute: () => rootRoute,
