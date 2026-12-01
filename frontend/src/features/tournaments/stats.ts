@@ -145,3 +145,25 @@ export async function uploadPlayerPhoto(playerId: string, file: File): Promise<v
   })
   if (error) throw error
 }
+
+export type PlayerMatchRow = Database['public']['Views']['player_match_history']['Row']
+
+/** Historial del equipo del deportista: primero lo programado más reciente. */
+export const playerMatchHistoryQuery = (tournamentId: string, playerId: string) =>
+  queryOptions({
+    queryKey: ['panel', 'player-matches', tournamentId, playerId],
+    queryFn: async (): Promise<PlayerMatchRow[]> => {
+      const { data, error } = await getSupabase()
+        .from('player_match_history')
+        .select('*')
+        .eq('tournament_id', tournamentId)
+        .eq('player_id', playerId)
+      if (error) throw new Error(error.message)
+      return (data ?? []).sort((a, b) => {
+        if (a.scheduled_at === b.scheduled_at) return a.round - b.round || a.slot - b.slot
+        if (a.scheduled_at === null) return 1
+        if (b.scheduled_at === null) return -1
+        return a.scheduled_at < b.scheduled_at ? 1 : -1
+      })
+    },
+  })

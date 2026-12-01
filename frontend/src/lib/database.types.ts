@@ -80,11 +80,23 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "match_events_match_id_fkey"
+      columns: ["match_id"]
+isOneToOne: false
+      referencedRelation: "player_match_history"
+      referencedColumns: ["match_id"]
+    },{
       foreignKeyName: "match_events_offense_code_fkey"
       columns: ["offense_code"]
 isOneToOne: false
       referencedRelation: "offenses"
       referencedColumns: ["code"]
+    },{
+      foreignKeyName: "match_events_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
+      referencedRelation: "player_match_history"
+      referencedColumns: ["player_id"]
     },{
       foreignKeyName: "match_events_player_id_fkey"
       columns: ["player_id"]
@@ -148,6 +160,12 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "matches_away_source_match_id_fkey"
+      columns: ["away_source_match_id"]
+isOneToOne: false
+      referencedRelation: "player_match_history"
+      referencedColumns: ["match_id"]
+    },{
       foreignKeyName: "matches_away_team_id_fkey"
       columns: ["away_team_id"]
 isOneToOne: false
@@ -171,6 +189,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_home_source_match_id_fkey"
+      columns: ["home_source_match_id"]
+isOneToOne: false
+      referencedRelation: "player_match_history"
+      referencedColumns: ["match_id"]
     },{
       foreignKeyName: "matches_home_team_id_fkey"
       columns: ["home_team_id"]
@@ -451,6 +475,12 @@ isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "matches_away_source_match_id_fkey"
+      columns: ["away_source_match_id"]
+isOneToOne: false
+      referencedRelation: "player_match_history"
+      referencedColumns: ["match_id"]
+    },{
       foreignKeyName: "matches_away_team_id_fkey"
       columns: ["away_team_id"]
 isOneToOne: false
@@ -474,6 +504,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_home_source_match_id_fkey"
+      columns: ["home_source_match_id"]
+isOneToOne: false
+      referencedRelation: "player_match_history"
+      referencedColumns: ["match_id"]
     },{
       foreignKeyName: "matches_home_team_id_fkey"
       columns: ["home_team_id"]
@@ -529,6 +565,50 @@ isOneToOne: false
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_match_history": {
+                  Row: {
+                    "away_label": string | null,"away_score": number | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"expulsions": number | null,"fouls": number | null,"goals": number | null,"home_label": string | null,"home_score": number | null,"home_team_id": string | null,"is_home": boolean | null,"match_id": string,"phase": Database["public"]['Enums']["match_phase"],"player_id": string,"round": number,"scheduled_at": string | null,"slot": number,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "matches_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "matches_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "matches_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "my_tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
       referencedColumns: ["id"]
     }
                   ]
