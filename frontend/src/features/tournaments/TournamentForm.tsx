@@ -230,17 +230,21 @@ export function TournamentForm(props: TournamentFormProps) {
             selectRef={categoryRef}
           />
 
-          <SelectField
-            label="Formato"
-            value={draft.format}
-            onChange={(value) => update('format', value as TournamentDraft['format'])}
-            onBlur={() => markTouched('format')}
-            options={formatOptions}
-            placeholder="Elegí un formato"
-            error={fieldError('format')}
-            disabled={busy}
-            selectRef={formatRef}
-          />
+          {/* En edición el formato vive en Fixture: es lo que arma el cuadro. En el alta se elige
+              acá, porque sin formato no hay torneo. */}
+          {props.mode === 'create' ? (
+            <SelectField
+              label="Formato"
+              value={draft.format}
+              onChange={(value) => update('format', value as TournamentDraft['format'])}
+              onBlur={() => markTouched('format')}
+              options={formatOptions}
+              placeholder="Elegí un formato"
+              error={fieldError('format')}
+              disabled={busy}
+              selectRef={formatRef}
+            />
+          ) : null}
         </div>
 
         {/* En edición las fechas viven en Fixture, junto con el horario de cada día: son el

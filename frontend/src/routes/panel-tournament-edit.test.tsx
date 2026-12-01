@@ -105,10 +105,8 @@ describe('edición de un torneo', () => {
     })
     expect(within(dialog).getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Categoría')).toHaveValue('mixed')
-    expect(within(dialog).getByLabelText('Formato')).toHaveValue('groups_playoff')
-    expect(within(dialog).getByLabelText('Fecha de inicio')).toHaveValue('2027-03-14')
-    expect(within(dialog).getByLabelText('Fecha de fin')).toHaveValue('2027-03-15')
     expect(within(dialog).getByLabelText('Sede')).toHaveValue('Pileta del Club')
+    // Formato y fechas viven en Fixture: definen el cuadro y su calendario, no el formulario.
   })
 
   it('guarda los cambios con la RPC de edición y vuelve al detalle', async () => {

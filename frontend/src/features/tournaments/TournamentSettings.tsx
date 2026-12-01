@@ -5,6 +5,7 @@ import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { CalendarClock } from 'lucide-react'
 import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
 import { updateTournament } from './updateTournament'
+import { formatOptions } from '@/lib/labels'
 import {
   saveTournamentDays,
   slotsPerDay,
@@ -588,7 +589,7 @@ export function TournamentInvites({ tournament }: { tournament: TournamentDetail
   )
 }
 
-/** Fixture: cuántos cruces hay y el botón para armarlo o rehacerlo. */
+/** Fixture: el formato que lo define, cuántos cruces hay y el botón para armarlo o rehacerlo. */
 export function TournamentFixtureGeneration({ tournament }: { tournament: TournamentDetail }) {
   const notice = useFeedback()
   const matches = useQuery(matchesQuery(tournament.id))
@@ -604,8 +605,41 @@ export function TournamentFixtureGeneration({ tournament }: { tournament: Tourna
       notice.announce({ tone: 'error', message: fixtureErrorMessage(failure) }),
   })
 
+  // El formato arma el cuadro: se cambia acá, junto al botón que lo regenera.
+  const changeFormat = useMutation({
+    mutationFn: (format: string) =>
+      updateTournament(tournament.id, {
+        name: tournament.name,
+        category: tournament.category,
+        format: format as TournamentDetail['format'],
+        startsOn: tournament.starts_on ?? '',
+        endsOn: tournament.ends_on ?? '',
+        venue: tournament.venue ?? '',
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
+      notice.announce({ tone: 'success', message: 'Guardamos el formato.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardar el formato.' }),
+  })
+
   return (
     <section aria-label="Fixture" className="flex flex-col gap-4">
+      <label className="field max-w-sm">
+        <span className="label">Formato</span>
+        <select
+          className="field-input"
+          value={tournament.format}
+          onChange={(event) => changeFormat.mutate(event.target.value)}
+          disabled={changeFormat.isPending}
+        >
+          {formatOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
       <p className="flex items-center gap-2 text-sm text-frost">
         <ListTree aria-hidden className="icon text-frost-dim" size={16} />
         {matches.data ? `${matches.data.length} partidos` : 'Sin fixture generado'}
