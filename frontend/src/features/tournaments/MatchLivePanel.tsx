@@ -80,6 +80,7 @@ export function MatchLivePanel({
       playerId: string | null
       durationMinutes: number | null
       note: string
+      isPenalty?: boolean
     }) => recordMatchEvent(input),
     onSuccess: () => {
       invalidate()
@@ -288,14 +289,15 @@ export function MatchLivePanel({
             })
             setActionTeam(null)
           }}
-          onPenalty={(playerId, minutes) => {
+          onFoul={(isPenalty) => {
             addEvent.mutate({
               matchId: match.id,
-              kind: 'penalty',
+              kind: 'foul',
               teamId: actionTeam.id,
-              playerId,
-              durationMinutes: minutes,
+              playerId: null,
+              durationMinutes: null,
               note: '',
+              isPenalty,
             })
             setActionTeam(null)
           }}
@@ -310,8 +312,12 @@ export function MatchLivePanel({
             })
             setActionTeam(null)
           }}
-          onTimeout={() => {
+          onTeamTimeout={() => {
             timeout.mutate(actionTeam.id)
+            setActionTeam(null)
+          }}
+          onRefereeTimeout={() => {
+            timeout.mutate(null)
             setActionTeam(null)
           }}
         />
@@ -335,9 +341,10 @@ function TeamActionDialog({
   busy,
   canTimeout,
   onGoal,
-  onPenalty,
+  onFoul,
   onExpulsion,
-  onTimeout,
+  onTeamTimeout,
+  onRefereeTimeout,
   onClose,
 }: {
   team: Team
@@ -345,16 +352,19 @@ function TeamActionDialog({
   busy: boolean
   canTimeout: boolean
   onGoal: (playerId: string | null) => void
-  onPenalty: (playerId: string | null, minutes: number) => void
+  onFoul: (isPenalty: boolean) => void
   onExpulsion: (playerId: string | null) => void
-  onTimeout: () => void
+  onTeamTimeout: () => void
+  onRefereeTimeout: () => void
   onClose: () => void
 }) {
-  const [kind, setKind] = useState<MatchEventKind | 'timeout'>('goal')
+  const [kind, setKind] = useState<'goal' | 'foul' | 'expulsion' | 'timeout'>('goal')
   const [playerId, setPlayerId] = useState('')
-  const [minutes, setMinutes] = useState('2')
+  const [isPenalty, setIsPenalty] = useState(false)
+  const [timeoutSide, setTimeoutSide] = useState<'team' | 'referee'>(
+    canTimeout ? 'team' : 'referee',
+  )
 
-  const needsPlayer = kind !== 'timeout'
   const player = playerId === '' ? null : playerId
 
   return (
@@ -363,7 +373,7 @@ function TeamActionDialog({
         <div className="segmented flex-wrap" role="group" aria-label="Tipo de acción">
           {[
             { value: 'goal', label: 'Gol' },
-            { value: 'penalty', label: 'Penal' },
+            { value: 'foul', label: 'Falta' },
             { value: 'expulsion', label: 'Expulsión' },
             { value: 'timeout', label: 'Tiempo' },
           ].map((option) => (
@@ -372,15 +382,14 @@ function TeamActionDialog({
               type="button"
               className="segmented-item px-3 text-sm normal-case tracking-normal"
               aria-pressed={kind === option.value}
-              onClick={() => setKind(option.value as MatchEventKind | 'timeout')}
-              disabled={option.value === 'timeout' && !canTimeout}
+              onClick={() => setKind(option.value as typeof kind)}
             >
               {option.label}
             </button>
           ))}
         </div>
 
-        {needsPlayer ? (
+        {kind === 'goal' || kind === 'expulsion' ? (
           <label className="field">
             <span className="label">Jugador</span>
             <select
@@ -396,27 +405,17 @@ function TeamActionDialog({
               ))}
             </select>
           </label>
-        ) : (
-          <p className="flex items-center gap-2 text-sm text-frost-dim">
-            <ShieldAlert aria-hidden className="icon" size={14} />
-            {canTimeout
-              ? 'Se pausa el reloj y se registra con la duración del torneo.'
-              : 'Este equipo ya pidió su tiempo muerto en este período (14.2.6).'}
-          </p>
-        )}
+        ) : null}
 
-        {kind === 'penalty' ? (
-          <label className="field">
-            <span className="label">Minutos de penal</span>
-            <select
-              className="field-input"
-              value={minutes}
-              onChange={(event) => setMinutes(event.target.value)}
-            >
-              <option value="1">1 minuto</option>
-              <option value="2">2 minutos</option>
-              <option value="5">5 minutos</option>
-            </select>
+        {/* La falta no pide jugador ni minutos: la sanción la canta el árbitro (17.3). */}
+        {kind === 'foul' ? (
+          <label className="flex items-center gap-2 text-sm text-frost">
+            <input
+              type="checkbox"
+              checked={isPenalty}
+              onChange={(event) => setIsPenalty(event.target.checked)}
+            />
+            El juez dio penal
           </label>
         ) : null}
 
@@ -426,16 +425,44 @@ function TeamActionDialog({
           </p>
         ) : null}
 
+        {kind === 'timeout' ? (
+          <div className="flex flex-col gap-2">
+            <label className="flex items-center gap-2 text-sm text-frost">
+              <input
+                type="radio"
+                name="timeout-side"
+                checked={timeoutSide === 'team'}
+                disabled={!canTimeout}
+                onChange={() => setTimeoutSide('team')}
+              />
+              Del equipo {canTimeout ? '' : '(ya lo pidió en este período)'}
+            </label>
+            <label className="flex items-center gap-2 text-sm text-frost">
+              <input
+                type="radio"
+                name="timeout-side"
+                checked={timeoutSide === 'referee'}
+                onChange={() => setTimeoutSide('referee')}
+              />
+              De jueces
+            </label>
+            <p className="text-xs text-frost-dim">
+              Se pausa el reloj y se registra con la duración del torneo.
+            </p>
+          </div>
+        ) : null}
+
         <div className="flex items-center gap-3">
           <button
             type="button"
             className="control-primary"
-            disabled={busy || (kind === 'timeout' && !canTimeout)}
+            disabled={busy}
             onClick={() => {
               if (kind === 'goal') onGoal(player)
-              else if (kind === 'penalty') onPenalty(player, Number(minutes))
+              else if (kind === 'foul') onFoul(isPenalty)
               else if (kind === 'expulsion') onExpulsion(player)
-              else onTimeout()
+              else if (timeoutSide === 'team') onTeamTimeout()
+              else onRefereeTimeout()
             }}
           >
             {busy ? 'Guardando…' : 'Registrar'}
@@ -449,7 +476,7 @@ function TeamActionDialog({
   )
 }
 
-/** Tres pitidos cortos con la Web Audio API: no hay archivo que cargar ni permiso que pedir. */
+/** Tres pitidos cortos con la Web Audio API: no hay archivo que cargar. */
 function playPeriodEndSound() {
   try {
     const AudioContextClass =
@@ -477,6 +504,7 @@ function playPeriodEndSound() {
   }
 }
 
+/** Renglón de un evento: tiempo de partido, tipo y jugador; la mesa puede anularlo. */
 function EventRow({
   event,
   playerName,
@@ -496,14 +524,20 @@ function EventRow({
         ? `Penal ${event.duration_minutes}′`
         : event.kind === 'timeout'
           ? `Tiempo muerto ${event.duration_seconds ?? 60}″`
-          : 'Expulsión'
+          : event.kind === 'foul'
+            ? event.is_penalty
+              ? 'Falta · penal'
+              : 'Falta'
+            : 'Expulsión'
 
   return (
     <li className="flex items-center justify-between gap-2 text-sm">
       <span className={annulled ? 'text-frost-dim line-through' : 'text-frost'}>
         <span className="tabular-nums text-frost-dim">{clockLabel(event.clock_ms)}</span>{' '}
         {label}
-        {event.kind === 'goal' || event.kind === 'timeout' ? '' : ` · ${playerName}`}
+        {event.kind === 'goal' || event.kind === 'timeout' || event.kind === 'foul'
+          ? ''
+          : ` · ${playerName}`}
       </span>
       {canScore ? (
         <button

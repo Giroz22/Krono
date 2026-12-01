@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"match_events": {
                   Row: {
-                    "annul_reason": string | null,"annulled_at": string | null,"annulled_by": string | null,"clock_ms": number,"created_at": string,"created_by": string | null,"duration_minutes": number | null,"duration_seconds": number | null,"id": string,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note": string | null,"period": number,"player_id": string | null,"team_id": string | null,"tournament_id": string
+                    "annul_reason": string | null,"annulled_at": string | null,"annulled_by": string | null,"clock_ms": number,"created_at": string,"created_by": string | null,"duration_minutes": number | null,"duration_seconds": number | null,"id": string,"is_penalty": boolean,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note": string | null,"period": number,"player_id": string | null,"team_id": string | null,"tournament_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms": number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"id"?: string,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note"?: string | null,"period": number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id": string
+                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms": number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"id"?: string,"is_penalty"?: boolean,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note"?: string | null,"period": number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id": string
                   }
                   Update: {
-                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms"?: number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"id"?: string,"kind"?: Database["public"]['Enums']["match_event_kind"],"match_id"?: string,"note"?: string | null,"period"?: number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id"?: string
+                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms"?: number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"id"?: string,"is_penalty"?: boolean,"kind"?: Database["public"]['Enums']["match_event_kind"],"match_id"?: string,"note"?: string | null,"period"?: number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id"?: string
                   }
                   Relationships: [
                     {
@@ -472,6 +472,7 @@ isOneToOne: false
 "duration_minutes": number | null,
 "duration_seconds": number | null,
 "id": string,
+"is_penalty": boolean,
 "kind": Database["public"]['Enums']["match_event_kind"],
 "match_id": string,
 "note": string | null,
@@ -745,7 +746,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "record_match_event":
-{ Args: { "p_duration_minutes"?: number,"p_kind": Database["public"]['Enums']["match_event_kind"],"p_match_id": string,"p_note"?: string,"p_player_id"?: string,"p_team_id": string }; Returns: {
+{ Args: { "p_duration_minutes"?: number,"p_is_penalty"?: boolean,"p_kind": Database["public"]['Enums']["match_event_kind"],"p_match_id": string,"p_note"?: string,"p_player_id"?: string,"p_team_id": string }; Returns: {
               "annul_reason": string | null,
 "annulled_at": string | null,
 "annulled_by": string | null,
@@ -755,6 +756,7 @@ isOneToOne: false
 "duration_minutes": number | null,
 "duration_seconds": number | null,
 "id": string,
+"is_penalty": boolean,
 "kind": Database["public"]['Enums']["match_event_kind"],
 "match_id": string,
 "note": string | null,
@@ -1052,7 +1054,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "invite_kind": "staff"|"registration","match_clock_state": "idle"|"running"|"paused"|"finished","match_event_kind": "goal"|"penalty"|"expulsion"|"timeout","match_phase": "group"|"playoff"|"round_robin","player_status": "enabled"|"suspended"|"inactive","staff_role": "admin"|"scorer"|"registrar","team_mode": "organizer"|"delegate","tournament_category": "men"|"women"|"mixed"|"master"|"youth","tournament_format": "round_robin"|"single_elimination"|"groups_playoff","tournament_status": "draft"|"published"|"in_progress"|"finished"
+            "invite_kind": "staff"|"registration","match_clock_state": "idle"|"running"|"paused"|"finished","match_event_kind": "goal"|"penalty"|"expulsion"|"timeout"|"foul","match_phase": "group"|"playoff"|"round_robin","player_status": "enabled"|"suspended"|"inactive","staff_role": "admin"|"scorer"|"registrar","team_mode": "organizer"|"delegate","tournament_category": "men"|"women"|"mixed"|"master"|"youth","tournament_format": "round_robin"|"single_elimination"|"groups_playoff","tournament_status": "draft"|"published"|"in_progress"|"finished"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -1172,7 +1174,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "invite_kind": ["staff", "registration"],"match_clock_state": ["idle", "running", "paused", "finished"],"match_event_kind": ["goal", "penalty", "expulsion", "timeout"],"match_phase": ["group", "playoff", "round_robin"],"player_status": ["enabled", "suspended", "inactive"],"staff_role": ["admin", "scorer", "registrar"],"team_mode": ["organizer", "delegate"],"tournament_category": ["men", "women", "mixed", "master", "youth"],"tournament_format": ["round_robin", "single_elimination", "groups_playoff"],"tournament_status": ["draft", "published", "in_progress", "finished"]
+            "invite_kind": ["staff", "registration"],"match_clock_state": ["idle", "running", "paused", "finished"],"match_event_kind": ["goal", "penalty", "expulsion", "timeout", "foul"],"match_phase": ["group", "playoff", "round_robin"],"player_status": ["enabled", "suspended", "inactive"],"staff_role": ["admin", "scorer", "registrar"],"team_mode": ["organizer", "delegate"],"tournament_category": ["men", "women", "mixed", "master", "youth"],"tournament_format": ["round_robin", "single_elimination", "groups_playoff"],"tournament_status": ["draft", "published", "in_progress", "finished"]
           }
         }
 } as const

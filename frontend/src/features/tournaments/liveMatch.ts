@@ -60,6 +60,7 @@ export async function recordMatchEvent(input: {
   playerId: string | null
   durationMinutes: number | null
   note: string
+  isPenalty?: boolean
 }): Promise<void> {
   const { error } = await getSupabase().rpc('record_match_event', {
     p_match_id: input.matchId,
@@ -68,6 +69,7 @@ export async function recordMatchEvent(input: {
     p_player_id: input.playerId ?? undefined,
     p_duration_minutes: input.durationMinutes ?? undefined,
     p_note: input.note.trim() === '' ? undefined : input.note.trim(),
+    p_is_penalty: input.isPenalty ?? false,
   })
   if (error) throw error
 }
