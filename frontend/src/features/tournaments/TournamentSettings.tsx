@@ -16,13 +16,15 @@ import {
   createInvite,
   invitesQuery,
   inviteUrl,
-  publishTournament,
   revokeInvite,
+  setTournamentPublic,
+  setTournamentStatus,
   updateTournamentSettings,
-  withdrawTournament,
+
   type InviteKind,
   type TeamMode,
 } from './invites'
+import { statusLabel } from '@/lib/labels'
 import type { TournamentDetail } from './tournamentDetail'
 
 /**
@@ -198,20 +200,25 @@ export function TournamentRegistrationSettings({
   const notice = useFeedback()
   const invalidateAll = useTournamentInvalidation(tournament.id)
 
-  const publish = useMutation({
-    mutationFn: () =>
-      tournament.status === 'draft'
-        ? publishTournament(tournament.id)
-        : withdrawTournament(tournament.id),
+  const status = useMutation({
+    mutationFn: (next: TournamentDetail['status']) => setTournamentStatus(tournament.id, next),
     onSuccess: () => {
+      invalidateAll()
+      notice.announce({ tone: 'success', message: 'Guardamos el estado.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos cambiar el estado.' }),
+  })
+
+  const visibility = useMutation({
+    mutationFn: (next: boolean) => setTournamentPublic(tournament.id, next),
+    onSuccess: (_data, next) => {
       invalidateAll()
       notice.announce({
         tone: 'success',
-        message:
-          tournament.status === 'draft' ? 'El torneo ya es público.' : 'El torneo volvió a borrador.',
+        message: next ? 'El torneo es público.' : 'El torneo es privado.',
       })
     },
-    onError: () => notice.announce({ tone: 'error', message: 'No pudimos cambiar la publicación.' }),
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos cambiar la visibilidad.' }),
   })
 
   const settings = useMutation({
@@ -245,24 +252,44 @@ export function TournamentRegistrationSettings({
 
   return (
     <section aria-label="Publicación e inscripción" className="flex flex-col gap-6">
-      {/* Publicación: el ojo dice el estado; la acción es la transición. */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm text-frost">
-          {tournament.status === 'draft' ? (
-            <EyeOff aria-hidden className="icon text-frost-dim" size={16} />
-          ) : (
-            <Globe aria-hidden className="icon text-emerald" size={16} />
-          )}
-          {tournament.status === 'draft' ? 'No visible al público' : 'Visible al público'}
-        </p>
-        <button
-          type="button"
-          className="control"
-          onClick={() => publish.mutate()}
-          disabled={publish.isPending}
-        >
-          {tournament.status === 'draft' ? 'Publicar' : 'Volver a borrador'}
-        </button>
+      {/* Estado y visibilidad son dos decisiones distintas: qué es el torneo y quién lo ve. */}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="field">
+          <span className="label">Estado</span>
+          <select
+            className="field-input"
+            value={tournament.status}
+            onChange={(event) => status.mutate(event.target.value as TournamentDetail['status'])}
+            disabled={status.isPending}
+          >
+            {(
+              ['draft', 'published', 'in_progress', 'finished', 'cancelled'] as const
+            ).map((value) => (
+              <option key={value} value={value}>
+                {statusLabel(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center justify-between gap-3 sm:pt-6">
+          <span className="flex items-center gap-2 text-sm text-frost">
+            {tournament.is_public ? (
+              <Globe aria-hidden className="icon text-emerald" size={16} />
+            ) : (
+              <EyeOff aria-hidden className="icon text-frost-dim" size={16} />
+            )}
+            {tournament.is_public ? 'Público' : 'Privado'}
+          </span>
+          <button
+            type="button"
+            className="control-quiet text-sm"
+            aria-pressed={tournament.is_public}
+            onClick={() => visibility.mutate(!tournament.is_public)}
+            disabled={visibility.isPending}
+          >
+            {tournament.is_public ? 'Hacer privado' : 'Hacer público'}
+          </button>
+        </label>
       </div>
 
       <hr className="rule" />

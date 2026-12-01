@@ -118,3 +118,24 @@ export function inviteUrl(token: string): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '')
   return `${window.location.origin}${base}/invitacion/${token}`
 }
+
+/** Estado del torneo: cinco estados, no solo borrador y publicado. */
+export async function setTournamentStatus(
+  id: string,
+  status: Database['public']['Enums']['tournament_status'],
+): Promise<void> {
+  const { error } = await getSupabase().rpc('set_tournament_status', {
+    p_id: id,
+    p_status: status,
+  })
+  if (error) throw error
+}
+
+/** Visibilidad: público o privado, independiente del estado. */
+export async function setTournamentPublic(id: string, isPublic: boolean): Promise<void> {
+  const { error } = await getSupabase().rpc('set_tournament_public', {
+    p_id: id,
+    p_is_public: isPublic,
+  })
+  if (error) throw error
+}

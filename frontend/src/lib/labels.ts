@@ -48,6 +48,7 @@ const statusLabels: Record<Database['public']['Enums']['tournament_status'], str
   published: 'Publicado',
   in_progress: 'En curso',
   finished: 'Finalizado',
+  cancelled: 'Cancelado',
 }
 
 /**

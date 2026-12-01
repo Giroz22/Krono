@@ -125,23 +125,27 @@ describe('configuración del torneo', () => {
     mocks.client = null
   })
 
-  it('un borrador se publica desde la configuración', async () => {
-    const client = settingsClient()
+  it('la visibilidad se cambia aparte del estado', async () => {
+    const client = settingsClient(tournament, {
+      set_tournament_public: { data: { ...tournament, is_public: true } },
+    })
     mocks.client = client
 
     await renderEdit()
     // Publicación e inscripción viven en Datos: ya no hay sección «Inscripción».
     await openSection('Datos')
 
-    expect(await screen.findByText('No visible al público')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
+    const panel = await screen.findByRole('region', { name: 'Publicación e inscripción' })
+    // El botón dice el paso siguiente («hacer público» o «hacer privado») y es el único del panel.
+    const [toggle] = within(panel).getAllByRole('button')
+    await userEvent.click(toggle!)
 
     await waitFor(() => {
-      expect(client.rpcCalls.some((call) => call.name === 'publish_tournament')).toBe(true)
+      expect(client.rpcCalls.some((call) => call.name === 'set_tournament_public')).toBe(true)
     })
-    expect(client.rpcCalls.find((call) => call.name === 'publish_tournament')?.args).toMatchObject({
-      p_id: 't1',
-    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'set_tournament_public')?.args,
+    ).toMatchObject({ p_id: 't1', p_is_public: true })
   })
 
   it('abrir la inscripción guarda la ventana sin perder el modo de equipos', async () => {

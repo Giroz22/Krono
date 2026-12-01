@@ -103,13 +103,15 @@ describe('edición de un torneo', () => {
     await waitFor(() => {
       expect(within(dialog).getByLabelText('Nombre del torneo')).toHaveValue('Copa Primavera')
     })
-    expect(within(dialog).getByRole('button', { name: 'Guardar cambios' })).toBeInTheDocument()
+    // Editar se guarda solo: no hay botón de guardar ni de cancelar.
+    expect(within(dialog).queryByRole('button', { name: 'Guardar cambios' })).toBeNull()
+    expect(within(dialog).getByText('Se guarda solo')).toBeInTheDocument()
     expect(within(dialog).getByLabelText('Categoría')).toHaveValue('mixed')
     expect(within(dialog).getByLabelText('Sede')).toHaveValue('Pileta del Club')
     // Formato y fechas viven en Fixture: definen el cuadro y su calendario, no el formulario.
   })
 
-  it('guarda los cambios con la RPC de edición y vuelve al detalle', async () => {
+  it('guarda los cambios solo, con la RPC de edición', async () => {
     const client = editClient([tournament], {
       data: { ...tournament, name: 'Copa de Otoño' },
     })
@@ -120,7 +122,6 @@ describe('edición de un torneo', () => {
     const name = within(dialog).getByLabelText('Nombre del torneo')
     await userEvent.clear(name)
     await userEvent.type(name, 'Copa de Otoño')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
 
     await waitFor(() => {
       expect(client.rpcCalls).toHaveLength(1)
@@ -140,8 +141,8 @@ describe('edición de un torneo', () => {
     expect(Object.keys(call?.args ?? {})).not.toContain('p_status')
     expect(Object.keys(call?.args ?? {})).not.toContain('p_owner_id')
 
-    // La confirmación vive en el detalle, no en un formulario que se desmonta.
-    expect(await screen.findByText('Guardamos los cambios.')).toBeInTheDocument()
+    // La confirmación aparece sobre el propio formulario: la ventana no se cierra.
+    expect(await screen.findByText('Guardado.')).toBeInTheDocument()
   })
 
   it('un torneo que la persona no administra no ofrece la edición', async () => {
@@ -170,7 +171,6 @@ describe('edición de un torneo', () => {
     const name = within(dialog).getByLabelText('Nombre del torneo')
     await userEvent.clear(name)
     await userEvent.type(name, 'Copa Nueva')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
 
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Solo quien administra el torneo puede cambiar sus datos.')

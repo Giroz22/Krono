@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
@@ -62,6 +62,26 @@ type TournamentFormProps =
  * el campo que corresponde. Lo que no tiene campo (sin permiso, sesión vencida, red) se anuncia
  * en el aviso del envío, que recibe el foco.
  */
+
+/** Huella de lo que se manda: sirve para no repetir la RPC si nada cambió. */
+function draftKey(input: {
+  name: string
+  category: string
+  format: string
+  startsOn: string
+  endsOn: string
+  venue: string
+}): string {
+  return JSON.stringify([
+    input.name.trim(),
+    input.category,
+    input.format,
+    input.startsOn,
+    input.endsOn,
+    input.venue.trim(),
+  ])
+}
+
 export function TournamentForm(props: TournamentFormProps) {
   const { mode } = props
   const navigate = useNavigate()
@@ -132,22 +152,25 @@ export function TournamentForm(props: TournamentFormProps) {
     mutationFn: (input: Parameters<typeof createTournament>[0]) =>
       mode === 'edit' ? updateTournament(props.tournament.id, input) : createTournament(input),
     onSuccess: async (tournament) => {
-      // En la ventana de edición, el cierre ocurre antes de navegar: no queda una ventana abierta
-      // sobre la pantalla nueva.
+      if (mode === 'edit') {
+        // Editar se guarda solo: la ventana queda abierta y el cambio se anuncia en el lugar.
+        saved.current = draftKey(draft)
+        await queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
+        await queryClient.invalidateQueries({ queryKey: ['panel', 'my-tournaments'] })
+        notice.announce({ tone: 'success', message: 'Guardado.' })
+        return
+      }
+
       props.onDone?.()
       // Las dos listas que muestran este torneo se invalidan antes de navegar, no después.
       await queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
-      if (mode === 'create') {
-        await queryClient.invalidateQueries({
-          queryKey: myTournamentsQuery(props.profileId).queryKey,
-        })
-      } else {
-        await queryClient.invalidateQueries({ queryKey: ['panel', 'my-tournaments'] })
-      }
+      await queryClient.invalidateQueries({
+        queryKey: myTournamentsQuery(props.profileId).queryKey,
+      })
       await navigate({
         to: '/panel/torneos/$slug',
         params: { slug: tournament.slug },
-        search: mode === 'edit' ? { updated: true } : { created: true },
+        search: { created: true },
         // El formulario ya cumplió: volver atrás lleva a la pantalla anterior, no a un formulario
         // con los datos viejos.
         replace: true,
@@ -167,6 +190,31 @@ export function TournamentForm(props: TournamentFormProps) {
       requestAnimationFrame(() => alertRef.current?.focus())
     },
   })
+
+  // Editar no tiene botón de guardar: se guarda solo, con una pausa corta para no mandar una RPC por
+  // tecla. Solo viaja lo que cambió y solo si el formulario está válido.
+  const saved = useRef(draftKey(draft))
+  useEffect(() => {
+    if (mode !== 'edit') return
+    const input = {
+      name: draft.name,
+      category: draft.category,
+      format: draft.format,
+      startsOn: draft.startsOn,
+      endsOn: draft.endsOn,
+      venue: draft.venue,
+    }
+    const key = draftKey(input)
+    if (key === saved.current) return
+    if (draft.name.trim() === '' || draft.category === '' || draft.format === '') return
+
+    const timer = setTimeout(() => {
+      saved.current = key
+      pending.mutate(input as Parameters<typeof createTournament>[0])
+    }, 700)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft, mode])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -315,34 +363,27 @@ export function TournamentForm(props: TournamentFormProps) {
 
         <ActionFeedback feedback={notice.feedback} focusRef={alertRef} />
 
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <button type="submit" className="control-primary" disabled={busy} aria-busy={busy}>
-            {mode === 'edit'
-              ? busy
-                ? 'Guardando…'
-                : 'Guardar cambios'
-              : busy
-                ? 'Creando…'
-                : 'Crear torneo'}
-          </button>
-          {props.onCancel ? (
-            <button type="button" className="control-quiet" onClick={props.onCancel}>
-              Cancelar
+        {/* Crear tiene su botón; editar guarda solo y no necesita confirmación ni cancelación. */}
+        {mode === 'create' ? (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button type="submit" className="control-primary" disabled={busy} aria-busy={busy}>
+              {busy ? 'Creando…' : 'Crear torneo'}
             </button>
-          ) : mode === 'edit' ? (
-            <Link
-              to="/panel/torneos/$slug"
-              params={{ slug: props.tournament.slug }}
-              className="control-quiet"
-            >
-              Cancelar
-            </Link>
-          ) : (
-            <Link to="/panel" className="control-quiet">
-              Cancelar
-            </Link>
-          )}
-        </div>
+            {props.onCancel ? (
+              <button type="button" className="control-quiet" onClick={props.onCancel}>
+                Cancelar
+              </button>
+            ) : (
+              <Link to="/panel" className="control-quiet">
+                Cancelar
+              </Link>
+            )}
+          </div>
+        ) : (
+          <p className="text-xs uppercase tracking-[0.12em] text-frost-dim" aria-live="polite">
+            {busy ? 'Guardando…' : 'Se guarda solo'}
+          </p>
+        )}
 
         <span className="sr-only" role="status">
           {busy ? (mode === 'edit' ? 'Guardando los cambios' : 'Creando el torneo') : ''}
