@@ -3,6 +3,7 @@ import { Dialog } from '@/components/Dialog'
 import { TournamentForm, type EditableTournament } from './TournamentForm'
 import {
   TournamentFixtureGeneration,
+  TournamentFormat,
   TournamentSchedule,
   TournamentTimes,
   TournamentInvites,
@@ -77,6 +78,8 @@ export function TournamentEditDialog({
         {section === 'links' ? <TournamentInvites tournament={tournament} /> : null}
         {section === 'fixture' ? (
           <div className="flex flex-col gap-6">
+            {/* El formato arma el cuadro: va primero, porque todo lo de abajo depende de él. */}
+            <TournamentFormat tournament={tournament} />
             {/* Los tiempos son el corazón del fixture: definen el hueco de cada partido y por lo
                 tanto cuántos entran por día. */}
             <TournamentTimes tournament={tournament} />

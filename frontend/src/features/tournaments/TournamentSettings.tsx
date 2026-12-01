@@ -589,23 +589,11 @@ export function TournamentInvites({ tournament }: { tournament: TournamentDetail
   )
 }
 
-/** Fixture: el formato que lo define, cuántos cruces hay y el botón para armarlo o rehacerlo. */
-export function TournamentFixtureGeneration({ tournament }: { tournament: TournamentDetail }) {
+/** Formato del torneo: define cómo se arma el cuadro. Va primero en la sección Fixture. */
+export function TournamentFormat({ tournament }: { tournament: TournamentDetail }) {
   const notice = useFeedback()
-  const matches = useQuery(matchesQuery(tournament.id))
   const queryClient = useQueryClient()
 
-  const fixture = useMutation({
-    mutationFn: (replace: boolean) => generateFixture(tournament.id, replace),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournament.id] })
-      notice.announce({ tone: 'success', message: 'Fixture generado.' })
-    },
-    onError: (failure) =>
-      notice.announce({ tone: 'error', message: fixtureErrorMessage(failure) }),
-  })
-
-  // El formato arma el cuadro: se cambia acá, junto al botón que lo regenera.
   const changeFormat = useMutation({
     mutationFn: (format: string) =>
       updateTournament(tournament.id, {
@@ -624,7 +612,7 @@ export function TournamentFixtureGeneration({ tournament }: { tournament: Tourna
   })
 
   return (
-    <section aria-label="Fixture" className="flex flex-col gap-4">
+    <section aria-label="Formato del torneo" className="flex flex-col gap-3">
       <label className="field max-w-sm">
         <span className="label">Formato</span>
         <select
@@ -640,6 +628,29 @@ export function TournamentFixtureGeneration({ tournament }: { tournament: Tourna
           ))}
         </select>
       </label>
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </section>
+  )
+}
+
+/** Fixture: cuántos cruces hay y el botón para armarlo o rehacerlo. */
+export function TournamentFixtureGeneration({ tournament }: { tournament: TournamentDetail }) {
+  const notice = useFeedback()
+  const matches = useQuery(matchesQuery(tournament.id))
+  const queryClient = useQueryClient()
+
+  const fixture = useMutation({
+    mutationFn: (replace: boolean) => generateFixture(tournament.id, replace),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournament.id] })
+      notice.announce({ tone: 'success', message: 'Fixture generado.' })
+    },
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: fixtureErrorMessage(failure) }),
+  })
+
+  return (
+    <section aria-label="Fixture" className="flex flex-col gap-4">
       <p className="flex items-center gap-2 text-sm text-frost">
         <ListTree aria-hidden className="icon text-frost-dim" size={16} />
         {matches.data ? `${matches.data.length} partidos` : 'Sin fixture generado'}
