@@ -59,6 +59,7 @@ const tournament = {
   timeout_seconds: 60,
   intermission_minutes: 3,
     timeouts_per_period: 1,
+    slot_buffer_minutes: 5,
 }
 
 function editClient(

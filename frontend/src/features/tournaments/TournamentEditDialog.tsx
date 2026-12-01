@@ -69,9 +69,6 @@ export function TournamentEditDialog({
               onCancel={onClose}
               onDone={onClose}
             />
-            <hr className="rule" />
-            {/* Los tiempos son reglas del juego: van con los datos del torneo, no con la inscripción. */}
-            <TournamentTimes tournament={tournament} />
           </div>
         ) : null}
         {section === 'registration' ? (
@@ -81,6 +78,10 @@ export function TournamentEditDialog({
         {section === 'fixture' ? (
           <div className="flex flex-col gap-6">
             <TournamentFixtureGeneration tournament={tournament} />
+            <hr className="rule" />
+            {/* Los tiempos son el corazón del fixture: definen el hueco de cada partido y por lo
+                tanto cuántos entran por día. Viven acá, con la programación. */}
+            <TournamentTimes tournament={tournament} />
             <hr className="rule" />
             {/* Con el fixture armado, los días del torneo deciden cuándo se juega cada cruce. */}
             <TournamentSchedule tournament={tournament} />

@@ -57,6 +57,7 @@ export function TournamentTimes({ tournament }: { tournament: TournamentDetail }
       timeoutSeconds?: number
       intermissionMinutes?: number
       timeoutsPerPeriod?: number
+      slotBufferMinutes?: number
     }) =>
       // La RPC recibe el bloque completo: la inscripción viaja como está y solo cambian los tiempos.
       updateTournamentSettings({
@@ -77,6 +78,7 @@ export function TournamentTimes({ tournament }: { tournament: TournamentDetail }
   const timeoutSeconds = tournament.timeout_seconds
   const intermissionMinutes = tournament.intermission_minutes
   const timeoutsPerPeriod = tournament.timeouts_per_period
+  const slotBufferMinutes = tournament.slot_buffer_minutes
 
   return (
     <section aria-label="Tiempos del juego" className="flex flex-col gap-4">
@@ -131,6 +133,28 @@ export function TournamentTimes({ tournament }: { tournament: TournamentDetail }
               const value = Number(event.target.value)
               if (Number.isFinite(value) && value >= 1 && value <= 5 && value !== timeoutsPerPeriod) {
                 save.mutate({ timeoutsPerPeriod: value })
+              }
+            }}
+            disabled={save.isPending}
+          />
+        </label>
+        <label className="field">
+          <span className="label">Entre partidos (min)</span>
+          <input
+            type="number"
+            min={0}
+            max={30}
+            className="field-input"
+            defaultValue={slotBufferMinutes}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (
+                Number.isFinite(value) &&
+                value >= 0 &&
+                value <= 30 &&
+                value !== slotBufferMinutes
+              ) {
+                save.mutate({ slotBufferMinutes: value })
               }
             }}
             disabled={save.isPending}
@@ -318,7 +342,11 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
   const [draft, setDraft] = useState<Record<string, { startsAt: string; endsAt: string }>>({})
 
   const days = tournamentDays(tournament.starts_on, tournament.ends_on, saved.data ?? [])
-  const slotMinutes = 2 * tournament.period_minutes + tournament.intermission_minutes
+  // Hueco de cada partido: dos períodos, entretiempo y el margen administrativo entre partidos.
+  const slotMinutes =
+    2 * tournament.period_minutes +
+    tournament.intermission_minutes +
+    tournament.slot_buffer_minutes
 
   const save = useMutation({
     mutationFn: () =>
