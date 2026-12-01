@@ -1,0 +1,147 @@
+import { queryOptions } from '@tanstack/react-query'
+import type { Database } from '@/lib/database.types'
+import { getSupabase } from '@/lib/supabase'
+import type { Player } from './players'
+
+/**
+ * Estadísticas del torneo.
+ *
+ * Salen de las vistas `player_tournament_stats` y `team_tournament_stats`, que cuentan los hechos
+ * ya registrados en `match_events` con la RLS de quien mira. No hay totales guardados: anular un
+ * gol o una falta mueve la estadística sola.
+ */
+
+export type PlayerStats = Database['public']['Views']['player_tournament_stats']['Row']
+export type TeamStats = Database['public']['Views']['team_tournament_stats']['Row']
+
+export const playerStatsQuery = (tournamentId: string) =>
+  queryOptions({
+    queryKey: ['panel', 'player-stats', tournamentId],
+    queryFn: async (): Promise<PlayerStats[]> => {
+      const { data, error } = await getSupabase()
+        .from('player_tournament_stats')
+        .select('*')
+        .eq('tournament_id', tournamentId)
+      if (error) throw new Error(error.message)
+      return data ?? []
+    },
+  })
+
+export const teamStatsQuery = (tournamentId: string) =>
+  queryOptions({
+    queryKey: ['panel', 'team-stats', tournamentId],
+    queryFn: async (): Promise<TeamStats[]> => {
+      const { data, error } = await getSupabase()
+        .from('team_tournament_stats')
+        .select('*')
+        .eq('tournament_id', tournamentId)
+      if (error) throw new Error(error.message)
+      return data ?? []
+    },
+  })
+
+/** Una fila del ranking: el deportista, su equipo y el número que ordena la tabla. */
+export type PlayerRankRow = { player: Player; teamName: string; value: number }
+
+/**
+ * Arma el ranking de una estadística de deportista. Solo entra quien tiene algo que mostrar: una
+ * tabla de veinte ceros no informa nada.
+ */
+export function rankPlayers(
+  players: Player[],
+  stats: PlayerStats[],
+  teams: { id: string; name: string }[],
+  pick: (row: PlayerStats) => number,
+  limit = 5,
+): PlayerRankRow[] {
+  const teamName = new Map(teams.map((team) => [team.id, team.name]))
+
+  return players
+    .map((player) => {
+      const row = stats.find((candidate) => candidate.player_id === player.id)
+      return {
+        player,
+        teamName: teamName.get(player.team_id) ?? 'Sin equipo',
+        value: row ? pick(row) : 0,
+      }
+    })
+    .filter((row) => row.value > 0)
+    .sort(
+      (a, b) =>
+        b.value - a.value ||
+        (a.player.last_name ?? '').localeCompare(b.player.last_name ?? '', 'es'),
+    )
+    .slice(0, limit)
+}
+
+/** Valla menos vencida: primero el que menos goles recibió, y a igualdad el que más convirtió. */
+export function bestDefense(
+  teams: { id: string; name: string }[],
+  stats: TeamStats[],
+  limit = 5,
+): { name: string; against: number; goalsFor: number }[] {
+  return teams
+    .map((team) => {
+      const row = stats.find((candidate) => candidate.team_id === team.id)
+      return { name: team.name, against: row?.goals_against ?? 0, goalsFor: row?.goals_for ?? 0 }
+    })
+    .sort((a, b) => a.against - b.against || b.goalsFor - a.goalsFor)
+    .slice(0, limit)
+}
+
+/** Datos de la página de un deportista: el jugador, su equipo y sus números. */
+export const playerDetailQuery = (tournamentId: string, playerId: string) =>
+  queryOptions({
+    queryKey: ['panel', 'player-detail', tournamentId, playerId],
+    queryFn: async () => {
+      const [players, teams, stats] = await Promise.all([
+        getSupabase()
+          .from('players')
+          .select('*')
+          .eq('tournament_id', tournamentId)
+          .order('cap_number', { ascending: true })
+          .then(({ data, error }) => {
+            if (error) throw new Error(error.message)
+            return data ?? []
+          }),
+        getSupabase()
+          .from('teams')
+          .select('*')
+          .eq('tournament_id', tournamentId)
+          .then(({ data, error }) => {
+            if (error) throw new Error(error.message)
+            return data ?? []
+          }),
+        getSupabase()
+          .from('player_tournament_stats')
+          .select('*')
+          .eq('tournament_id', tournamentId)
+          .then(({ data, error }) => {
+            if (error) throw new Error(error.message)
+            return data ?? []
+          }),
+      ])
+      return {
+        player: players.find((candidate) => candidate.id === playerId) ?? null,
+        teams,
+        stats: stats.find((candidate) => candidate.player_id === playerId) ?? null,
+      }
+    },
+  })
+
+/** Sube la foto del deportista y guarda la ruta. Devuelve el jugador actualizado. */
+export async function uploadPlayerPhoto(playerId: string, file: File): Promise<void> {
+  const { PLAYER_PHOTO_BUCKET, avatarObjectPath } = await import('@/lib/avatar')
+  const path = avatarObjectPath(playerId, file)
+
+  const upload = await getSupabase()
+    .storage.from(PLAYER_PHOTO_BUCKET)
+    .upload(path, file, { cacheControl: '3600', upsert: false })
+  if (upload.error) throw upload.error
+
+  const { error } = await getSupabase().rpc('set_player_photo', {
+    p_player_id: playerId,
+    p_path: path,
+  })
+  if (error) throw error
+}

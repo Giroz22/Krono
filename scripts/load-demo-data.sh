@@ -45,5 +45,9 @@ for slug in copa-primavera-2027 master-del-rio-2027 copa-de-otono-2027; do
   fi
 done
 
+# Los hechos de partido van después del fixture: necesitan los cruces que acaba de generar la RPC.
+EVENTS="$ROOT/backend/supabase/demo-events.sql"
+docker exec -i "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f - < "$EVENTS"
+
 echo "Datos de demostración cargados ($CONTAINER), con fixture generado."
 echo "Cuentas: ana|bruno|carla|diego @krono.test — contraseña krono-demo-2027"

@@ -4,8 +4,10 @@ import { avatarInitials, avatarPublicUrl } from '@/lib/avatar'
 export type AvatarProps = {
   /** Nombre visible: alimenta las iniciales del fallback. */
   name: string | null | undefined
-  /** Ruta del objeto en el bucket `avatars`, no una URL. */
+  /** Ruta del objeto en el bucket, no una URL. */
   path?: string | null
+  /** Bucket donde vive la foto. El perfil usa `avatars`; el deportista, `player-photos`. */
+  bucket?: string
   /** 32 en el encabezado, 96 en el perfil. El archivo original se dibuja a densidad completa. */
   size?: 32 | 96
   /**
@@ -27,7 +29,14 @@ const sizeClass: Record<32 | 96, string> = {
  * La imagen se pide al leer (`getPublicUrl`), nunca se guarda la URL: si el objeto se borra o
  * Storage no responde, el `onError` deja las iniciales en su lugar sin romper la pantalla.
  */
-export function Avatar({ name, path = null, size = 32, alt = '', className = '' }: AvatarProps) {
+export function Avatar({
+  name,
+  path = null,
+  bucket,
+  size = 32,
+  alt = '',
+  className = '',
+}: AvatarProps) {
   const [failed, setFailed] = useState(false)
 
   // Una foto nueva (otra ruta) merece otro intento de carga.
@@ -35,7 +44,7 @@ export function Avatar({ name, path = null, size = 32, alt = '', className = '' 
     setFailed(false)
   }, [path])
 
-  const url = failed ? null : avatarPublicUrl(path)
+  const url = failed ? null : avatarPublicUrl(path, bucket)
   const decorative = alt === ''
 
   return (

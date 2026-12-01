@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { ChevronRight, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
@@ -28,9 +29,11 @@ const STATUSES: PlayerStatus[] = ['enabled', 'suspended', 'inactive']
  */
 export function TournamentPlayers({
   tournamentId,
+  slug,
   canManage,
 }: {
   tournamentId: string
+  slug: string
   canManage: boolean
 }) {
   const queryClient = useQueryClient()
@@ -115,18 +118,34 @@ export function TournamentPlayers({
         <ul className="mt-2">
           {sorted.map((player) => (
             <li key={player.id} className="border-b border-emerald/10 last:border-b-0">
-              <button
-                type="button"
-                className="row-button"
-                onClick={() => setOpenPlayerId(player.id)}
-              >
-                <span className="truncate">
-                  {player.first_name}
-                  {player.last_name ? ` ${player.last_name}` : ''}
-                </span>
-                <span className="row-button__meta">{teamName.get(player.team_id) ?? 'Sin equipo'}</span>
-                <ChevronRight aria-hidden className="icon row-button__chevron" size={16} />
-              </button>
+              <div className="flex items-center gap-1">
+                {/* La fila lleva a la ficha: foto y estadísticas necesitan una pantalla. */}
+                <Link
+                  to="/panel/torneos/$slug/jugadores/$playerId"
+                  params={{ slug, playerId: player.id }}
+                  className="row-button"
+                >
+                  <span className="truncate">
+                    {player.first_name}
+                    {player.last_name ? ` ${player.last_name}` : ''}
+                  </span>
+                  <span className="row-button__meta">
+                    {teamName.get(player.team_id) ?? 'Sin equipo'}
+                  </span>
+                  <ChevronRight aria-hidden className="icon row-button__chevron" size={16} />
+                </Link>
+                {canManage ? (
+                  <button
+                    type="button"
+                    className="icon-action"
+                    aria-label={`Editar ${player.first_name}`}
+                    title="Editar"
+                    onClick={() => setOpenPlayerId(player.id)}
+                  >
+                    <Pencil aria-hidden className="icon" size={14} />
+                  </button>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>

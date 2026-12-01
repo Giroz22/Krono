@@ -51,10 +51,13 @@ export function avatarInitials(name: string | null | undefined): string {
  * URL pública de la foto, o `null` cuando no hay ruta o el build no está conectado.
  * No lanza: el encabezado tiene que renderizar aunque Storage no esté disponible.
  */
-export function avatarPublicUrl(path: string | null | undefined): string | null {
+export function avatarPublicUrl(
+  path: string | null | undefined,
+  bucket: string = AVATAR_BUCKET,
+): string | null {
   if (!path || !isSupabaseConfigured) return null
   try {
-    return getSupabase().storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl ?? null
+    return getSupabase().storage.from(bucket).getPublicUrl(path).data.publicUrl ?? null
   } catch {
     return null
   }
@@ -66,10 +69,13 @@ export function avatarPublicUrl(path: string | null | undefined): string | null 
  * La carpeta propia la exige el constraint de la tabla y la política de Storage; el timestamp
  * cambia la URL en cada subida, así que la foto nueva nunca se sirve desde la caché de la vieja.
  */
-export function avatarObjectPath(userId: string, file: Pick<File, 'type'>, now = Date.now()): string {
+export function avatarObjectPath(ownerId: string, file: Pick<File, 'type'>, now = Date.now()): string {
   const extension = AVATAR_MIME_EXTENSIONS[file.type] ?? 'png'
-  return `${userId}/${now}-${randomSuffix()}.${extension}`
+  return `${ownerId}/${now}-${randomSuffix()}.${extension}`
 }
+
+/** Bucket de las fotos de deportistas: la ruta también arranca con el id del dueño. */
+export const PLAYER_PHOTO_BUCKET = 'player-photos'
 
 function randomSuffix(): string {
   const cryptoApi = globalThis.crypto

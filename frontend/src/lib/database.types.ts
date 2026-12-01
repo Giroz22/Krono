@@ -89,8 +89,20 @@ isOneToOne: false
       foreignKeyName: "match_events_player_id_fkey"
       columns: ["player_id"]
 isOneToOne: false
+      referencedRelation: "player_tournament_stats"
+      referencedColumns: ["player_id"]
+    },{
+      foreignKeyName: "match_events_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: false
       referencedRelation: "players"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_events_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
     },{
       foreignKeyName: "match_events_team_id_fkey"
       columns: ["team_id"]
@@ -139,6 +151,12 @@ isOneToOne: false
       foreignKeyName: "matches_away_team_id_fkey"
       columns: ["away_team_id"]
 isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "matches_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
     },{
@@ -157,8 +175,20 @@ isOneToOne: false
       foreignKeyName: "matches_home_team_id_fkey"
       columns: ["home_team_id"]
 isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "matches_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_timeout_team_id_fkey"
+      columns: ["timeout_team_id"]
+isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
     },{
       foreignKeyName: "matches_timeout_team_id_fkey"
       columns: ["timeout_team_id"]
@@ -221,17 +251,23 @@ isOneToOne: true
                   ]
                 },"players": {
                   Row: {
-                    "cap_number": number,"created_at": string,"first_name": string,"id": string,"is_captain": boolean,"is_vice_captain": boolean,"last_name": string | null,"status": Database["public"]['Enums']["player_status"],"team_id": string,"tournament_id": string,"updated_at": string
+                    "cap_number": number,"created_at": string,"first_name": string,"id": string,"is_captain": boolean,"is_vice_captain": boolean,"last_name": string | null,"photo_path": string | null,"status": Database["public"]['Enums']["player_status"],"team_id": string,"tournament_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "cap_number": number,"created_at"?: string,"first_name": string,"id"?: string,"is_captain"?: boolean,"is_vice_captain"?: boolean,"last_name"?: string | null,"status"?: Database["public"]['Enums']["player_status"],"team_id": string,"tournament_id": string,"updated_at"?: string
+                    "cap_number": number,"created_at"?: string,"first_name": string,"id"?: string,"is_captain"?: boolean,"is_vice_captain"?: boolean,"last_name"?: string | null,"photo_path"?: string | null,"status"?: Database["public"]['Enums']["player_status"],"team_id": string,"tournament_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "cap_number"?: number,"created_at"?: string,"first_name"?: string,"id"?: string,"is_captain"?: boolean,"is_vice_captain"?: boolean,"last_name"?: string | null,"status"?: Database["public"]['Enums']["player_status"],"team_id"?: string,"tournament_id"?: string,"updated_at"?: string
+                    "cap_number"?: number,"created_at"?: string,"first_name"?: string,"id"?: string,"is_captain"?: boolean,"is_vice_captain"?: boolean,"last_name"?: string | null,"photo_path"?: string | null,"status"?: Database["public"]['Enums']["player_status"],"team_id"?: string,"tournament_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "players_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
+    },{
       foreignKeyName: "players_team_id_fkey"
       columns: ["team_id"]
 isOneToOne: false
@@ -418,6 +454,12 @@ isOneToOne: false
       foreignKeyName: "matches_away_team_id_fkey"
       columns: ["away_team_id"]
 isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "matches_away_team_id_fkey"
+      columns: ["away_team_id"]
+isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
     },{
@@ -436,8 +478,20 @@ isOneToOne: false
       foreignKeyName: "matches_home_team_id_fkey"
       columns: ["home_team_id"]
 isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "matches_home_team_id_fkey"
+      columns: ["home_team_id"]
+isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_timeout_team_id_fkey"
+      columns: ["timeout_team_id"]
+isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
     },{
       foreignKeyName: "matches_timeout_team_id_fkey"
       columns: ["timeout_team_id"]
@@ -475,6 +529,70 @@ isOneToOne: false
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"player_tournament_stats": {
+                  Row: {
+                    "expulsion_seconds": number | null,"expulsions": number | null,"fouls": number | null,"goals": number | null,"penalty_goals": number | null,"player_id": string,"team_id": string,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "expulsion_seconds"?: never,"expulsions"?: never,"fouls"?: never,"goals"?: never,"penalty_goals"?: never,"player_id"?: string | null,"team_id"?: string | null,"tournament_id"?: string | null
+                         }
+                        Update: {
+                           "expulsion_seconds"?: never,"expulsions"?: never,"fouls"?: never,"goals"?: never,"penalty_goals"?: never,"player_id"?: string | null,"team_id"?: string | null,"tournament_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "players_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "team_tournament_stats"
+      referencedColumns: ["team_id"]
+    },{
+      foreignKeyName: "players_team_id_fkey"
+      columns: ["team_id"]
+isOneToOne: false
+      referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "players_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "my_tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "players_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"team_tournament_stats": {
+                  Row: {
+                    "fouls": number | null,"goals_against": number | null,"goals_for": number | null,"team_id": string,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "fouls"?: never,"goals_against"?: never,"goals_for"?: never,"team_id"?: string | null,"tournament_id"?: string | null
+                         }
+                        Update: {
+                           "fouls"?: never,"goals_against"?: never,"goals_for"?: never,"team_id"?: string | null,"tournament_id"?: string | null
+                         }
+                        Relationships: [
+                    {
+      foreignKeyName: "teams_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "my_tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "teams_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
       referencedColumns: ["id"]
     }
                   ]
@@ -537,6 +655,7 @@ isOneToOne: false
 "is_captain": boolean,
 "is_vice_captain": boolean,
 "last_name": string | null,
+"photo_path": string | null,
 "status": Database["public"]['Enums']["player_status"],
 "team_id": string,
 "tournament_id": string,
@@ -959,6 +1078,27 @@ isOneToOne: false
 "save_match_positions":
 { Args: { "p_positions": Json,"p_tournament_id": string }; Returns: number
                            },
+"set_player_photo":
+{ Args: { "p_path": string,"p_player_id": string }; Returns: {
+              "cap_number": number,
+"created_at": string,
+"first_name": string,
+"id": string,
+"is_captain": boolean,
+"is_vice_captain": boolean,
+"last_name": string | null,
+"photo_path": string | null,
+"status": Database["public"]['Enums']["player_status"],
+"team_id": string,
+"tournament_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "players"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "start_intermission":
 { Args: { "p_match_id": string }; Returns: {
               "away_label": string | null,
@@ -1094,6 +1234,7 @@ isOneToOne: false
 "is_captain": boolean,
 "is_vice_captain": boolean,
 "last_name": string | null,
+"photo_path": string | null,
 "status": Database["public"]['Enums']["player_status"],
 "team_id": string,
 "tournament_id": string,

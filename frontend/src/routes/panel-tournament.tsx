@@ -24,6 +24,7 @@ import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
 import { TournamentEditDialog } from '@/features/tournaments/TournamentEditDialog'
 import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
 import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
+import { TournamentStats } from '@/features/tournaments/TournamentStats'
 import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/labels'
@@ -248,7 +249,18 @@ export function PanelTournamentPage() {
           {
             id: 'deportistas',
             label: 'Deportistas',
-            content: <TournamentPlayers tournamentId={tournament.id} canManage={canEdit} />,
+            content: (
+              <TournamentPlayers
+                tournamentId={tournament.id}
+                slug={tournament.slug}
+                canManage={canEdit}
+              />
+            ),
+          },
+          {
+            id: 'estadisticas',
+            label: 'Estadísticas',
+            content: <TournamentStats tournamentId={tournament.id} slug={tournament.slug} />,
           },
         ]}
       />

@@ -15,6 +15,7 @@ import {
 } from '@/routes/panel-tournament'
 import { PanelTournamentNewPage } from '@/routes/panel-tournament-new'
 import { PanelMatchPage } from '@/routes/panel-match'
+import { PanelPlayerPage } from '@/routes/panel-player'
 import { RegisterPage } from '@/routes/register'
 
 const rootRoute = createRootRoute({
@@ -94,6 +95,16 @@ const panelMatchRoute = createRoute({
   component: PanelMatchPage,
 })
 
+/**
+ * Ficha del deportista: foto y estadísticas del torneo en su propia página. La lista de
+ * deportistas abre acá; una ventana no tiene lugar para la foto ni para las cifras.
+ */
+const panelPlayerRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/torneos/$slug/jugadores/$playerId',
+  component: PanelPlayerPage,
+})
+
 const panelSettingsRoute = createRoute({
   getParentRoute: () => panelLayoutRoute,
   path: '/ajustes',
@@ -135,6 +146,7 @@ const routeTree = rootRoute.addChildren([
     panelIndexRoute,
     panelSettingsRoute,
     panelMatchRoute,
+    panelPlayerRoute,
     panelTournamentNewRoute,
     panelTournamentRoute,
   ]),

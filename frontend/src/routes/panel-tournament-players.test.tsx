@@ -125,16 +125,19 @@ describe('deportistas del torneo', () => {
 
     const tab = await openPlayers()
 
-    const ana = await tab.findByRole('button', { name: /Ana Gómez/ })
+    // La fila es un enlace a la ficha del deportista: la foto y las cifras necesitan pantalla.
+    const ana = await tab.findByRole('link', { name: /Ana Gómez/ })
     expect(ana).toHaveTextContent('Tiburones')
-    expect(tab.getByRole('button', { name: /Carla/ })).toHaveTextContent('Tiburones')
+    expect(ana).toHaveAttribute('href', expect.stringContaining('/jugadores/p1'))
+    expect(tab.getByRole('link', { name: /Carla/ })).toHaveTextContent('Tiburones')
   })
 
   it('el detalle del deportista se abre en una ventana con sus datos', async () => {
     renderDetail()
     const tab = await openPlayers()
 
-    await userEvent.click(await tab.findByRole('button', { name: /Ana Gómez/ }))
+    // El lápiz de la fila abre la ficha editable; la fila en sí lleva a la página.
+    await userEvent.click(await tab.findByRole('button', { name: 'Editar Ana' }))
     const dialog = await screen.findByRole('dialog', { name: 'Ana Gómez' })
 
     expect(within(dialog).getByText('Gorro')).toBeInTheDocument()
