@@ -4,6 +4,7 @@ import { Check, Copy, EyeOff, Globe, Link2, ListTree, Trash2 } from 'lucide-reac
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { CalendarClock } from 'lucide-react'
 import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
+import { updateTournament } from './updateTournament'
 import {
   saveTournamentDays,
   slotsPerDay,
@@ -42,10 +43,11 @@ function useTournamentInvalidation(tournamentId: string) {
 }
 
 /**
- * Tiempos del juego: período, tiempo muerto, cuántos por período y entretiempo.
+ * Tiempos del juego: período, tiempo muerto, cuántos por período, margen entre partidos y
+ * entretiempo.
  *
- * Viven en **Datos**, con el resto de lo que define el partido, no en la inscripción: son reglas del
- * juego, y quien inscribe equipos no tiene por qué verlas.
+ * Viven en **Fixture**, junto con el calendario: son los que definen el hueco de cada partido y, por
+ * lo tanto, cuántos entran por día.
  */
 export function TournamentTimes({ tournament }: { tournament: TournamentDetail }) {
   const notice = useFeedback()
@@ -82,8 +84,6 @@ export function TournamentTimes({ tournament }: { tournament: TournamentDetail }
 
   return (
     <section aria-label="Tiempos del juego" className="flex flex-col gap-4">
-      <hr className="rule" />
-
       {/* Tiempos del juego. Los valores del reglamento son el default (14.2 y 14.2.6). */}
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="field">
@@ -338,15 +338,39 @@ export function TournamentRegistrationSettings({
 export function TournamentSchedule({ tournament }: { tournament: TournamentDetail }) {
   const notice = useFeedback()
   const queryClient = useQueryClient()
+  const invalidateAll = useTournamentInvalidation(tournament.id)
   const saved = useQuery(tournamentDaysQuery(tournament.id))
   const [draft, setDraft] = useState<Record<string, { startsAt: string; endsAt: string }>>({})
 
   const days = tournamentDays(tournament.starts_on, tournament.ends_on, saved.data ?? [])
+  const [datesDraft, setDatesDraft] = useState({
+    startsOn: tournament.starts_on ?? '',
+    endsOn: tournament.ends_on ?? '',
+  })
   // Hueco de cada partido: dos períodos, entretiempo y el margen administrativo entre partidos.
   const slotMinutes =
     2 * tournament.period_minutes +
     tournament.intermission_minutes +
     tournament.slot_buffer_minutes
+
+  // Las fechas del torneo se editan acá: sin ellas no hay días que repartir.
+  const dates = useMutation({
+    mutationFn: (next: { startsOn: string; endsOn: string }) =>
+      updateTournament(tournament.id, {
+        name: tournament.name,
+        category: tournament.category,
+        format: tournament.format,
+        venue: tournament.venue ?? '',
+        startsOn: next.startsOn,
+        endsOn: next.endsOn,
+      }),
+    onSuccess: () => {
+      invalidateAll()
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament-days', tournament.id] })
+      notice.announce({ tone: 'success', message: 'Guardamos las fechas.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardar las fechas.' }),
+  })
 
   const save = useMutation({
     mutationFn: () =>
@@ -372,13 +396,58 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
     onError: () => notice.announce({ tone: 'error', message: 'No pudimos programar los partidos.' }),
   })
 
+  const datesBlock = (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <label className="field">
+        <span className="label">Fecha de inicio</span>
+        <input
+          type="date"
+          className="field-input"
+          value={datesDraft.startsOn}
+          onChange={(event) => setDatesDraft({ ...datesDraft, startsOn: event.target.value })}
+          onBlur={() => {
+            if (
+              datesDraft.startsOn !== (tournament.starts_on ?? '') &&
+              datesDraft.startsOn !== '' &&
+              datesDraft.endsOn >= datesDraft.startsOn
+            ) {
+              dates.mutate(datesDraft)
+            }
+          }}
+          disabled={dates.isPending}
+        />
+      </label>
+      <label className="field">
+        <span className="label">Fecha de fin</span>
+        <input
+          type="date"
+          className="field-input"
+          value={datesDraft.endsOn}
+          min={datesDraft.startsOn || undefined}
+          onChange={(event) => setDatesDraft({ ...datesDraft, endsOn: event.target.value })}
+          onBlur={() => {
+            if (
+              datesDraft.endsOn !== (tournament.ends_on ?? '') &&
+              datesDraft.startsOn !== ''
+            ) {
+              dates.mutate(datesDraft)
+            }
+          }}
+          disabled={dates.isPending}
+        />
+      </label>
+    </div>
+  )
+
   if (days.length === 0) {
     return (
-      <section aria-label="Días de juego" className="flex flex-col gap-3">
+      <section aria-label="Calendario" className="flex flex-col gap-3">
         <p className="flex items-center gap-2 text-sm text-frost">
           <CalendarClock aria-hidden className="icon text-frost-dim" size={16} />
-          El torneo todavía no tiene fechas. Cargá el inicio y el fin en Datos.
+          El torneo todavía no tiene fechas.
         </p>
+        {datesBlock}
+        <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
       </section>
     )
   }
@@ -389,6 +458,7 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
         <CalendarClock aria-hidden className="icon text-frost-dim" size={16} />
         Horario de cada día. Los partidos se reparten solos: {slotMinutes} min cada uno.
       </p>
+      {datesBlock}
       <ul className="flex flex-col gap-2">
         {days.map((day) => {
           const startsAt = draft[day.day]?.startsAt ?? day.startsAt

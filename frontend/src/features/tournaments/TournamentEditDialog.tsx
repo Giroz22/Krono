@@ -77,14 +77,14 @@ export function TournamentEditDialog({
         {section === 'links' ? <TournamentInvites tournament={tournament} /> : null}
         {section === 'fixture' ? (
           <div className="flex flex-col gap-6">
-            <TournamentFixtureGeneration tournament={tournament} />
-            <hr className="rule" />
             {/* Los tiempos son el corazón del fixture: definen el hueco de cada partido y por lo
-                tanto cuántos entran por día. Viven acá, con la programación. */}
+                tanto cuántos entran por día. */}
             <TournamentTimes tournament={tournament} />
-            <hr className="rule" />
-            {/* Con el fixture armado, los días del torneo deciden cuándo se juega cada cruce. */}
+            {/* Con los tiempos y las fechas, el calendario decide cuándo se juega cada cruce. */}
             <TournamentSchedule tournament={tournament} />
+            {/* Regenerar va último: es la opción que descarta el cuadro y sus resultados. */}
+            <hr className="rule" />
+            <TournamentFixtureGeneration tournament={tournament} />
           </div>
         ) : null}
       </div>

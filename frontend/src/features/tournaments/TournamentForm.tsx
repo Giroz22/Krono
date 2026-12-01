@@ -243,10 +243,13 @@ export function TournamentForm(props: TournamentFormProps) {
           />
         </div>
 
-        <hr className="rule" />
+        {/* En edición las fechas viven en Fixture, junto con el horario de cada día: son el
+            calendario del torneo, no un dato suelto del formulario. */}
+        {props.mode === 'create' ? <hr className="rule" /> : null}
 
-        {/* Las dos fechas son un solo dato: el error es del par, no de un campo suelto. */}
-        <fieldset className="m-0 min-w-0 border-0 p-0">
+        <fieldset
+          className={props.mode === 'create' ? 'm-0 min-w-0 border-0 p-0' : 'hidden'}
+        >
           <legend className="sr-only">Fechas del torneo</legend>
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="field">
