@@ -109,7 +109,7 @@ async function renderEdit() {
 }
 
 /** Cambia de sección dentro de la ventana. */
-async function openSection(label: 'Datos' | 'Inscripción' | 'Links' | 'Fixture') {
+async function openSection(label: 'Datos' | 'Links' | 'Fixture') {
   const dialog = screen.getByRole('dialog', { name: 'Editar torneo' })
   await userEvent.click(within(dialog).getByRole('tab', { name: label }))
 }
@@ -130,7 +130,8 @@ describe('configuración del torneo', () => {
     mocks.client = client
 
     await renderEdit()
-    await openSection('Inscripción')
+    // Publicación e inscripción viven en Datos: ya no hay sección «Inscripción».
+    await openSection('Datos')
 
     expect(await screen.findByText('No visible al público')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Publicar' }))
@@ -148,7 +149,7 @@ describe('configuración del torneo', () => {
     mocks.client = client
 
     await renderEdit()
-    await openSection('Inscripción')
+    await openSection('Datos')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Abierta' }))
 
@@ -169,7 +170,8 @@ describe('configuración del torneo', () => {
     mocks.client = client
 
     await renderEdit()
-    await openSection('Inscripción')
+    // Quién arma los equipos se movió a Fixture.
+    await openSection('Fixture')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Se anotan solos' }))
 

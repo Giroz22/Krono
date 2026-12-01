@@ -5,6 +5,7 @@ import {
   TournamentFixtureGeneration,
   TournamentFormat,
   TournamentSchedule,
+  TournamentTeamMode,
   TournamentTimes,
   TournamentInvites,
   TournamentRegistrationSettings,
@@ -15,7 +16,6 @@ type Section = 'data' | 'registration' | 'links' | 'fixture'
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'data', label: 'Datos' },
-  { id: 'registration', label: 'Inscripción' },
   { id: 'links', label: 'Links' },
   { id: 'fixture', label: 'Fixture' },
 ]
@@ -70,11 +70,12 @@ export function TournamentEditDialog({
               onCancel={onClose}
               onDone={onClose}
             />
+            <hr className="rule" />
+            {/* Publicación y ventana de inscripción: son datos del torneo, no una sección aparte. */}
+            <TournamentRegistrationSettings tournament={tournament} />
           </div>
         ) : null}
-        {section === 'registration' ? (
-          <TournamentRegistrationSettings tournament={tournament} />
-        ) : null}
+
         {section === 'links' ? <TournamentInvites tournament={tournament} /> : null}
         {section === 'fixture' ? (
           <div className="flex flex-col gap-6">
@@ -86,6 +87,8 @@ export function TournamentEditDialog({
             {/* Con los tiempos y las fechas, el calendario decide cuándo se juega cada cruce. */}
             <TournamentSchedule tournament={tournament} />
             {/* Regenerar va último: es la opción que descarta el cuadro y sus resultados. */}
+            <hr className="rule" />
+            <TournamentTeamMode tournament={tournament} />
             <hr className="rule" />
             <TournamentFixtureGeneration tournament={tournament} />
           </div>

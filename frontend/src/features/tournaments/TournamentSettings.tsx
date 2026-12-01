@@ -304,8 +304,33 @@ export function TournamentRegistrationSettings({
         </label>
       </div>
 
-      <hr className="rule" />
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </section>
+  )
+}
 
+/** Quién arma los equipos del torneo. Vive en Fixture, junto con lo que define la competencia. */
+export function TournamentTeamMode({ tournament }: { tournament: TournamentDetail }) {
+  const notice = useFeedback()
+  const invalidateAll = useTournamentInvalidation(tournament.id)
+
+  const save = useMutation({
+    mutationFn: (mode: TeamMode) =>
+      updateTournamentSettings({
+        id: tournament.id,
+        teamMode: mode,
+        registrationOpen: tournament.registration_open,
+        registrationClosesOn: tournament.registration_closes_on ?? '',
+      }),
+    onSuccess: () => {
+      invalidateAll()
+      notice.announce({ tone: 'success', message: 'Guardamos quién arma los equipos.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardarlo.' }),
+  })
+
+  return (
+    <section aria-label="Equipos del torneo" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <span className="label">Equipos</span>
         <div className="segmented" role="group" aria-label="Quién crea los equipos">
@@ -313,8 +338,8 @@ export function TournamentRegistrationSettings({
             type="button"
             className="segmented-item px-3 text-sm normal-case tracking-normal"
             aria-pressed={tournament.team_mode === 'organizer'}
-            onClick={() => saveRegistration({ mode: 'organizer' })}
-            disabled={settings.isPending}
+            onClick={() => save.mutate('organizer')}
+            disabled={save.isPending}
           >
             Los armo yo
           </button>
@@ -322,8 +347,8 @@ export function TournamentRegistrationSettings({
             type="button"
             className="segmented-item px-3 text-sm normal-case tracking-normal"
             aria-pressed={tournament.team_mode === 'delegate'}
-            onClick={() => saveRegistration({ mode: 'delegate' })}
-            disabled={settings.isPending}
+            onClick={() => save.mutate('delegate')}
+            disabled={save.isPending}
           >
             Se anotan solos
           </button>
