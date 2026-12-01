@@ -12,8 +12,12 @@ const icons = {
   info: Info,
 } as const
 
-/** La confirmación de una acción se anuncia y se va; el error espera a que se lo cierren. */
-const SUCCESS_TIMEOUT_MS = 5_000
+/**
+ * El aviso de una acción se anuncia y se va; solo el error espera a que lo cierren. Antes el
+ * «info» se quedaba para siempre, y con dos o tres acciones la pantalla se llenaba de recuadros
+ * que nadie sacaba.
+ */
+const AUTO_DISMISS_MS = 5_000
 
 /**
  * Estado de la confirmación efímera de una acción.
@@ -34,8 +38,8 @@ export function useFeedback() {
   const announce = useCallback((next: Feedback) => {
     if (timeout.current) clearTimeout(timeout.current)
     setFeedback(next)
-    if (next.tone === 'success') {
-      timeout.current = setTimeout(() => setFeedback(null), SUCCESS_TIMEOUT_MS)
+    if (next.tone !== 'error') {
+      timeout.current = setTimeout(() => setFeedback(null), AUTO_DISMISS_MS)
     }
   }, [])
 

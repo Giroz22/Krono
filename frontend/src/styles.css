@@ -606,7 +606,10 @@
   }
 
   .toast {
-    width: min(28rem, 100%);
+    /* El recuadro mide lo que mide el texto: ni una caja ancha con dos palabras adentro ni una
+       línea cortada. La pila lo centra. */
+    width: fit-content;
+    max-width: min(28rem, 100%);
     pointer-events: auto;
     box-shadow: var(--panel-inset), 0 18px 40px -28px color-mix(in srgb, var(--surface-base) 70%, transparent);
     backdrop-filter: var(--panel-blur);
@@ -695,6 +698,11 @@
   .auth-alert__body {
     font-size: 0.875rem;
     line-height: 1.5;
+  }
+
+  /* La cruz va al final del recuadro, no pegada al texto. */
+  .feedback__body {
+    flex: 1 1 auto;
   }
 
   /* --- Tabla densa (panel del usuario y panel de plataforma) ------------- */
