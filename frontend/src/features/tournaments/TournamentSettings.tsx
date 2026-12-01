@@ -34,6 +34,129 @@ function useTournamentInvalidation(tournamentId: string) {
   }
 }
 
+/**
+ * Tiempos del juego: período, tiempo muerto, cuántos por período y entretiempo.
+ *
+ * Viven en **Datos**, con el resto de lo que define el partido, no en la inscripción: son reglas del
+ * juego, y quien inscribe equipos no tiene por qué verlas.
+ */
+export function TournamentTimes({ tournament }: { tournament: TournamentDetail }) {
+  const notice = useFeedback()
+  const invalidateAll = useTournamentInvalidation(tournament.id)
+
+  const save = useMutation({
+    mutationFn: (next: {
+      periodMinutes?: number
+      timeoutSeconds?: number
+      intermissionMinutes?: number
+      timeoutsPerPeriod?: number
+    }) =>
+      // La RPC recibe el bloque completo: la inscripción viaja como está y solo cambian los tiempos.
+      updateTournamentSettings({
+        id: tournament.id,
+        teamMode: tournament.team_mode,
+        registrationOpen: tournament.registration_open,
+        registrationClosesOn: tournament.registration_closes_on ?? '',
+        ...next,
+      }),
+    onSuccess: () => {
+      invalidateAll()
+      notice.announce({ tone: 'success', message: 'Guardamos los tiempos.' })
+    },
+    onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardar los tiempos.' }),
+  })
+
+  const periodMinutes = tournament.period_minutes
+  const timeoutSeconds = tournament.timeout_seconds
+  const intermissionMinutes = tournament.intermission_minutes
+  const timeoutsPerPeriod = tournament.timeouts_per_period
+
+  return (
+    <section aria-label="Tiempos del juego" className="flex flex-col gap-4">
+      <hr className="rule" />
+
+      {/* Tiempos del juego. Los valores del reglamento son el default (14.2 y 14.2.6). */}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <label className="field">
+          <span className="label">Período (min)</span>
+          <input
+            type="number"
+            min={1}
+            max={30}
+            className="field-input"
+            defaultValue={periodMinutes}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (Number.isFinite(value) && value >= 1 && value <= 30 && value !== periodMinutes) {
+                save.mutate({ periodMinutes: value })
+              }
+            }}
+            disabled={save.isPending}
+          />
+        </label>
+        <label className="field">
+          <span className="label">Tiempo muerto (s)</span>
+          <input
+            type="number"
+            min={10}
+            max={300}
+            step={10}
+            className="field-input"
+            defaultValue={timeoutSeconds}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (Number.isFinite(value) && value >= 10 && value <= 300 && value !== timeoutSeconds) {
+                save.mutate({ timeoutSeconds: value })
+              }
+            }}
+            disabled={save.isPending}
+          />
+        </label>
+        <label className="field">
+          <span className="label">Tiempos por período</span>
+          <input
+            type="number"
+            min={1}
+            max={5}
+            className="field-input"
+            defaultValue={timeoutsPerPeriod}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (Number.isFinite(value) && value >= 1 && value <= 5 && value !== timeoutsPerPeriod) {
+                save.mutate({ timeoutsPerPeriod: value })
+              }
+            }}
+            disabled={save.isPending}
+          />
+        </label>
+        <label className="field">
+          <span className="label">Entretiempo (min)</span>
+          <input
+            type="number"
+            min={1}
+            max={15}
+            className="field-input"
+            defaultValue={intermissionMinutes}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (
+                Number.isFinite(value) &&
+                value >= 1 &&
+                value <= 15 &&
+                value !== intermissionMinutes
+              ) {
+                save.mutate({ intermissionMinutes: value })
+              }
+            }}
+            disabled={save.isPending}
+          />
+        </label>
+      </div>
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </section>
+  )
+}
+
 /** Publicación, ventana de inscripción y quién arma los equipos. */
 export function TournamentRegistrationSettings({
   tournament,
@@ -64,10 +187,6 @@ export function TournamentRegistrationSettings({
       teamMode: TeamMode
       registrationOpen: boolean
       registrationClosesOn: string
-      periodMinutes?: number
-      timeoutSeconds?: number
-      intermissionMinutes?: number
-      timeoutsPerPeriod?: number
     }) => updateTournamentSettings({ id: tournament.id, ...next }),
     onSuccess: () => {
       invalidateAll()
@@ -79,28 +198,16 @@ export function TournamentRegistrationSettings({
   const registrationOpen = tournament.registration_open
   const closesOn = tournament.registration_closes_on ?? ''
 
-  const periodMinutes = tournament.period_minutes
-  const timeoutSeconds = tournament.timeout_seconds
-  const intermissionMinutes = tournament.intermission_minutes
-  const timeoutsPerPeriod = tournament.timeouts_per_period
 
   function saveRegistration(next: {
     open?: boolean
     closesOn?: string
     mode?: TeamMode
-    period?: number
-    timeout?: number
-    intermission?: number
-    timeouts?: number
   }) {
     settings.mutate({
       teamMode: next.mode ?? tournament.team_mode,
       registrationOpen: next.open ?? registrationOpen,
       registrationClosesOn: next.closesOn ?? closesOn,
-      periodMinutes: next.period ?? periodMinutes,
-      timeoutSeconds: next.timeout ?? timeoutSeconds,
-      intermissionMinutes: next.intermission ?? intermissionMinutes,
-      timeoutsPerPeriod: next.timeouts ?? timeoutsPerPeriod,
     })
   }
 
@@ -160,86 +267,6 @@ export function TournamentRegistrationSettings({
             className="field-input"
             value={closesOn}
             onChange={(event) => saveRegistration({ closesOn: event.target.value })}
-            disabled={settings.isPending}
-          />
-        </label>
-      </div>
-
-      <hr className="rule" />
-
-      {/* Tiempos del juego. Los valores del reglamento son el default (14.2 y 14.2.6). */}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <label className="field">
-          <span className="label">Período (min)</span>
-          <input
-            type="number"
-            min={1}
-            max={30}
-            className="field-input"
-            defaultValue={periodMinutes}
-            onBlur={(event) => {
-              const value = Number(event.target.value)
-              if (Number.isFinite(value) && value >= 1 && value <= 30 && value !== periodMinutes) {
-                saveRegistration({ period: value })
-              }
-            }}
-            disabled={settings.isPending}
-          />
-        </label>
-        <label className="field">
-          <span className="label">Tiempo muerto (s)</span>
-          <input
-            type="number"
-            min={10}
-            max={300}
-            step={10}
-            className="field-input"
-            defaultValue={timeoutSeconds}
-            onBlur={(event) => {
-              const value = Number(event.target.value)
-              if (Number.isFinite(value) && value >= 10 && value <= 300 && value !== timeoutSeconds) {
-                saveRegistration({ timeout: value })
-              }
-            }}
-            disabled={settings.isPending}
-          />
-        </label>
-        <label className="field">
-          <span className="label">Tiempos por período</span>
-          <input
-            type="number"
-            min={1}
-            max={5}
-            className="field-input"
-            defaultValue={timeoutsPerPeriod}
-            onBlur={(event) => {
-              const value = Number(event.target.value)
-              if (Number.isFinite(value) && value >= 1 && value <= 5 && value !== timeoutsPerPeriod) {
-                saveRegistration({ timeouts: value })
-              }
-            }}
-            disabled={settings.isPending}
-          />
-        </label>
-        <label className="field">
-          <span className="label">Entretiempo (min)</span>
-          <input
-            type="number"
-            min={1}
-            max={15}
-            className="field-input"
-            defaultValue={intermissionMinutes}
-            onBlur={(event) => {
-              const value = Number(event.target.value)
-              if (
-                Number.isFinite(value) &&
-                value >= 1 &&
-                value <= 15 &&
-                value !== intermissionMinutes
-              ) {
-                saveRegistration({ intermission: value })
-              }
-            }}
             disabled={settings.isPending}
           />
         </label>

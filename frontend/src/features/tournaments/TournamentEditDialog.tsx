@@ -3,6 +3,7 @@ import { Dialog } from '@/components/Dialog'
 import { TournamentForm, type EditableTournament } from './TournamentForm'
 import {
   TournamentFixtureGeneration,
+  TournamentTimes,
   TournamentInvites,
   TournamentRegistrationSettings,
 } from './TournamentSettings'
@@ -59,13 +60,18 @@ export function TournamentEditDialog({
         className="mt-5"
       >
         {section === 'data' ? (
-          <TournamentForm
-            mode="edit"
-            framed={false}
-            tournament={tournament as unknown as EditableTournament}
-            onCancel={onClose}
-            onDone={onClose}
-          />
+          <div className="flex flex-col gap-6">
+            <TournamentForm
+              mode="edit"
+              framed={false}
+              tournament={tournament as unknown as EditableTournament}
+              onCancel={onClose}
+              onDone={onClose}
+            />
+            <hr className="rule" />
+            {/* Los tiempos son reglas del juego: van con los datos del torneo, no con la inscripción. */}
+            <TournamentTimes tournament={tournament} />
+          </div>
         ) : null}
         {section === 'registration' ? (
           <TournamentRegistrationSettings tournament={tournament} />
