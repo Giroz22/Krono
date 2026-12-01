@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Hourglass, Pause, Play, Plus, ShieldAlert, Square, Undo2 } from 'lucide-react'
+import { Hourglass, Pause, Play, Plus, ShieldAlert, Undo2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
 import {
@@ -162,16 +162,28 @@ export function MatchLivePanel({
   const intermissionEndsAt = clock.data?.intermission_ends_at
     ? Date.parse(clock.data.intermission_ends_at)
     : null
+  // Tiempo muerto de un equipo: pausa el partido, así que la mesa ve cuánto falta para reanudar.
+  const teamTimeoutTeam =
+    clock.data?.timeout_team_id === null || clock.data?.timeout_team_id === undefined
+      ? null
+      : ([home, away].find((team) => team?.id === clock.data?.timeout_team_id) ?? null)
+  const teamTimeoutEndsAt =
+    clock.data?.timeout_ends_at && clock.data?.timeout_team_id
+      ? Date.parse(clock.data.timeout_ends_at)
+      : null
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    if (refereeStartedAt === null && intermissionEndsAt === null) return
+    if (refereeStartedAt === null && intermissionEndsAt === null && teamTimeoutEndsAt === null) {
+      return
+    }
     const timer = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(timer)
-  }, [refereeStartedAt, intermissionEndsAt])
+  }, [refereeStartedAt, intermissionEndsAt, teamTimeoutEndsAt])
 
   const refereeElapsed = refereeStartedAt === null ? 0 : Math.max(0, now - refereeStartedAt)
   const intermissionLeft = intermissionEndsAt === null ? 0 : Math.max(0, intermissionEndsAt - now)
+  const teamTimeoutLeft = teamTimeoutEndsAt === null ? 0 : Math.max(0, teamTimeoutEndsAt - now)
 
   const warned = useRef<string | null>(null)
 
@@ -197,8 +209,9 @@ export function MatchLivePanel({
       notice.announce({ tone: 'info', message: `Fin del período ${period}. Entretiempo.` })
       intermission.mutate()
     } else {
+      // Dos períodos y listo: el partido se cierra solo, sin botón que apretar.
       notice.announce({ tone: 'info', message: 'Fin del partido.' })
-      pause.mutate()
+      finish.mutate()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clock.data?.clock_state, clock.data?.period, periodRemaining])
@@ -283,6 +296,17 @@ export function MatchLivePanel({
         </div>
       </div>
 
+      {teamTimeoutLeft > 0 ? (
+        <p
+          className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-emerald"
+          role="status"
+          aria-label={`Tiempo muerto de ${teamTimeoutTeam?.name ?? 'un equipo'}, ${clockLabel(teamTimeoutLeft)}`}
+        >
+          Tiempo de {teamTimeoutTeam?.name ?? 'equipo'} ·{' '}
+          <span className="tabular-nums">{clockLabel(teamTimeoutLeft)}</span>
+        </p>
+      ) : null}
+
       {intermissionLeft > 0 ? (
         <p
           className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-gold"
@@ -361,16 +385,6 @@ export function MatchLivePanel({
           ) : null}
           {clockRunning && refereeStartedAt === null ? (
             <>
-              <button
-                type="button"
-                className="control"
-                data-tone="danger"
-                onClick={() => finish.mutate()}
-                disabled={finish.isPending}
-              >
-                <Square aria-hidden className="icon" size={14} />
-                Terminar
-              </button>
             </>
           ) : null}
         </div>
