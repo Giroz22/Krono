@@ -61,6 +61,9 @@ export async function recordMatchEvent(input: {
   durationMinutes: number | null
   note: string
   isPenalty?: boolean
+  offenseCode?: string | null
+  isExpulsion?: boolean
+  expulsionMinutes?: number | null
 }): Promise<void> {
   const { error } = await getSupabase().rpc('record_match_event', {
     p_match_id: input.matchId,
@@ -70,6 +73,9 @@ export async function recordMatchEvent(input: {
     p_duration_minutes: input.durationMinutes ?? undefined,
     p_note: input.note.trim() === '' ? undefined : input.note.trim(),
     p_is_penalty: input.isPenalty ?? false,
+    p_offense_code: input.offenseCode ?? undefined,
+    p_is_expulsion: input.isExpulsion ?? false,
+    p_expulsion_minutes: input.expulsionMinutes ?? undefined,
   })
   if (error) throw error
 }
@@ -112,3 +118,21 @@ export async function recordTimeout(matchId: string, teamId: string | null): Pro
   })
   if (error) throw error
 }
+
+
+export type Offense = { code: string; label: string; sort_order: number }
+
+/** Catálogo de infracciones de la regla 17.7.1, cargado como semilla. */
+export const offensesQuery = () =>
+  queryOptions({
+    queryKey: ['catalog', 'offenses'],
+    queryFn: async (): Promise<Offense[]> => {
+      const { data, error } = await getSupabase()
+        .from('offenses')
+        .select('*')
+        .order('sort_order', { ascending: true })
+      if (error) throw new Error(error.message)
+      return data ?? []
+    },
+    staleTime: Infinity,
+  })

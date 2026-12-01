@@ -18,6 +18,7 @@ import {
   type MatchEvent,
   type MatchEventKind,
 } from './liveMatch'
+import { offensesQuery } from './liveMatch'
 import { playersQuery } from './players'
 import type { Match } from './fixture'
 import type { Team } from './teams'
@@ -50,6 +51,11 @@ export function MatchLivePanel({
   const clock = useQuery(matchClockQuery(match.id))
   const events = useQuery(matchEventsQuery(match.id))
   const players = useQuery(playersQuery(match.tournament_id))
+  // El cupo de tiempos muertos de este equipo en este período (14.2.6).
+  const periodTimeouts = (events.data ?? []).filter(
+    (event) =>
+      event.kind === 'timeout' && event.annulled_at === null && event.period === (clock.data?.period ?? 1),
+  )
   const [actionTeam, setActionTeam] = useState<Team | null>(null)
 
   function invalidate() {
@@ -81,6 +87,9 @@ export function MatchLivePanel({
       durationMinutes: number | null
       note: string
       isPenalty?: boolean
+      offenseCode?: string | null
+      isExpulsion?: boolean
+      expulsionMinutes?: number | null
     }) => recordMatchEvent(input),
     onSuccess: () => {
       invalidate()
@@ -268,15 +277,7 @@ export function MatchLivePanel({
           team={actionTeam}
           players={(players.data ?? []).filter((player) => player.team_id === actionTeam.id)}
           busy={addEvent.isPending || timeout.isPending}
-          canTimeout={
-            !(events.data ?? []).some(
-              (event) =>
-                event.kind === 'timeout' &&
-                event.team_id === actionTeam.id &&
-                event.annulled_at === null &&
-                event.period === (clock.data?.period ?? 1),
-            )
-          }
+          canTimeout={!periodTimeouts.some((event) => event.team_id === actionTeam.id)}
           onClose={() => setActionTeam(null)}
           onGoal={(playerId) => {
             addEvent.mutate({
@@ -289,15 +290,18 @@ export function MatchLivePanel({
             })
             setActionTeam(null)
           }}
-          onFoul={(isPenalty) => {
+          onFoul={(input) => {
             addEvent.mutate({
               matchId: match.id,
               kind: 'foul',
               teamId: actionTeam.id,
-              playerId: null,
+              playerId: input.playerId,
               durationMinutes: null,
               note: '',
-              isPenalty,
+              isPenalty: input.isPenalty,
+              offenseCode: input.offenseCode,
+              isExpulsion: input.isExpulsion,
+              expulsionMinutes: input.expulsionMinutes,
             })
             setActionTeam(null)
           }}
@@ -352,15 +356,25 @@ function TeamActionDialog({
   busy: boolean
   canTimeout: boolean
   onGoal: (playerId: string | null) => void
-  onFoul: (isPenalty: boolean) => void
+  onFoul: (input: {
+    playerId: string | null
+    offenseCode: string
+    isPenalty: boolean
+    isExpulsion: boolean
+    expulsionMinutes: number | null
+  }) => void
   onExpulsion: (playerId: string | null) => void
   onTeamTimeout: () => void
   onRefereeTimeout: () => void
   onClose: () => void
 }) {
+  const offenses = useQuery(offensesQuery())
   const [kind, setKind] = useState<'goal' | 'foul' | 'expulsion' | 'timeout'>('goal')
   const [playerId, setPlayerId] = useState('')
+  const [offenseCode, setOffenseCode] = useState('')
   const [isPenalty, setIsPenalty] = useState(false)
+  const [isExpulsion, setIsExpulsion] = useState(false)
+  const [expulsionMinutes, setExpulsionMinutes] = useState('')
   const [timeoutSide, setTimeoutSide] = useState<'team' | 'referee'>(
     canTimeout ? 'team' : 'referee',
   )
@@ -389,7 +403,7 @@ function TeamActionDialog({
           ))}
         </div>
 
-        {kind === 'goal' || kind === 'expulsion' ? (
+        {kind === 'goal' || kind === 'expulsion' || kind === 'foul' ? (
           <label className="field">
             <span className="label">Jugador</span>
             <select
@@ -407,16 +421,59 @@ function TeamActionDialog({
           </label>
         ) : null}
 
-        {/* La falta no pide jugador ni minutos: la sanción la canta el árbitro (17.3). */}
+        {/* La falta dice cuál de las 24 infracciones es (17.7.1) y qué decidió el árbitro. */}
         {kind === 'foul' ? (
-          <label className="flex items-center gap-2 text-sm text-frost">
-            <input
-              type="checkbox"
-              checked={isPenalty}
-              onChange={(event) => setIsPenalty(event.target.checked)}
-            />
-            El juez dio penal
+          <label className="field">
+            <span className="label">Infracción</span>
+            <select
+              className="field-input"
+              value={offenseCode}
+              onChange={(event) => setOffenseCode(event.target.value)}
+              required
+            >
+              <option value="">Elegí la infracción</option>
+              {(offenses.data ?? []).map((offense) => (
+                <option key={offense.code} value={offense.code}>
+                  {offense.code} · {offense.label}
+                </option>
+              ))}
+            </select>
           </label>
+        ) : null}
+
+        {kind === 'foul' ? (
+          <div className="flex flex-col gap-2">
+            <label className="flex items-center gap-2 text-sm text-frost">
+              <input
+                type="checkbox"
+                checked={isPenalty}
+                onChange={(event) => setIsPenalty(event.target.checked)}
+              />
+              El juez dio penal
+            </label>
+            <label className="flex items-center gap-2 text-sm text-frost">
+              <input
+                type="checkbox"
+                checked={isExpulsion}
+                onChange={(event) => setIsExpulsion(event.target.checked)}
+              />
+              Hubo expulsión
+            </label>
+            {isExpulsion ? (
+              <label className="field max-w-[12rem]">
+                <span className="label">Minutos de expulsión</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={20}
+                  className="field-input"
+                  value={expulsionMinutes}
+                  onChange={(event) => setExpulsionMinutes(event.target.value)}
+                  placeholder="Sin límite"
+                />
+              </label>
+            ) : null}
+          </div>
         ) : null}
 
         {kind === 'expulsion' ? (
@@ -447,7 +504,9 @@ function TeamActionDialog({
               De jueces
             </label>
             <p className="text-xs text-frost-dim">
-              Se pausa el reloj y se registra con la duración del torneo.
+              {canTimeout
+                ? 'Le queda 1 tiempo muerto en este período. Se pausa el reloj y se registra con la duración del torneo.'
+                : 'Este equipo ya usó su tiempo muerto del período: solo queda el de jueces.'}
             </p>
           </div>
         ) : null}
@@ -456,10 +515,18 @@ function TeamActionDialog({
           <button
             type="button"
             className="control-primary"
-            disabled={busy}
+            disabled={busy || (kind === 'foul' && offenseCode === '')}
             onClick={() => {
               if (kind === 'goal') onGoal(player)
-              else if (kind === 'foul') onFoul(isPenalty)
+              else if (kind === 'foul')
+                onFoul({
+                  playerId: player,
+                  offenseCode,
+                  isPenalty,
+                  isExpulsion,
+                  expulsionMinutes:
+                    isExpulsion && expulsionMinutes !== '' ? Number(expulsionMinutes) : null,
+                })
               else if (kind === 'expulsion') onExpulsion(player)
               else if (timeoutSide === 'team') onTeamTimeout()
               else onRefereeTimeout()
@@ -535,9 +602,9 @@ function EventRow({
       <span className={annulled ? 'text-frost-dim line-through' : 'text-frost'}>
         <span className="tabular-nums text-frost-dim">{clockLabel(event.clock_ms)}</span>{' '}
         {label}
-        {event.kind === 'goal' || event.kind === 'timeout' || event.kind === 'foul'
-          ? ''
-          : ` · ${playerName}`}
+        {event.kind === 'timeout' ? '' : ` · ${playerName}`}
+        {event.kind === 'foul' && event.offense_code ? ` · ${event.offense_code}` : ''}
+        {event.is_expulsion ? ' · expulsión' : ''}
       </span>
       {canScore ? (
         <button

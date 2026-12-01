@@ -1,7 +1,7 @@
 -- Operación en vivo: reloj del servidor y eventos de solo agregado.
 begin;
 
-select plan(36);
+select plan(37);
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -34,7 +34,7 @@ select set_config('request.jwt.claims','{"sub":"aaaaaaaa-1111-1111-1111-11111111
 select has_table('public','match_events','existe la tabla de eventos');
 select has_column('public','matches','clock_state','matches tiene estado de reloj');
 select has_function('public','start_match',array['uuid'],'existe start_match');
-select has_function('public','record_match_event',array['uuid','public.match_event_kind','uuid','uuid','smallint','text','boolean'],'existe record_match_event');
+select has_function('public','record_match_event',array['uuid','public.match_event_kind','uuid','uuid','smallint','text','boolean','text','boolean','smallint'],'existe record_match_event');
 select has_function('public','annul_match_event',array['uuid','text'],'existe annul_match_event');
 select has_function('public','match_clock',array['uuid'],'existe match_clock');
 
@@ -97,10 +97,17 @@ select throws_ok(
   'un jugador de otro equipo no puede marcar'
 );
 
--- La falta no pide duración: la sanción la canta el árbitro. Se puede marcar como penal o no.
+-- La falta dice cuál de las 24 infracciones es (17.7.1) y el árbitro marca penal y expulsión.
 select lives_ok(
-  $$ select public.record_match_event('cccccccc-0000-4000-8000-000000000001','foul','d0000000-0000-4000-8000-000000000002',null,null,null,true) $$,
-  'una falta sancionada como penal se registra sin duración'
+  $$ select public.record_match_event('cccccccc-0000-4000-8000-000000000001','foul','d0000000-0000-4000-8000-000000000002',null,null,null,true,'16.3.8',false,null) $$,
+  'una falta se registra con su infracción y la decisión del árbitro'
+);
+
+select throws_ok(
+  $$ select public.record_match_event('cccccccc-0000-4000-8000-000000000001','foul','d0000000-0000-4000-8000-000000000002') $$,
+  'KR076',
+  'event_invalid',
+  'una falta sin infracción se rechaza'
 );
 
 select throws_ok(

@@ -45,14 +45,14 @@ isOneToOne: false
                   ]
                 },"match_events": {
                   Row: {
-                    "annul_reason": string | null,"annulled_at": string | null,"annulled_by": string | null,"clock_ms": number,"created_at": string,"created_by": string | null,"duration_minutes": number | null,"duration_seconds": number | null,"id": string,"is_penalty": boolean,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note": string | null,"period": number,"player_id": string | null,"team_id": string | null,"tournament_id": string
+                    "annul_reason": string | null,"annulled_at": string | null,"annulled_by": string | null,"clock_ms": number,"created_at": string,"created_by": string | null,"duration_minutes": number | null,"duration_seconds": number | null,"expulsion_minutes": number | null,"id": string,"is_expulsion": boolean,"is_penalty": boolean,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note": string | null,"offense_code": string | null,"period": number,"player_id": string | null,"team_id": string | null,"tournament_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms": number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"id"?: string,"is_penalty"?: boolean,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note"?: string | null,"period": number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id": string
+                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms": number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"expulsion_minutes"?: number | null,"id"?: string,"is_expulsion"?: boolean,"is_penalty"?: boolean,"kind": Database["public"]['Enums']["match_event_kind"],"match_id": string,"note"?: string | null,"offense_code"?: string | null,"period": number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id": string
                   }
                   Update: {
-                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms"?: number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"id"?: string,"is_penalty"?: boolean,"kind"?: Database["public"]['Enums']["match_event_kind"],"match_id"?: string,"note"?: string | null,"period"?: number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id"?: string
+                    "annul_reason"?: string | null,"annulled_at"?: string | null,"annulled_by"?: string | null,"clock_ms"?: number,"created_at"?: string,"created_by"?: string | null,"duration_minutes"?: number | null,"duration_seconds"?: number | null,"expulsion_minutes"?: number | null,"id"?: string,"is_expulsion"?: boolean,"is_penalty"?: boolean,"kind"?: Database["public"]['Enums']["match_event_kind"],"match_id"?: string,"note"?: string | null,"offense_code"?: string | null,"period"?: number,"player_id"?: string | null,"team_id"?: string | null,"tournament_id"?: string
                   }
                   Relationships: [
                     {
@@ -79,6 +79,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "matches"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "match_events_offense_code_fkey"
+      columns: ["offense_code"]
+isOneToOne: false
+      referencedRelation: "offenses"
+      referencedColumns: ["code"]
     },{
       foreignKeyName: "match_events_player_id_fkey"
       columns: ["player_id"]
@@ -172,6 +178,20 @@ isOneToOne: false
       referencedRelation: "tournaments"
       referencedColumns: ["id"]
     }
+                  ]
+                },"offenses": {
+                  Row: {
+                    "code": string,"label": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"label": string,"sort_order": number
+                  }
+                  Update: {
+                    "code"?: string,"label"?: string,"sort_order"?: number
+                  }
+                  Relationships: [
+                    
                   ]
                 },"platform_admins": {
                   Row: {
@@ -471,11 +491,14 @@ isOneToOne: false
 "created_by": string | null,
 "duration_minutes": number | null,
 "duration_seconds": number | null,
+"expulsion_minutes": number | null,
 "id": string,
+"is_expulsion": boolean,
 "is_penalty": boolean,
 "kind": Database["public"]['Enums']["match_event_kind"],
 "match_id": string,
 "note": string | null,
+"offense_code": string | null,
 "period": number,
 "player_id": string | null,
 "team_id": string | null,
@@ -746,7 +769,7 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "record_match_event":
-{ Args: { "p_duration_minutes"?: number,"p_is_penalty"?: boolean,"p_kind": Database["public"]['Enums']["match_event_kind"],"p_match_id": string,"p_note"?: string,"p_player_id"?: string,"p_team_id": string }; Returns: {
+{ Args: { "p_duration_minutes"?: number,"p_expulsion_minutes"?: number,"p_is_expulsion"?: boolean,"p_is_penalty"?: boolean,"p_kind": Database["public"]['Enums']["match_event_kind"],"p_match_id": string,"p_note"?: string,"p_offense_code"?: string,"p_player_id"?: string,"p_team_id": string }; Returns: {
               "annul_reason": string | null,
 "annulled_at": string | null,
 "annulled_by": string | null,
@@ -755,11 +778,14 @@ isOneToOne: false
 "created_by": string | null,
 "duration_minutes": number | null,
 "duration_seconds": number | null,
+"expulsion_minutes": number | null,
 "id": string,
+"is_expulsion": boolean,
 "is_penalty": boolean,
 "kind": Database["public"]['Enums']["match_event_kind"],
 "match_id": string,
 "note": string | null,
+"offense_code": string | null,
 "period": number,
 "player_id": string | null,
 "team_id": string | null,
