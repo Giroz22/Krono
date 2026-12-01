@@ -21,9 +21,9 @@ export const matchesOverviewQuery = (tournamentId: string) =>
       if (error) throw new Error(error.message)
       return data ?? []
     },
-    // Mientras haya un partido con el reloj corriendo, la lista se refresca sola.
+    // Realtime avisa de los cambios del partido; el intervalo es solo el latido de respaldo.
     refetchInterval: (query) =>
-      (query.state.data ?? []).some((match) => match.clock_state === 'running') ? 1000 : 15000,
+      (query.state.data ?? []).some((match) => match.clock_state === 'running') ? 15_000 : 60_000,
   })
 
 export async function updateMatchSchedule(matchId: string, scheduledAt: string): Promise<void> {

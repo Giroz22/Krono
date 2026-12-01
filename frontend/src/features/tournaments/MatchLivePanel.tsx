@@ -16,6 +16,9 @@ import {
   endRefereeTimeout,
   recordRefereeTimeout,
   expulsionRemainingMs,
+  liveElapsedMs,
+  livePeriodMs,
+  liveTotalMs,
   recordTimeout,
   remainingTimeouts,
   startIntermission,
@@ -24,6 +27,7 @@ import {
   type MatchEventKind,
 } from './liveMatch'
 import { offensesQuery } from './liveMatch'
+import { useMatchRealtime } from './liveRealtime'
 import { playersQuery } from './players'
 import type { Match } from './fixture'
 import type { Team } from './teams'
@@ -61,6 +65,7 @@ export function MatchLivePanel({
   const clock = useQuery(matchClockQuery(match.id))
   const events = useQuery(matchEventsQuery(match.id))
   const players = useQuery(playersQuery(match.tournament_id))
+  useMatchRealtime(match.id, match.tournament_id)
   // El cupo de tiempos muertos de este equipo en este período (14.2.6).
 
   const [actionTeam, setActionTeam] = useState<Team | null>(null)
@@ -152,11 +157,6 @@ export function MatchLivePanel({
     onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
   })
 
-  // Reloj del período: cuánto falta para que se termine, según la duración del torneo.
-  const periodMinutes = clock.data?.period_minutes ?? 15
-  const periodMs = clock.data?.period_ms ?? 0
-  const periodRemaining = Math.max(0, periodMinutes * 60_000 - periodMs)
-
   // Tiempo de jueces: cronómetro que sube desde cero, sin tope, hasta que la mesa lo termina.
   const refereeStartedAt = clock.data?.referee_timeout_started_at
     ? Date.parse(clock.data.referee_timeout_started_at)
@@ -173,15 +173,34 @@ export function MatchLivePanel({
     clock.data?.timeout_ends_at && clock.data?.timeout_team_id
       ? Date.parse(clock.data.timeout_ends_at)
       : null
+
+  // Una sola aguja para todas las cuentas de la pantalla: corre mientras el reloj del partido
+  // avanza o mientras hay una cuenta con hora de fin (entretiempo, tiempo muerto, jueces).
   const [now, setNow] = useState(() => Date.now())
+  const liveRunning = clock.data?.clock_state === 'running'
+  const counting =
+    liveRunning ||
+    refereeStartedAt !== null ||
+    intermissionEndsAt !== null ||
+    teamTimeoutEndsAt !== null
 
   useEffect(() => {
-    if (refereeStartedAt === null && intermissionEndsAt === null && teamTimeoutEndsAt === null) {
-      return
-    }
-    const timer = setInterval(() => setNow(Date.now()), 500)
+    if (!counting) return
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), clock.data?.clock_state === 'running' ? 250 : 500)
     return () => clearInterval(timer)
-  }, [refereeStartedAt, intermissionEndsAt, teamTimeoutEndsAt])
+  }, [counting, clock.data?.clock_state])
+
+  // Reloj interpolado: la última muestra del servidor más lo que pasó desde que llegó. Realtime
+  // vuelve a muestrear en cada cambio; el latido cubre lo que se escape.
+  const sampledAt = clock.dataUpdatedAt
+  const elapsedMs = liveElapsedMs(clock.data, sampledAt, now)
+  const periodMs = livePeriodMs(clock.data, sampledAt, now)
+  const totalMs = liveTotalMs(clock.data, sampledAt, now)
+
+  // Reloj del período: cuánto falta para que se termine, según la duración del torneo.
+  const periodMinutes = clock.data?.period_minutes ?? 15
+  const periodRemaining = Math.max(0, periodMinutes * 60_000 - periodMs)
 
   const refereeElapsed = refereeStartedAt === null ? 0 : Math.max(0, now - refereeStartedAt)
   const intermissionLeft = intermissionEndsAt === null ? 0 : Math.max(0, intermissionEndsAt - now)
@@ -243,8 +262,7 @@ export function MatchLivePanel({
   }, [intermissionEndsAt, intermissionLeft, canScore])
 
   // Expulsados: la falta con expulsión y la expulsión directa, mientras no se anulen. El reloj del
-  // partido es el que descuenta, así que se recalcula en cada refresco del servidor.
-  const elapsedMs = clock.data?.elapsed_ms ?? 0
+  // partido es el que descuenta, así que se recalcula con el mismo `elapsedMs` interpolado.
   const expulsions = (events.data ?? [])
     .filter(
       (event) =>
@@ -341,9 +359,9 @@ export function MatchLivePanel({
           <p className="label text-frost-dim">Total</p>
           <p
             className="font-display text-3xl font-semibold tabular-nums text-frost"
-            aria-label={`Duración del partido: ${clockLabel(clock.data?.total_ms ?? 0)}`}
+            aria-label={`Duración del partido: ${clockLabel(totalMs)}`}
           >
-            {clockLabel(clock.data?.total_ms ?? 0)}
+            {clockLabel(totalMs)}
           </p>
         </div>
         {activeClock ? (

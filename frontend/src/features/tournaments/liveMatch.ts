@@ -15,8 +15,10 @@ export type MatchEventKind = Database['public']['Enums']['match_event_kind']
 export type ClockState = Database['public']['Enums']['match_clock_state']
 
 /**
- * Mientras el partido está en juego se refresca cada segundo: el reloj lo pone el servidor. También
- * en las pausas, porque el **total** mide tiempo de pared y sigue avanzando con el partido detenido.
+ * El reloj lo pone el servidor, pero no hace falta pedirlo cada segundo: Realtime avisa cuando el
+ * partido cambia (ver `useMatchRealtime`) y entre aviso y aviso el cliente **interpola** sobre la
+ * última muestra. El `refetchInterval` queda como latido: si Realtime falla o una pausa no llega, la
+ * verdad vuelve en pocos segundos.
  */
 export const matchClockQuery = (matchId: string) =>
   queryOptions({
@@ -26,10 +28,8 @@ export const matchClockQuery = (matchId: string) =>
       if (error) throw error
       return data?.[0] ?? null
     },
-    refetchInterval: (query) => {
-      const state = query.state.data?.clock_state
-      return state === 'idle' || state === 'finished' ? 5000 : 1000
-    },
+    // Latido: red de seguridad detrás de Realtime, no la fuente del reloj.
+    refetchInterval: (query) => (query.state.data?.clock_state === 'running' ? 15_000 : 30_000),
   })
 
 export const matchEventsQuery = (matchId: string) =>
@@ -89,6 +89,56 @@ export async function annulMatchEvent(eventId: string, reason: string): Promise<
     p_reason: reason,
   })
   if (error) throw error
+}
+
+/**
+ * Tiempo de juego transcurrido entre dos muestras del servidor.
+ *
+ * `elapsed_ms` es tiempo de juego: el servidor lo congela en las pausas y las expulsiones se
+ * descuentan aparte con la misma vara. Por eso, mientras el estado es `running`, lo único que hay que
+ * sumar es el tiempo de pared que pasó desde que llegó la muestra. Con el partido detenido, la cifra
+ * del servidor es la definitiva.
+ */
+export function liveElapsedMs(
+  clock: MatchClock | null | undefined,
+  sampledAt: number,
+  now: number,
+): number {
+  if (!clock) return 0
+  if (clock.clock_state !== 'running') return clock.elapsed_ms
+  return clock.elapsed_ms + Math.max(0, now - sampledAt)
+}
+
+/**
+ * Tiempo jugado del período en curso.
+ *
+ * El servidor manda `period_ms` y `elapsed_ms`: el arranque del período es su diferencia. Se
+ * reconstruye ese ancla para que el período y el total avancen juntos, sin dos relojes que se
+ * separen a la vista.
+ */
+export function livePeriodMs(
+  clock: MatchClock | null | undefined,
+  sampledAt: number,
+  now: number,
+): number {
+  if (!clock) return 0
+  return Math.max(0, liveElapsedMs(clock, sampledAt, now) - (clock.elapsed_ms - clock.period_ms))
+}
+
+/**
+ * Duración real del partido: tiempo de pared desde que arrancó, con pausas y tiempos adentro.
+ *
+ * El servidor lo calcula contra `clock_timestamp()`; entre muestras avanza igual que un cronómetro,
+ * esté el partido corriendo o pausado. Terminado el partido, la cifra queda sellada.
+ */
+export function liveTotalMs(
+  clock: MatchClock | null | undefined,
+  sampledAt: number,
+  now: number,
+): number {
+  if (!clock) return 0
+  if (clock.started_at === null || clock.clock_state === 'finished') return clock.total_ms
+  return clock.total_ms + Math.max(0, now - sampledAt)
 }
 
 /** Minutos de partido a partir de milisegundos del servidor. */

@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Swords } from 'lucide-react'
 import { clockLabel } from './liveMatch'
+import { useTournamentMatchesRealtime } from './liveRealtime'
 import { matchesOverviewQuery, type MatchOverview } from './overview'
 import { teamsQuery } from './teams'
 
@@ -11,8 +12,8 @@ import { teamsQuery } from './teams'
  * opera; el marcador y el reloj se ven ya en la lista.
  *
  * Por ahora muestra lo que la base ya sabe: quién juega, en qué ronda, si está programado y —cuando
- * la mesa lo cargue— el resultado. La operación en vivo (reloj corriendo, goles y faltas en tiempo
- * real) está fuera del alcance de la v1: `docs/SCOPE-V1.md` § *Fuera de alcance (explícito)*.
+ * la mesa lo cargue— el resultado. El reloj y el marcador se refrescan por Realtime: la lista escucha
+ * los cambios del torneo en vez de consultar cada segundo (`docs/SCOPE-V1.md` §4.0).
  */
 export function TournamentMatches({
   tournamentId,
@@ -24,6 +25,7 @@ export function TournamentMatches({
 }) {
   const matches = useQuery(matchesOverviewQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
+  useTournamentMatchesRealtime(tournamentId)
 
   const teamList = teams.data ?? []
   const names = useMemo(() => new Map(teamList.map((team) => [team.id, team.name])), [teamList])
