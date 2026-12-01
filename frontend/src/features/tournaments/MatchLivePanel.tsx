@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Hourglass, Pause, Play, Plus, ShieldAlert, SkipForward, Square, Undo2 } from 'lucide-react'
+import { Hourglass, Pause, Play, Plus, ShieldAlert, Square, Undo2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
 import {
@@ -18,6 +18,7 @@ import {
   expulsionRemainingMs,
   recordTimeout,
   remainingTimeouts,
+  startIntermission,
   startMatch,
   type MatchEvent,
   type MatchEventKind,
@@ -122,6 +123,15 @@ export function MatchLivePanel({
     onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
   })
 
+  const intermission = useMutation({
+    mutationFn: () => startIntermission(match.id),
+    onSuccess: () => {
+      invalidate()
+      notice.announce({ tone: 'info', message: 'Entretiempo.' })
+    },
+    onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
+  })
+
   const refereeTimeoutEnd = useMutation({
     mutationFn: () => endRefereeTimeout(match.id),
     onSuccess: () => {
@@ -149,15 +159,19 @@ export function MatchLivePanel({
   const refereeStartedAt = clock.data?.referee_timeout_started_at
     ? Date.parse(clock.data.referee_timeout_started_at)
     : null
+  const intermissionEndsAt = clock.data?.intermission_ends_at
+    ? Date.parse(clock.data.intermission_ends_at)
+    : null
   const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
-    if (refereeStartedAt === null) return
+    if (refereeStartedAt === null && intermissionEndsAt === null) return
     const timer = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(timer)
-  }, [refereeStartedAt])
+  }, [refereeStartedAt, intermissionEndsAt])
 
   const refereeElapsed = refereeStartedAt === null ? 0 : Math.max(0, now - refereeStartedAt)
+  const intermissionLeft = intermissionEndsAt === null ? 0 : Math.max(0, intermissionEndsAt - now)
 
   const warned = useRef<string | null>(null)
 
@@ -174,10 +188,32 @@ export function MatchLivePanel({
     warned.current = key
 
     playPeriodEndSound()
-    notice.announce({ tone: 'info', message: `Fin del período ${period}.` })
-    if (canScore) pause.mutate()
+    if (!canScore) {
+      notice.announce({ tone: 'info', message: `Fin del período ${period}.` })
+      return
+    }
+    if (period < 2) {
+      // Dos períodos por partido (14.2): entre uno y otro va el entretiempo del torneo.
+      notice.announce({ tone: 'info', message: `Fin del período ${period}. Entretiempo.` })
+      intermission.mutate()
+    } else {
+      notice.announce({ tone: 'info', message: 'Fin del partido.' })
+      pause.mutate()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clock.data?.clock_state, clock.data?.period, periodRemaining])
+
+  // Terminado el entretiempo, el período 2 arranca solo: la mesa no tiene que tocar nada.
+  const openedIntermission = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!canScore || intermissionEndsAt === null || intermissionLeft > 0) return
+    const key = `${match.id}-${intermissionEndsAt}`
+    if (openedIntermission.current === key) return
+    openedIntermission.current = key
+    next.mutate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intermissionEndsAt, intermissionLeft, canScore])
 
   // Expulsados: la falta con expulsión y la expulsión directa, mientras no se anulen. El reloj del
   // partido es el que descuenta, así que se recalcula en cada refresco del servidor.
@@ -231,7 +267,7 @@ export function MatchLivePanel({
 
       <div className="mt-4 flex items-start justify-center gap-8">
         <div className="text-center">
-          <p className="label text-frost-dim">Período {period > 0 ? period : 1}</p>
+          <p className="label text-frost-dim">Período {period > 0 ? period : 1} de 2</p>
           <p
             className="font-display text-3xl font-semibold tabular-nums text-gold"
             aria-label={`Tiempo restante del período: ${clockLabel(periodRemaining)}`}
@@ -246,6 +282,16 @@ export function MatchLivePanel({
           </p>
         </div>
       </div>
+
+      {intermissionLeft > 0 ? (
+        <p
+          className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-gold"
+          role="status"
+          aria-label={`Entretiempo, faltan ${clockLabel(intermissionLeft)}`}
+        >
+          Entretiempo · <span className="tabular-nums">{clockLabel(intermissionLeft)}</span>
+        </p>
+      ) : null}
 
       {refereeStartedAt !== null ? (
         <p
@@ -268,7 +314,8 @@ export function MatchLivePanel({
       {canScore ? (
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           {/* Con el tiempo de jueces en curso el reloj no se reanuda: primero se termina la consulta. */}
-          {state === 'idle' || (state === 'paused' && refereeStartedAt === null) ? (
+          {state === 'idle' ||
+          (state === 'paused' && refereeStartedAt === null && intermissionEndsAt === null) ? (
             <button type="button" className="control" onClick={() => start.mutate()} disabled={start.isPending}>
               <Play aria-hidden className="icon" size={14} />
               {state === 'idle' ? 'Iniciar' : 'Reanudar'}
@@ -291,7 +338,17 @@ export function MatchLivePanel({
               Tiempo de jueces
             </button>
           ) : null}
-          {refereeStartedAt !== null ? (
+          {intermissionLeft > 0 ? (
+        <p
+          className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-gold"
+          role="status"
+          aria-label={`Entretiempo, faltan ${clockLabel(intermissionLeft)}`}
+        >
+          Entretiempo · <span className="tabular-nums">{clockLabel(intermissionLeft)}</span>
+        </p>
+      ) : null}
+
+      {refereeStartedAt !== null ? (
             <button
               type="button"
               className="control"
@@ -304,10 +361,6 @@ export function MatchLivePanel({
           ) : null}
           {clockRunning && refereeStartedAt === null ? (
             <>
-              <button type="button" className="control" onClick={() => next.mutate()} disabled={next.isPending}>
-                <SkipForward aria-hidden className="icon" size={14} />
-                Siguiente período
-              </button>
               <button
                 type="button"
                 className="control"

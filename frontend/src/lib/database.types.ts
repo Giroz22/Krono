@@ -113,14 +113,14 @@ isOneToOne: false
                   ]
                 },"matches": {
                   Row: {
-                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"created_at": string,"elapsed_ms": number,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number,"period_started_ms": number,"phase": Database["public"]['Enums']["match_phase"],"position_x": number,"position_y": number,"referee_timeout_started_at": string | null,"round": number,"running_since": string | null,"scheduled_at": string | null,"slot": number,"started_at": string | null,"timeout_ends_at": string | null,"timeout_team_id": string | null,"tournament_id": string,"updated_at": string
+                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"created_at": string,"elapsed_ms": number,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"intermission_ends_at": string | null,"intermission_started_at": string | null,"period": number,"period_started_ms": number,"phase": Database["public"]['Enums']["match_phase"],"position_x": number,"position_y": number,"referee_timeout_started_at": string | null,"round": number,"running_since": string | null,"scheduled_at": string | null,"slot": number,"started_at": string | null,"timeout_ends_at": string | null,"timeout_team_id": string | null,"tournament_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"period"?: number,"period_started_ms"?: number,"phase": Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"referee_timeout_started_at"?: string | null,"round": number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot": number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id": string,"updated_at"?: string
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"intermission_ends_at"?: string | null,"intermission_started_at"?: string | null,"period"?: number,"period_started_ms"?: number,"phase": Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"referee_timeout_started_at"?: string | null,"round": number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot": number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"period"?: number,"period_started_ms"?: number,"phase"?: Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"referee_timeout_started_at"?: string | null,"round"?: number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot"?: number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string,"updated_at"?: string
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"intermission_ends_at"?: string | null,"intermission_started_at"?: string | null,"period"?: number,"period_started_ms"?: number,"phase"?: Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"referee_timeout_started_at"?: string | null,"round"?: number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot"?: number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -623,6 +623,8 @@ isOneToOne: false
 "home_source_match_id": string | null,
 "home_team_id": string | null,
 "id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
 "period": number,
 "period_started_ms": number,
 "phase": Database["public"]['Enums']["match_phase"],
@@ -661,6 +663,8 @@ isOneToOne: false
 "home_source_match_id": string | null,
 "home_team_id": string | null,
 "id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
 "period": number,
 "period_started_ms": number,
 "phase": Database["public"]['Enums']["match_phase"],
@@ -699,7 +703,7 @@ isOneToOne: false
                            },
 "match_clock":
 { Args: { "p_match_id": string }; Returns: {
-              "away_score": number,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number,"home_score": number,"period": number,"period_minutes": number,"period_ms": number,"referee_timeout_started_at": string,"started_at": string,"timeout_ends_at": string,"timeout_team_id": string
+              "away_score": number,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number,"home_score": number,"intermission_ends_at": string,"period": number,"period_minutes": number,"period_ms": number,"referee_timeout_started_at": string,"started_at": string,"timeout_ends_at": string,"timeout_team_id": string
             }[]
                            },
 "next_period":
@@ -718,6 +722,8 @@ isOneToOne: false
 "home_source_match_id": string | null,
 "home_team_id": string | null,
 "id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
 "period": number,
 "period_started_ms": number,
 "phase": Database["public"]['Enums']["match_phase"],
@@ -756,6 +762,8 @@ isOneToOne: false
 "home_source_match_id": string | null,
 "home_team_id": string | null,
 "id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
 "period": number,
 "period_started_ms": number,
 "phase": Database["public"]['Enums']["match_phase"],
@@ -856,6 +864,8 @@ isOneToOne: false
 "home_source_match_id": string | null,
 "home_team_id": string | null,
 "id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
 "period": number,
 "period_started_ms": number,
 "phase": Database["public"]['Enums']["match_phase"],
@@ -894,6 +904,8 @@ isOneToOne: false
 "home_source_match_id": string | null,
 "home_team_id": string | null,
 "id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
 "period": number,
 "period_started_ms": number,
 "phase": Database["public"]['Enums']["match_phase"],
@@ -947,6 +959,46 @@ isOneToOne: false
 "save_match_positions":
 { Args: { "p_positions": Json,"p_tournament_id": string }; Returns: number
                            },
+"start_intermission":
+{ Args: { "p_match_id": string }; Returns: {
+              "away_label": string | null,
+"away_score": number | null,
+"away_source_match_id": string | null,
+"away_team_id": string | null,
+"clock_state": Database["public"]['Enums']["match_clock_state"],
+"created_at": string,
+"elapsed_ms": number,
+"finished_at": string | null,
+"group_name": string | null,
+"home_label": string | null,
+"home_score": number | null,
+"home_source_match_id": string | null,
+"home_team_id": string | null,
+"id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
+"period": number,
+"period_started_ms": number,
+"phase": Database["public"]['Enums']["match_phase"],
+"position_x": number,
+"position_y": number,
+"referee_timeout_started_at": string | null,
+"round": number,
+"running_since": string | null,
+"scheduled_at": string | null,
+"slot": number,
+"started_at": string | null,
+"timeout_ends_at": string | null,
+"timeout_team_id": string | null,
+"tournament_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "matches"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "start_match":
 { Args: { "p_match_id": string }; Returns: {
               "away_label": string | null,
@@ -963,6 +1015,8 @@ isOneToOne: false
 "home_source_match_id": string | null,
 "home_team_id": string | null,
 "id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
 "period": number,
 "period_started_ms": number,
 "phase": Database["public"]['Enums']["match_phase"],
@@ -1007,6 +1061,8 @@ isOneToOne: false
 "home_source_match_id": string | null,
 "home_team_id": string | null,
 "id": string,
+"intermission_ends_at": string | null,
+"intermission_started_at": string | null,
 "period": number,
 "period_started_ms": number,
 "phase": Database["public"]['Enums']["match_phase"],

@@ -128,6 +128,12 @@ export async function recordRefereeTimeout(matchId: string): Promise<void> {
   if (error) throw error
 }
 
+/** Entretiempo (14.2): detiene el reloj y abre la cuenta de los minutos del torneo. */
+export async function startIntermission(matchId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('start_intermission', { p_match_id: matchId })
+  if (error) throw error
+}
+
 /** Termina el tiempo de jueces y lo deja registrado con lo que duró. */
 export async function endRefereeTimeout(matchId: string): Promise<void> {
   const { error } = await getSupabase().rpc('end_referee_timeout', { p_match_id: matchId })
