@@ -153,3 +153,19 @@ export const offensesQuery = () =>
     },
     staleTime: Infinity,
   })
+
+/**
+ * Tiempo que le falta cumplir a un expulsado.
+ *
+ * La expulsión se sirve en el banco **mientras corre el reloj**, así que lo cumplido es lo que
+ * avanzó el reloj del partido desde que se registró la falta (si el partido está pausado, el
+ * descuento se detiene, como en la piscina).
+ */
+export function expulsionRemainingMs(
+  expulsion: { clock_ms: number; expulsion_minutes: number | null },
+  elapsedMs: number,
+): number {
+  const total = (expulsion.expulsion_minutes ?? 0) * 60_000
+  const served = Math.max(0, elapsedMs - expulsion.clock_ms)
+  return Math.max(0, total - served)
+}

@@ -13,6 +13,7 @@ import {
   nextPeriod,
   pauseMatch,
   recordMatchEvent,
+  expulsionRemainingMs,
   recordTimeout,
   remainingTimeouts,
   startMatch,
@@ -144,6 +145,25 @@ export function MatchLivePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clock.data?.clock_state, clock.data?.period, periodRemaining])
 
+  // Expulsados: la falta con expulsión y la expulsión directa, mientras no se anulen. El reloj del
+  // partido es el que descuenta, así que se recalcula en cada refresco del servidor.
+  const elapsedMs = clock.data?.elapsed_ms ?? 0
+  const expulsions = (events.data ?? [])
+    .filter(
+      (event) =>
+        event.annulled_at === null && (event.is_expulsion || event.kind === 'expulsion'),
+    )
+    .map((event) => {
+      const player = (players.data ?? []).find((candidate) => candidate.id === event.player_id)
+      return {
+        event,
+        player,
+        left: event.expulsion_minutes === null ? 0 : expulsionRemainingMs(event, elapsedMs),
+      }
+    })
+    // Primero los que todavía están cumpliendo, después los que ya salieron.
+    .sort((a, b) => Number(a.left === 0) - Number(b.left === 0) || b.left - a.left)
+
   const state = clock.data?.clock_state ?? match.clock_state
   const period = clock.data?.period ?? match.period
   const homeScore = clock.data?.home_score ?? 0
@@ -232,6 +252,55 @@ export function MatchLivePanel({
             </>
           ) : null}
         </div>
+      ) : null}
+
+      {expulsions.length > 0 ? (
+        <>
+          <hr className="rule my-4" />
+          <div role="group" aria-label="Expulsados">
+            <p className="label text-frost-dim">Expulsados</p>
+            <ul className="mt-2 flex flex-col gap-1">
+              {expulsions.map(({ event, player, left }) => (
+                <li
+                  key={event.id}
+                  className="flex items-center justify-between gap-3 text-sm"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="tabular-nums text-frost-dim">
+                      #{player?.cap_number ?? '—'}
+                    </span>
+                    <span className={left === 0 ? 'text-frost-dim' : 'text-frost'}>
+                      {player ? `${player.first_name} ${player.last_name}` : 'Jugador'}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-3 tabular-nums">
+                    <span className="text-frost-dim">
+                      {event.expulsion_minutes === null ? 'definitiva' : `${event.expulsion_minutes}′`}
+                    </span>
+                    <span
+                      className={
+                        event.expulsion_minutes === null
+                          ? 'text-danger'
+                          : left === 0
+                            ? 'text-frost-dim line-through'
+                            : 'font-semibold text-danger'
+                      }
+                      aria-label={
+                        event.expulsion_minutes === null
+                          ? 'Expulsión definitiva'
+                          : left === 0
+                            ? 'Expulsión cumplida'
+                            : `Le quedan ${clockLabel(left)}`
+                      }
+                    >
+                      {event.expulsion_minutes === null ? '—' : clockLabel(left)}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </>
       ) : null}
 
       <hr className="rule my-4" />
