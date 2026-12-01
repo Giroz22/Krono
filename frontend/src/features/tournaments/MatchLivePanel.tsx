@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Flag, Pause, Play, ShieldAlert, SkipForward, Square, Undo2 } from 'lucide-react'
+import { Pause, Play, Plus, ShieldAlert, SkipForward, Square, Undo2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { Dialog } from '@/components/Dialog'
 import {
   annulMatchEvent,
   clockLabel,
@@ -35,12 +36,13 @@ export function MatchLivePanel({
   home,
   away,
   canScore,
-  teams,
+  teams: _teams,
 }: {
   match: Match
   home: Team | null
   away: Team | null
   canScore: boolean
+  /** Equipos del partido; el resto de las acciones se busca por jugador del equipo. */
   teams: Team[]
 }) {
   const queryClient = useQueryClient()
@@ -48,10 +50,7 @@ export function MatchLivePanel({
   const clock = useQuery(matchClockQuery(match.id))
   const events = useQuery(matchEventsQuery(match.id))
   const players = useQuery(playersQuery(match.tournament_id))
-  const [kind, setKind] = useState<MatchEventKind>('goal')
-  const [teamId, setTeamId] = useState(home?.id ?? '')
-  const [playerId, setPlayerId] = useState('')
-  const [duration, setDuration] = useState('2')
+  const [actionTeam, setActionTeam] = useState<Team | null>(null)
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: matchClockQuery(match.id).queryKey })
@@ -74,17 +73,15 @@ export function MatchLivePanel({
   const finish = controlMutation(finishMatch)
 
   const addEvent = useMutation({
-    mutationFn: () =>
-      recordMatchEvent({
-        matchId: match.id,
-        kind,
-        teamId,
-        playerId: playerId === '' ? null : playerId,
-        durationMinutes: kind === 'penalty' ? Number(duration) : null,
-        note: '',
-      }),
+    mutationFn: (input: {
+      matchId: string
+      kind: MatchEventKind
+      teamId: string
+      playerId: string | null
+      durationMinutes: number | null
+      note: string
+    }) => recordMatchEvent(input),
     onSuccess: () => {
-      setPlayerId('')
       invalidate()
       notice.announce({ tone: 'success', message: 'Evento registrado.' })
     },
@@ -140,9 +137,6 @@ export function MatchLivePanel({
   const awayScore = clock.data?.away_score ?? 0
   const running = state === 'running'
   const clockRunning = state === 'running' || state === 'paused'
-  const teamPlayers = (teamId: string) =>
-    (players.data ?? []).filter((player) => player.team_id === teamId)
-
   const bySide = (team: Team | null) =>
     (events.data ?? []).filter((event) => event.team_id === team?.id)
 
@@ -227,41 +221,25 @@ export function MatchLivePanel({
         </div>
       ) : null}
 
-      {canScore && clockRunning ? (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            className="control"
-            onClick={() => timeout.mutate(home?.id ?? null)}
-            disabled={timeout.isPending || !home}
-          >
-            Tiempo de {home?.name ?? 'local'}
-          </button>
-          <button
-            type="button"
-            className="control"
-            onClick={() => timeout.mutate(away?.id ?? null)}
-            disabled={timeout.isPending || !away}
-          >
-            Tiempo de {away?.name ?? 'visitante'}
-          </button>
-          <button
-            type="button"
-            className="control"
-            onClick={() => timeout.mutate(null)}
-            disabled={timeout.isPending}
-          >
-            Tiempo de jueces
-          </button>
-        </div>
-      ) : null}
-
       <hr className="rule my-4" />
 
       <div className="grid gap-6 sm:grid-cols-2">
         {[home, away].map((team) => (
           <div key={team?.id ?? 'none'}>
-            <p className="label text-frost-dim">{team?.name ?? 'Equipo'}</p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="label text-frost-dim">{team?.name ?? 'Equipo'}</p>
+              {canScore && state !== 'finished' && team ? (
+                <button
+                  type="button"
+                  className="icon-action"
+                  aria-label={`Agregar acción de ${team.name}`}
+                  title="Agregar acción"
+                  onClick={() => setActionTeam(team)}
+                >
+                  <Plus aria-hidden className="icon" size={16} />
+                </button>
+              ) : null}
+            </div>
             <ul className="mt-2 flex flex-col gap-1">
               {bySide(team).length === 0 ? (
                 <li className="text-sm text-frost-dim">Sin eventos.</li>
@@ -284,85 +262,190 @@ export function MatchLivePanel({
         ))}
       </div>
 
-      {canScore && state !== 'finished' ? (
-        <>
-          <hr className="rule my-4" />
-          <form
-            className="flex flex-wrap items-end gap-3"
-            onSubmit={(event) => {
-              event.preventDefault()
-              addEvent.mutate()
-            }}
-          >
-            <label className="field">
-              <span className="label">Evento</span>
-              <select
-                className="field-input"
-                value={kind}
-                onChange={(event) => setKind(event.target.value as MatchEventKind)}
-              >
-                <option value="goal">Gol</option>
-                <option value="penalty">Penal</option>
-                <option value="expulsion">Expulsión</option>
-              </select>
-            </label>
-            <label className="field">
-              <span className="label">Equipo</span>
-              <select
-                className="field-input"
-                value={teamId}
-                onChange={(event) => {
-                  setTeamId(event.target.value)
-                  setPlayerId('')
-                }}
-                required
-              >
-                {teams.map((team) => (
-                  <option key={team.id} value={team.id}>
-                    {team.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span className="label">Jugador</span>
-              <select
-                className="field-input"
-                value={playerId}
-                onChange={(event) => setPlayerId(event.target.value)}
-              >
-                <option value="">Sin jugador</option>
-                {teamPlayers(teamId).map((player) => (
-                  <option key={player.id} value={player.id}>
-                    #{player.cap_number} {player.first_name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {kind === 'penalty' ? (
-              <label className="field">
-                <span className="label">Minutos</span>
-                <select
-                  className="field-input"
-                  value={duration}
-                  onChange={(event) => setDuration(event.target.value)}
-                >
-                  <option value="1">1</option>
-                  <option value="2">2</option>
-                  <option value="5">5</option>
-                </select>
-              </label>
-            ) : null}
-            <button type="submit" className="control" disabled={addEvent.isPending}>
-              <Flag aria-hidden className="icon" size={14} />
-              {kind === 'goal' ? 'Sumar gol' : kind === 'penalty' ? 'Sumar penal' : 'Expulsar'}
-            </button>
-          </form>
-        </>
+      {actionTeam ? (
+        <TeamActionDialog
+          team={actionTeam}
+          players={(players.data ?? []).filter((player) => player.team_id === actionTeam.id)}
+          busy={addEvent.isPending || timeout.isPending}
+          canTimeout={
+            !(events.data ?? []).some(
+              (event) =>
+                event.kind === 'timeout' &&
+                event.team_id === actionTeam.id &&
+                event.annulled_at === null &&
+                event.period === (clock.data?.period ?? 1),
+            )
+          }
+          onClose={() => setActionTeam(null)}
+          onGoal={(playerId) => {
+            addEvent.mutate({
+              matchId: match.id,
+              kind: 'goal',
+              teamId: actionTeam.id,
+              playerId,
+              durationMinutes: null,
+              note: '',
+            })
+            setActionTeam(null)
+          }}
+          onPenalty={(playerId, minutes) => {
+            addEvent.mutate({
+              matchId: match.id,
+              kind: 'penalty',
+              teamId: actionTeam.id,
+              playerId,
+              durationMinutes: minutes,
+              note: '',
+            })
+            setActionTeam(null)
+          }}
+          onExpulsion={(playerId) => {
+            addEvent.mutate({
+              matchId: match.id,
+              kind: 'expulsion',
+              teamId: actionTeam.id,
+              playerId,
+              durationMinutes: null,
+              note: '',
+            })
+            setActionTeam(null)
+          }}
+          onTimeout={() => {
+            timeout.mutate(actionTeam.id)
+            setActionTeam(null)
+          }}
+        />
       ) : null}
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
+  )
+}
+
+/**
+ * Acción de un equipo: primero qué pasó, después los datos que hacen falta.
+ *
+ * Un gol no pide nada más. Un penal pide jugador y minutos (1, 2 o 5, regla 17.3). Una expulsión
+ * pide jugador: es definitiva, no tiene duración. El tiempo muerto se registra con la duración del
+ * torneo y el servidor controla que sea uno por período.
+ */
+function TeamActionDialog({
+  team,
+  players,
+  busy,
+  canTimeout,
+  onGoal,
+  onPenalty,
+  onExpulsion,
+  onTimeout,
+  onClose,
+}: {
+  team: Team
+  players: { id: string; cap_number: number; first_name: string }[]
+  busy: boolean
+  canTimeout: boolean
+  onGoal: (playerId: string | null) => void
+  onPenalty: (playerId: string | null, minutes: number) => void
+  onExpulsion: (playerId: string | null) => void
+  onTimeout: () => void
+  onClose: () => void
+}) {
+  const [kind, setKind] = useState<MatchEventKind | 'timeout'>('goal')
+  const [playerId, setPlayerId] = useState('')
+  const [minutes, setMinutes] = useState('2')
+
+  const needsPlayer = kind !== 'timeout'
+  const player = playerId === '' ? null : playerId
+
+  return (
+    <Dialog title={`Acción · ${team.name}`} onClose={onClose}>
+      <div className="flex flex-col gap-4">
+        <div className="segmented flex-wrap" role="group" aria-label="Tipo de acción">
+          {[
+            { value: 'goal', label: 'Gol' },
+            { value: 'penalty', label: 'Penal' },
+            { value: 'expulsion', label: 'Expulsión' },
+            { value: 'timeout', label: 'Tiempo' },
+          ].map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              className="segmented-item px-3 text-sm normal-case tracking-normal"
+              aria-pressed={kind === option.value}
+              onClick={() => setKind(option.value as MatchEventKind | 'timeout')}
+              disabled={option.value === 'timeout' && !canTimeout}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+
+        {needsPlayer ? (
+          <label className="field">
+            <span className="label">Jugador</span>
+            <select
+              className="field-input"
+              value={playerId}
+              onChange={(event) => setPlayerId(event.target.value)}
+            >
+              <option value="">Sin jugador</option>
+              {players.map((option) => (
+                <option key={option.id} value={option.id}>
+                  #{option.cap_number} {option.first_name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <p className="flex items-center gap-2 text-sm text-frost-dim">
+            <ShieldAlert aria-hidden className="icon" size={14} />
+            {canTimeout
+              ? 'Se pausa el reloj y se registra con la duración del torneo.'
+              : 'Este equipo ya pidió su tiempo muerto en este período (14.2.6).'}
+          </p>
+        )}
+
+        {kind === 'penalty' ? (
+          <label className="field">
+            <span className="label">Minutos de penal</span>
+            <select
+              className="field-input"
+              value={minutes}
+              onChange={(event) => setMinutes(event.target.value)}
+            >
+              <option value="1">1 minuto</option>
+              <option value="2">2 minutos</option>
+              <option value="5">5 minutos</option>
+            </select>
+          </label>
+        ) : null}
+
+        {kind === 'expulsion' ? (
+          <p className="text-xs text-frost-dim">
+            La expulsión es por el resto del partido: no lleva duración en minutos.
+          </p>
+        ) : null}
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            className="control-primary"
+            disabled={busy || (kind === 'timeout' && !canTimeout)}
+            onClick={() => {
+              if (kind === 'goal') onGoal(player)
+              else if (kind === 'penalty') onPenalty(player, Number(minutes))
+              else if (kind === 'expulsion') onExpulsion(player)
+              else onTimeout()
+            }}
+          >
+            {busy ? 'Guardando…' : 'Registrar'}
+          </button>
+          <button type="button" className="control-quiet" onClick={onClose}>
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </Dialog>
   )
 }
 

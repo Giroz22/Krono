@@ -147,9 +147,7 @@ export function PanelMatchPage() {
           home={home}
           away={away}
           canScore={canScore}
-          teams={teamList.filter(
-            (team) => team.id === match.home_team_id || team.id === match.away_team_id,
-          )}
+          teams={[home, away].filter((team): team is NonNullable<typeof team> => team !== null)}
         />
       </div>
 
