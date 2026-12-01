@@ -137,6 +137,8 @@ export function MatchLivePanel({
     onSuccess: () => {
       invalidate()
       notice.announce({ tone: 'success', message: 'Terminó el tiempo de jueces.' })
+      // Cerrada la consulta, el partido sigue solo: nadie tiene que apretar Reanudar.
+      if (canScore) start.mutate()
     },
     onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
   })
@@ -215,6 +217,18 @@ export function MatchLivePanel({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clock.data?.clock_state, clock.data?.period, periodRemaining])
+
+  // Agotado el tiempo muerto del equipo, el reloj sigue solo (igual que el entretiempo).
+  const resumedTimeout = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!canScore || teamTimeoutEndsAt === null || teamTimeoutLeft > 0) return
+    const key = `${match.id}-${teamTimeoutEndsAt}`
+    if (resumedTimeout.current === key) return
+    resumedTimeout.current = key
+    start.mutate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamTimeoutEndsAt, teamTimeoutLeft, canScore])
 
   // Terminado el entretiempo, el período 2 arranca solo: la mesa no tiene que tocar nada.
   const openedIntermission = useRef<string | null>(null)
