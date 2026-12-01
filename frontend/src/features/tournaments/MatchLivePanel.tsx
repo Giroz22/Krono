@@ -306,7 +306,7 @@ export function MatchLivePanel({
               teamId: actionTeam.id,
               playerId: input.playerId,
               durationMinutes: null,
-              note: '',
+              note: input.note,
               isPenalty: input.isPenalty,
               offenseCode: input.offenseCode,
               isExpulsion: input.isExpulsion,
@@ -364,7 +364,8 @@ function TeamActionDialog({
   onGoal: (playerId: string | null) => void
   onFoul: (input: {
     playerId: string | null
-    offenseCode: string
+    offenseCode: string | null
+    note: string
     isPenalty: boolean
     isExpulsion: boolean
     expulsionMinutes: number | null
@@ -377,6 +378,7 @@ function TeamActionDialog({
   const [kind, setKind] = useState<'goal' | 'foul' | 'expulsion' | 'timeout'>('goal')
   const [playerId, setPlayerId] = useState('')
   const [offenseCode, setOffenseCode] = useState('')
+  const [note, setNote] = useState('')
   const [isPenalty, setIsPenalty] = useState(false)
   const [isExpulsion, setIsExpulsion] = useState(false)
   const [expulsionMinutes, setExpulsionMinutes] = useState('')
@@ -444,6 +446,21 @@ function TeamActionDialog({
           </label>
         ) : null}
 
+        {/* Si la falta no está en el reglamento, la mesa la describe con sus palabras. */}
+        {kind === 'foul' ? (
+          <label className="field">
+            <span className="label">Descripción</span>
+            <input
+              type="text"
+              className="field-input"
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="Si no está en la lista, describí la falta"
+              maxLength={140}
+            />
+          </label>
+        ) : null}
+
         {kind === 'foul' ? (
           <div className="flex flex-col gap-2">
             <label className="flex items-center gap-2 text-sm text-frost">
@@ -497,13 +514,14 @@ function TeamActionDialog({
           <button
             type="button"
             className="control-primary"
-            disabled={busy || (kind === 'foul' && offenseCode === '') || (kind === 'timeout' && timeoutsLeft === 0)}
+            disabled={busy || (kind === 'foul' && offenseCode === '' && note.trim() === '') || (kind === 'timeout' && timeoutsLeft === 0)}
             onClick={() => {
               if (kind === 'goal') onGoal(player)
               else if (kind === 'foul')
                 onFoul({
                   playerId: player,
-                  offenseCode,
+                  offenseCode: offenseCode === '' ? null : offenseCode,
+                  note: note.trim(),
                   isPenalty,
                   isExpulsion,
                   expulsionMinutes:
@@ -583,8 +601,9 @@ function EventRow({
       <span className={annulled ? 'text-frost-dim line-through' : 'text-frost'}>
         <span className="tabular-nums text-frost-dim">{clockLabel(event.clock_ms)}</span>{' '}
         {label}
-        {event.kind === 'timeout' ? '' : ` · ${playerName}`}
+        {event.kind === 'timeout' || event.player_id === null ? '' : ` · ${playerName}`}
         {event.kind === 'foul' && event.offense_code ? ` · ${event.offense_code}` : ''}
+        {event.kind === 'foul' && event.note ? ` · ${event.note}` : ''}
         {event.is_expulsion ? ' · expulsión' : ''}
       </span>
       {canScore ? (

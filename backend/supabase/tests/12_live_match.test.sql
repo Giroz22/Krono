@@ -1,7 +1,7 @@
 -- Operación en vivo: reloj del servidor y eventos de solo agregado.
 begin;
 
-select plan(37);
+select plan(38);
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -107,7 +107,12 @@ select throws_ok(
   $$ select public.record_match_event('cccccccc-0000-4000-8000-000000000001','foul','d0000000-0000-4000-8000-000000000002') $$,
   'KR076',
   'event_invalid',
-  'una falta sin infracción se rechaza'
+  'una falta sin infracción ni descripción se rechaza'
+);
+
+select lives_ok(
+  $$ select public.record_match_event('cccccccc-0000-4000-8000-000000000001','foul','d0000000-0000-4000-8000-000000000002',null,null,'Empujón en la boya') $$,
+  'una falta descrita con palabras de la mesa se registra sin infracción del catálogo'
 );
 
 select throws_ok(
