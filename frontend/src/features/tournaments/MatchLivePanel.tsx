@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pause, Play, Plus, ShieldAlert, SkipForward, Square, Undo2 } from 'lucide-react'
+import { Hourglass, Pause, Play, Plus, ShieldAlert, SkipForward, Square, Undo2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
 import {
@@ -13,6 +13,7 @@ import {
   nextPeriod,
   pauseMatch,
   recordMatchEvent,
+  recordRefereeTimeout,
   expulsionRemainingMs,
   recordTimeout,
   remainingTimeouts,
@@ -111,6 +112,15 @@ export function MatchLivePanel({
     onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
   })
 
+  const refereeTimeout = useMutation({
+    mutationFn: () => recordRefereeTimeout(match.id),
+    onSuccess: () => {
+      invalidate()
+      notice.announce({ tone: 'info', message: 'Tiempo de jueces: reloj detenido.' })
+    },
+    onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
+  })
+
   const annul = useMutation({
     mutationFn: (eventId: string) => annulMatchEvent(eventId, 'anulado desde la mesa'),
     onSuccess: () => {
@@ -124,6 +134,21 @@ export function MatchLivePanel({
   const periodMinutes = clock.data?.period_minutes ?? 15
   const periodMs = clock.data?.period_ms ?? 0
   const periodRemaining = Math.max(0, periodMinutes * 60_000 - periodMs)
+
+  // Tiempo de jueces en curso: el servidor dice cuándo termina; acá solo se muestra la cuenta.
+  const refereeTimeoutEndsAt =
+    clock.data?.timeout_ends_at && clock.data?.timeout_team_id === null
+      ? Date.parse(clock.data.timeout_ends_at)
+      : null
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (refereeTimeoutEndsAt === null) return
+    const timer = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(timer)
+  }, [refereeTimeoutEndsAt])
+
+  const refereeLeft = refereeTimeoutEndsAt === null ? 0 : Math.max(0, refereeTimeoutEndsAt - now)
 
   const warned = useRef<string | null>(null)
 
@@ -171,7 +196,9 @@ export function MatchLivePanel({
   const running = state === 'running'
   const clockRunning = state === 'running' || state === 'paused'
   const bySide = (team: Team | null) =>
-    (events.data ?? []).filter((event) => event.team_id === team?.id)
+    (events.data ?? []).filter((event) =>
+      team ? event.team_id === team.id : event.team_id === null,
+    )
 
   return (
     <section aria-label="Operación del partido">
@@ -211,6 +238,16 @@ export function MatchLivePanel({
         </div>
       </div>
 
+      {refereeLeft > 0 ? (
+        <p
+          className="mt-3 text-center text-sm uppercase tracking-[0.12em] text-gold"
+          role="status"
+          aria-label={`Tiempo de jueces, le quedan ${clockLabel(refereeLeft)}`}
+        >
+          Tiempo de jueces · <span className="tabular-nums">{clockLabel(refereeLeft)}</span>
+        </p>
+      ) : null}
+
       <p className="mt-3 text-center text-xs uppercase tracking-[0.12em] text-frost-dim">
         {state === 'idle'
           ? `Sin empezar · períodos de ${periodMinutes} min`
@@ -231,6 +268,17 @@ export function MatchLivePanel({
             <button type="button" className="control" onClick={() => pause.mutate()} disabled={pause.isPending}>
               <Pause aria-hidden className="icon" size={14} />
               Pausar
+            </button>
+          ) : null}
+          {state !== 'finished' ? (
+            <button
+              type="button"
+              className="control"
+              onClick={() => refereeTimeout.mutate()}
+              disabled={refereeTimeout.isPending}
+            >
+              <Hourglass aria-hidden className="icon" size={14} />
+              Tiempo de jueces
             </button>
           ) : null}
           {clockRunning ? (
@@ -399,6 +447,23 @@ export function MatchLivePanel({
             setActionTeam(null)
           }}
         />
+      ) : null}
+
+      {bySide(null).length > 0 ? (
+        <div className="mt-6">
+          <p className="label text-frost-dim">Partido</p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {bySide(null).map((event) => (
+              <EventRow
+                key={event.id}
+                event={event}
+                playerName="Sin jugador"
+                canScore={canScore && state !== 'finished'}
+                onAnnul={() => annul.mutate(event.id)}
+              />
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
@@ -658,7 +723,9 @@ function EventRow({
       : event.kind === 'penalty'
         ? `Penal ${event.duration_minutes}′`
         : event.kind === 'timeout'
-          ? `Tiempo muerto ${event.duration_seconds ?? 60}″`
+          ? event.team_id === null
+            ? `Tiempo de jueces ${event.duration_seconds ?? 60}″`
+            : `Tiempo muerto ${event.duration_seconds ?? 60}″`
           : event.kind === 'foul'
             ? event.is_penalty
               ? 'Falta · penal'
