@@ -167,8 +167,8 @@ export function PanelRail({
 
           {/* Pie: la persona, debajo de su regla. La navegación de esa persona es el riel; el
               menú de cuenta reúne lo que es solo suyo —apariencia y salir— y por eso acá no
-              quedan controles sueltos. Minimizado no entra el menú, así que el bloque vuelve al
-              expandir: en 72 px el riel es navegación y nada más. */}
+              quedan controles sueltos. Minimizado queda el círculo con su cara: el riel dice de
+              quién es la sesión incluso cuando solo muestra iconos. */}
           <div className="panel-rail__person">
             <hr className="rule" />
             {account}

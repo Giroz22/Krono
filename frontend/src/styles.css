@@ -1645,10 +1645,42 @@
     width: auto;
   }
 
-  /* Minimizado no entra el menú (18 rem no se achican a 44): el riel queda en navegación pura y
-     la cuenta vuelve al expandir. */
+  /* Minimizado queda **la cara de quien está adentro**: el círculo solo, centrado, sin nombre ni
+     chevron, y el menú se abre hacia el costado para no salir de la columna. Antes el pie
+     desaparecía y el riel minimizado no decía de quién era la sesión. */
   .panel-rail[data-compact="true"] .panel-rail__person {
+    align-items: center;
+  }
+
+  .panel-rail[data-compact="true"] .panel-rail__person .rule {
     display: none;
+  }
+
+  .panel-rail[data-compact="true"] .account,
+  .panel-rail[data-compact="true"] .account-trigger {
+    width: auto;
+  }
+
+  .panel-rail[data-compact="true"] .account-trigger {
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-inline: auto;
+    padding: 0;
+  }
+
+  .panel-rail[data-compact="true"] .account-trigger__name,
+  .panel-rail[data-compact="true"] .account-trigger__chevron {
+    display: none;
+  }
+
+  /* Anclado al costado del riel: hacia arriba se saldría de la ventana con la columna angosta. */
+  .panel-rail[data-compact="true"] .account-menu {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: calc(100% + 0.5rem);
+    width: 18rem;
   }
 
   /* --- Control del riel -------------------------------------------------- */
