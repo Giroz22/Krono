@@ -59,6 +59,7 @@ const tournament: MyTournament = {
   period_minutes: 15,
   timeout_seconds: 60,
   intermission_minutes: 3,
+    timeouts_per_period: 1,
 }
 
 function detailClient(tournaments: TableResponse): FakeSupabase {

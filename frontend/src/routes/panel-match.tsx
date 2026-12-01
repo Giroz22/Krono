@@ -148,6 +148,8 @@ export function PanelMatchPage() {
           away={away}
           canScore={canScore}
           teams={[home, away].filter((team): team is NonNullable<typeof team> => team !== null)}
+          timeoutsPerPeriod={tournament.data.timeouts_per_period}
+          timeoutSeconds={tournament.data.timeout_seconds}
         />
       </div>
 

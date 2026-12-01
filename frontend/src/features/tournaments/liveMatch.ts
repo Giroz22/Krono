@@ -110,13 +110,30 @@ export function liveErrorMessage(failure: unknown): string {
 }
 
 
-/** Tiempo muerto: de un equipo, o de jueces si no se pasa equipo. Pausa el reloj. */
-export async function recordTimeout(matchId: string, teamId: string | null): Promise<void> {
+/** Tiempo muerto de un equipo: pausa el reloj y gasta una de sus cuotas del período. */
+export async function recordTimeout(matchId: string, teamId: string): Promise<void> {
   const { error } = await getSupabase().rpc('record_timeout', {
     p_match_id: matchId,
-    p_team_id: teamId ?? undefined,
+    p_team_id: teamId,
   })
   if (error) throw error
+}
+
+/** Cuántos tiempos muertos le quedan al equipo en el período actual. */
+export function remainingTimeouts(
+  events: { kind: string; team_id: string | null; period: number; annulled_at: string | null }[],
+  teamId: string,
+  period: number,
+  limit: number,
+): number {
+  const used = events.filter(
+    (event) =>
+      event.kind === 'timeout' &&
+      event.team_id === teamId &&
+      event.annulled_at === null &&
+      event.period === period,
+  ).length
+  return Math.max(0, limit - used)
 }
 
 

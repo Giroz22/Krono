@@ -14,6 +14,7 @@ import {
   pauseMatch,
   recordMatchEvent,
   recordTimeout,
+  remainingTimeouts,
   startMatch,
   type MatchEvent,
   type MatchEventKind,
@@ -38,6 +39,8 @@ export function MatchLivePanel({
   away,
   canScore,
   teams: _teams,
+  timeoutsPerPeriod,
+  timeoutSeconds,
 }: {
   match: Match
   home: Team | null
@@ -45,6 +48,9 @@ export function MatchLivePanel({
   canScore: boolean
   /** Equipos del partido; el resto de las acciones se busca por jugador del equipo. */
   teams: Team[]
+  /** Cuántos tiempos muertos puede pedir cada equipo por período (config del torneo). */
+  timeoutsPerPeriod: number
+  timeoutSeconds: number
 }) {
   const queryClient = useQueryClient()
   const notice = useFeedback()
@@ -52,10 +58,7 @@ export function MatchLivePanel({
   const events = useQuery(matchEventsQuery(match.id))
   const players = useQuery(playersQuery(match.tournament_id))
   // El cupo de tiempos muertos de este equipo en este período (14.2.6).
-  const periodTimeouts = (events.data ?? []).filter(
-    (event) =>
-      event.kind === 'timeout' && event.annulled_at === null && event.period === (clock.data?.period ?? 1),
-  )
+
   const [actionTeam, setActionTeam] = useState<Team | null>(null)
 
   function invalidate() {
@@ -99,7 +102,7 @@ export function MatchLivePanel({
   })
 
   const timeout = useMutation({
-    mutationFn: (teamId: string | null) => recordTimeout(match.id, teamId),
+    mutationFn: (teamId: string) => recordTimeout(match.id, teamId),
     onSuccess: () => {
       invalidate()
       notice.announce({ tone: 'info', message: 'Tiempo muerto.' })
@@ -277,7 +280,13 @@ export function MatchLivePanel({
           team={actionTeam}
           players={(players.data ?? []).filter((player) => player.team_id === actionTeam.id)}
           busy={addEvent.isPending || timeout.isPending}
-          canTimeout={!periodTimeouts.some((event) => event.team_id === actionTeam.id)}
+          timeoutsLeft={remainingTimeouts(
+            events.data ?? [],
+            actionTeam.id,
+            clock.data?.period ?? 1,
+            timeoutsPerPeriod,
+          )}
+          timeoutSeconds={timeoutSeconds}
           onClose={() => setActionTeam(null)}
           onGoal={(playerId) => {
             addEvent.mutate({
@@ -316,12 +325,8 @@ export function MatchLivePanel({
             })
             setActionTeam(null)
           }}
-          onTeamTimeout={() => {
+          onTimeout={() => {
             timeout.mutate(actionTeam.id)
-            setActionTeam(null)
-          }}
-          onRefereeTimeout={() => {
-            timeout.mutate(null)
             setActionTeam(null)
           }}
         />
@@ -335,26 +340,27 @@ export function MatchLivePanel({
 /**
  * Acción de un equipo: primero qué pasó, después los datos que hacen falta.
  *
- * Un gol no pide nada más. Un penal pide jugador y minutos (1, 2 o 5, regla 17.3). Una expulsión
- * pide jugador: es definitiva, no tiene duración. El tiempo muerto se registra con la duración del
- * torneo y el servidor controla que sea uno por período.
+ * Un gol no pide nada más. La falta pide jugador, infracción del catálogo, y lo que decidió el
+ * árbitro: penal y expulsión. El tiempo muerto informa cuántos le quedan al equipo en el período
+ * (`timeouts_per_period`); el tiempo de jueces no se registra acá.
  */
 function TeamActionDialog({
   team,
   players,
   busy,
-  canTimeout,
+  timeoutsLeft,
+  timeoutSeconds,
   onGoal,
   onFoul,
   onExpulsion,
-  onTeamTimeout,
-  onRefereeTimeout,
+  onTimeout,
   onClose,
 }: {
   team: Team
   players: { id: string; cap_number: number; first_name: string }[]
   busy: boolean
-  canTimeout: boolean
+  timeoutsLeft: number
+  timeoutSeconds: number
   onGoal: (playerId: string | null) => void
   onFoul: (input: {
     playerId: string | null
@@ -364,8 +370,7 @@ function TeamActionDialog({
     expulsionMinutes: number | null
   }) => void
   onExpulsion: (playerId: string | null) => void
-  onTeamTimeout: () => void
-  onRefereeTimeout: () => void
+  onTimeout: () => void
   onClose: () => void
 }) {
   const offenses = useQuery(offensesQuery())
@@ -375,9 +380,7 @@ function TeamActionDialog({
   const [isPenalty, setIsPenalty] = useState(false)
   const [isExpulsion, setIsExpulsion] = useState(false)
   const [expulsionMinutes, setExpulsionMinutes] = useState('')
-  const [timeoutSide, setTimeoutSide] = useState<'team' | 'referee'>(
-    canTimeout ? 'team' : 'referee',
-  )
+
 
   const player = playerId === '' ? null : playerId
 
@@ -483,39 +486,18 @@ function TeamActionDialog({
         ) : null}
 
         {kind === 'timeout' ? (
-          <div className="flex flex-col gap-2">
-            <label className="flex items-center gap-2 text-sm text-frost">
-              <input
-                type="radio"
-                name="timeout-side"
-                checked={timeoutSide === 'team'}
-                disabled={!canTimeout}
-                onChange={() => setTimeoutSide('team')}
-              />
-              Del equipo {canTimeout ? '' : '(ya lo pidió en este período)'}
-            </label>
-            <label className="flex items-center gap-2 text-sm text-frost">
-              <input
-                type="radio"
-                name="timeout-side"
-                checked={timeoutSide === 'referee'}
-                onChange={() => setTimeoutSide('referee')}
-              />
-              De jueces
-            </label>
-            <p className="text-xs text-frost-dim">
-              {canTimeout
-                ? 'Le queda 1 tiempo muerto en este período. Se pausa el reloj y se registra con la duración del torneo.'
-                : 'Este equipo ya usó su tiempo muerto del período: solo queda el de jueces.'}
-            </p>
-          </div>
+          <p className="text-sm text-frost">
+            {timeoutsLeft > 0
+              ? `Le ${timeoutsLeft === 1 ? 'queda 1 tiempo muerto' : `quedan ${timeoutsLeft} tiempos muertos`} en este período. Se pausa el reloj por ${timeoutSeconds} s.`
+              : 'Este equipo ya usó sus tiempos muertos en este período.'}
+          </p>
         ) : null}
 
         <div className="flex items-center gap-3">
           <button
             type="button"
             className="control-primary"
-            disabled={busy || (kind === 'foul' && offenseCode === '')}
+            disabled={busy || (kind === 'foul' && offenseCode === '') || (kind === 'timeout' && timeoutsLeft === 0)}
             onClick={() => {
               if (kind === 'goal') onGoal(player)
               else if (kind === 'foul')
@@ -528,8 +510,7 @@ function TeamActionDialog({
                     isExpulsion && expulsionMinutes !== '' ? Number(expulsionMinutes) : null,
                 })
               else if (kind === 'expulsion') onExpulsion(player)
-              else if (timeoutSide === 'team') onTeamTimeout()
-              else onRefereeTimeout()
+              else onTimeout()
             }}
           >
             {busy ? 'Guardando…' : 'Registrar'}

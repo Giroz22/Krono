@@ -52,6 +52,7 @@ export async function updateTournamentSettings(input: {
   periodMinutes?: number
   timeoutSeconds?: number
   intermissionMinutes?: number
+  timeoutsPerPeriod?: number
 }) {
   const { data, error } = await getSupabase().rpc('update_tournament_settings', {
     p_id: input.id,
@@ -62,6 +63,7 @@ export async function updateTournamentSettings(input: {
     p_period_minutes: input.periodMinutes,
     p_timeout_seconds: input.timeoutSeconds,
     p_intermission_minutes: input.intermissionMinutes,
+    p_timeouts_per_period: input.timeoutsPerPeriod,
   })
   if (error) throw error
   return data

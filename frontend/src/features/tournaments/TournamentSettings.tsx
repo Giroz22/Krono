@@ -67,6 +67,7 @@ export function TournamentRegistrationSettings({
       periodMinutes?: number
       timeoutSeconds?: number
       intermissionMinutes?: number
+      timeoutsPerPeriod?: number
     }) => updateTournamentSettings({ id: tournament.id, ...next }),
     onSuccess: () => {
       invalidateAll()
@@ -81,6 +82,7 @@ export function TournamentRegistrationSettings({
   const periodMinutes = tournament.period_minutes
   const timeoutSeconds = tournament.timeout_seconds
   const intermissionMinutes = tournament.intermission_minutes
+  const timeoutsPerPeriod = tournament.timeouts_per_period
 
   function saveRegistration(next: {
     open?: boolean
@@ -89,6 +91,7 @@ export function TournamentRegistrationSettings({
     period?: number
     timeout?: number
     intermission?: number
+    timeouts?: number
   }) {
     settings.mutate({
       teamMode: next.mode ?? tournament.team_mode,
@@ -97,6 +100,7 @@ export function TournamentRegistrationSettings({
       periodMinutes: next.period ?? periodMinutes,
       timeoutSeconds: next.timeout ?? timeoutSeconds,
       intermissionMinutes: next.intermission ?? intermissionMinutes,
+      timeoutsPerPeriod: next.timeouts ?? timeoutsPerPeriod,
     })
   }
 
@@ -195,6 +199,23 @@ export function TournamentRegistrationSettings({
               const value = Number(event.target.value)
               if (Number.isFinite(value) && value >= 10 && value <= 300 && value !== timeoutSeconds) {
                 saveRegistration({ timeout: value })
+              }
+            }}
+            disabled={settings.isPending}
+          />
+        </label>
+        <label className="field">
+          <span className="label">Tiempos por período</span>
+          <input
+            type="number"
+            min={1}
+            max={5}
+            className="field-input"
+            defaultValue={timeoutsPerPeriod}
+            onBlur={(event) => {
+              const value = Number(event.target.value)
+              if (Number.isFinite(value) && value >= 1 && value <= 5 && value !== timeoutsPerPeriod) {
+                saveRegistration({ timeouts: value })
               }
             }}
             disabled={settings.isPending}

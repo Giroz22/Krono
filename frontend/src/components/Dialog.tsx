@@ -25,6 +25,11 @@ export function Dialog({
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const opener = useRef<HTMLElement | null>(null)
+  // `onClose` llega como función nueva en cada render (la pantalla de atrás se refresca cada
+  // segundo mientras corre el reloj). Si el efecto dependiera de ella, se rearmaría en cada tick y
+  // volvería a robar el foco: el desplegable se cerraba y no se podía escribir.
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
   useEffect(() => {
     opener.current = document.activeElement as HTMLElement | null
@@ -40,7 +45,7 @@ export function Dialog({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
         return
       }
       if (event.key !== 'Tab' || !panelRef.current) return
@@ -68,7 +73,7 @@ export function Dialog({
       document.body.style.overflow = previousOverflow
       opener.current?.focus()
     }
-  }, [onClose])
+  }, [])
 
   return createPortal(
     <div className="dialog-overlay" onClick={onClose}>
