@@ -55,6 +55,7 @@ const tournament: MyTournament = {
   registration_open: true,
   registration_closes_on: null,
   team_mode: 'delegate',
+  period_minutes: 15,
 }
 
 const teams = [

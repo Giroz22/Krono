@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Flag, Pause, Play, ShieldAlert, SkipForward, Square, Undo2 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
@@ -102,6 +102,31 @@ export function MatchLiveDialog({
     onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
   })
 
+  // Reloj del período: cuánto falta para que se termine, según la duración del torneo.
+  const periodMinutes = clock.data?.period_minutes ?? 15
+  const periodMs = clock.data?.period_ms ?? 0
+  const periodRemaining = Math.max(0, periodMinutes * 60_000 - periodMs)
+
+  const warned = useRef<string | null>(null)
+
+  // Fin del período: aviso sonoro y pausa automática, una sola vez por período. El árbitro puede
+  // mandar seguir (rules-cmas 15.3.3): reanudar es un toque.
+  useEffect(() => {
+    const state = clock.data?.clock_state
+    const period = clock.data?.period ?? 0
+    if (state !== 'running' || period < 1) return
+    if (periodRemaining > 0) return
+
+    const key = `${match.id}-${period}`
+    if (warned.current === key) return
+    warned.current = key
+
+    playPeriodEndSound()
+    notice.announce({ tone: 'info', message: `Fin del período ${period}.` })
+    if (canScore) pause.mutate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clock.data?.clock_state, clock.data?.period, periodRemaining])
+
   const state = clock.data?.clock_state ?? match.clock_state
   const period = clock.data?.period ?? match.period
   const homeScore = clock.data?.home_score ?? 0
@@ -116,23 +141,36 @@ export function MatchLiveDialog({
 
   return (
     <Dialog title={`${home?.name ?? 'Local'} — ${away?.name ?? 'Visitante'}`} onClose={onClose}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-4">
-          <p className="font-display text-3xl font-bold tabular-nums text-frost">
-            {homeScore} <span className="text-frost-dim">—</span> {awayScore}
+      {/* El marcador es lo que mira la pileta: centrado y más grande que todo lo demás. */}
+      <p className="text-center font-display text-6xl font-bold leading-none tabular-nums text-frost">
+        {homeScore} <span className="text-frost-dim">—</span> {awayScore}
+      </p>
+
+      <div className="mt-4 flex items-start justify-center gap-8">
+        <div className="text-center">
+          <p className="label text-frost-dim">Período {period > 0 ? period : 1}</p>
+          <p
+            className="font-display text-3xl font-semibold tabular-nums text-gold"
+            aria-label={`Tiempo restante del período: ${clockLabel(periodRemaining)}`}
+          >
+            {clockLabel(periodRemaining)}
           </p>
-          <p className="font-display text-2xl font-semibold tabular-nums text-gold">
+        </div>
+        <div className="text-center">
+          <p className="label text-frost-dim">Total</p>
+          <p className="font-display text-3xl font-semibold tabular-nums text-frost">
             {clockLabel(clock.data?.elapsed_ms ?? 0)}
           </p>
         </div>
-        <p className="text-xs uppercase tracking-[0.12em] text-frost-dim">
-          {state === 'idle'
-            ? 'Sin empezar'
-            : state === 'finished'
-              ? 'Terminado'
-              : `${running ? 'Corriendo' : 'Pausado'} · período ${period}`}
-        </p>
       </div>
+
+      <p className="mt-3 text-center text-xs uppercase tracking-[0.12em] text-frost-dim">
+        {state === 'idle'
+          ? `Sin empezar · períodos de ${periodMinutes} min`
+          : state === 'finished'
+            ? 'Terminado'
+            : `${running ? 'Corriendo' : 'Pausado'} · períodos de ${periodMinutes} min`}
+      </p>
 
       {canScore ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -277,6 +315,34 @@ export function MatchLiveDialog({
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </Dialog>
   )
+}
+
+/** Tres pitidos cortos con la Web Audio API: no hay archivo que cargar ni permiso que pedir. */
+function playPeriodEndSound() {
+  try {
+    const AudioContextClass =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AudioContextClass) return
+    const context = new AudioContextClass()
+    const now = context.currentTime
+    for (let index = 0; index < 3; index += 1) {
+      const oscillator = context.createOscillator()
+      const gain = context.createGain()
+      oscillator.type = 'sine'
+      oscillator.frequency.value = 880
+      gain.gain.setValueAtTime(0.0001, now + index * 0.35)
+      gain.gain.exponentialRampToValueAtTime(0.25, now + index * 0.35 + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + index * 0.35 + 0.25)
+      oscillator.connect(gain)
+      gain.connect(context.destination)
+      oscillator.start(now + index * 0.35)
+      oscillator.stop(now + index * 0.35 + 0.3)
+    }
+    window.setTimeout(() => void context.close(), 1600)
+  } catch {
+    // Sin audio disponible, queda el aviso visual.
+  }
 }
 
 function EventRow({

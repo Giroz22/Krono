@@ -56,6 +56,7 @@ const tournament: MyTournament = {
   registration_open: false,
   registration_closes_on: null,
   team_mode: 'organizer',
+  period_minutes: 15,
 }
 
 function detailClient(tournaments: TableResponse): FakeSupabase {

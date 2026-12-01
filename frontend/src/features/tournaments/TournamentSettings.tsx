@@ -64,6 +64,7 @@ export function TournamentRegistrationSettings({
       teamMode: TeamMode
       registrationOpen: boolean
       registrationClosesOn: string
+      periodMinutes?: number
     }) => updateTournamentSettings({ id: tournament.id, ...next }),
     onSuccess: () => {
       invalidateAll()
@@ -75,11 +76,19 @@ export function TournamentRegistrationSettings({
   const registrationOpen = tournament.registration_open
   const closesOn = tournament.registration_closes_on ?? ''
 
-  function saveRegistration(next: { open?: boolean; closesOn?: string; mode?: TeamMode }) {
+  const periodMinutes = tournament.period_minutes
+
+  function saveRegistration(next: {
+    open?: boolean
+    closesOn?: string
+    mode?: TeamMode
+    period?: number
+  }) {
     settings.mutate({
       teamMode: next.mode ?? tournament.team_mode,
       registrationOpen: next.open ?? registrationOpen,
       registrationClosesOn: next.closesOn ?? closesOn,
+      periodMinutes: next.period ?? periodMinutes,
     })
   }
 
@@ -142,6 +151,30 @@ export function TournamentRegistrationSettings({
             disabled={settings.isPending}
           />
         </label>
+      </div>
+
+      <hr className="rule" />
+
+      {/* Duración del período: 15 minutos por defecto (rules-cmas 14.2). */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <label className="label" htmlFor="period-minutes">
+          Duración del período (minutos)
+        </label>
+        <input
+          id="period-minutes"
+          type="number"
+          min={1}
+          max={30}
+          className="field-input w-24"
+          defaultValue={periodMinutes}
+          onBlur={(event) => {
+            const value = Number(event.target.value)
+            if (Number.isFinite(value) && value >= 1 && value <= 30 && value !== periodMinutes) {
+              saveRegistration({ period: value })
+            }
+          }}
+          disabled={settings.isPending}
+        />
       </div>
 
       <hr className="rule" />
