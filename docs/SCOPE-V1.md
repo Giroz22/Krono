@@ -59,6 +59,10 @@ juega:
 - Criterios disponibles en la v1: puntos, diferencia de goles, goles a favor, goles en contra,
   resultado entre los equipos empatados (head-to-head), y sorteo como último recurso. El
   organizador elige y ordena.
+- El **puntaje** de la tabla (victoria, empate, derrota) también es configuración del torneo: el
+  reglamento CMAS codificado regula el juego, no la clasificación. Por defecto 3–1–0.
+- El `sorteo` se declara como criterio pero **el sistema no sortea**: si los criterios no alcanzan,
+  el empate queda como empate. Resolverlo es la pregunta abierta 5.
 - Clasificados al playoff calculados, no cargados a mano.
 
 ### 4.1 Reglas de resultado de un partido

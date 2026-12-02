@@ -1,11 +1,31 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, EyeOff, Globe, Link2, ListTree, Plus, Trash2, X } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  EyeOff,
+  Globe,
+  Link2,
+  ListTree,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { CalendarClock } from 'lucide-react'
 import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
 import { updateTournament } from './updateTournament'
 import { formatOptions } from '@/lib/labels'
+import {
+  parseStandingsOrder,
+  saveStandingsRules,
+  STANDING_CRITERIA,
+  standingsPoints,
+  type StandingCriterion,
+  type StandingPoints,
+} from './standings'
 import {
   activeCourtNames,
   saveTournamentCourts,
@@ -629,6 +649,126 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
           {save.isPending ? 'Programando…' : 'Guardar y programar'}
         </button>
       </div>
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </section>
+  )
+}
+
+/**
+ * Cómo se ordena la tabla: puntaje y criterios de desempate, en orden de prioridad.
+ *
+ * El reglamento CMAS codificado regula el juego, no la clasificación: el puntaje es del torneo y el
+ * orden de desempate también (`docs/SCOPE-V1.md` §3). Se guarda solo, como los tiempos.
+ */
+export function TournamentStandingsRules({ tournament }: { tournament: TournamentDetail }) {
+  const notice = useFeedback()
+  const invalidateAll = useTournamentInvalidation(tournament.id)
+  const [order, setOrder] = useState<StandingCriterion[]>(() =>
+    parseStandingsOrder(tournament.standings_order),
+  )
+
+  const save = useMutation({
+    mutationFn: (next: { points?: StandingPoints; order?: StandingCriterion[] }) =>
+      saveStandingsRules({
+        tournamentId: tournament.id,
+        points: next.points ?? standingsPoints(tournament),
+        order: next.order ?? order,
+      }),
+    onSuccess: () => {
+      invalidateAll()
+      notice.announce({ tone: 'success', message: 'Guardamos las reglas de la tabla.' })
+    },
+    onError: () =>
+      notice.announce({ tone: 'error', message: 'No pudimos guardar las reglas de la tabla.' }),
+  })
+
+  function move(index: number, delta: number) {
+    const target = index + delta
+    if (target < 0 || target >= order.length) return
+    const next = [...order]
+    const [moved] = next.splice(index, 1)
+    if (!moved) return
+    next.splice(target, 0, moved)
+    setOrder(next)
+    save.mutate({ order: next })
+  }
+
+  const label = (key: StandingCriterion) =>
+    STANDING_CRITERIA.find((criterion) => criterion.key === key)?.label ?? key
+
+  return (
+    <section aria-label="Reglas de la tabla" className="flex flex-col gap-4">
+      <p className="flex items-center gap-2 text-sm text-frost">
+        <ListTree aria-hidden className="icon text-frost-dim" size={16} />
+        Cómo se ordena la tabla. El reglamento no fija el puntaje: lo pone el torneo.
+      </p>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {(
+          [
+            { key: 'win', label: 'Puntos por victoria' },
+            { key: 'draw', label: 'Puntos por empate' },
+            { key: 'loss', label: 'Puntos por derrota' },
+          ] as const
+        ).map((field) => (
+          <label key={field.key} className="field">
+            <span className="label">{field.label}</span>
+            <input
+              type="number"
+              min={0}
+              max={10}
+              className="field-input"
+              defaultValue={standingsPoints(tournament)[field.key]}
+              onBlur={(event) => {
+                const value = Number(event.target.value)
+                const current = standingsPoints(tournament)
+                if (Number.isFinite(value) && value >= 0 && value <= 10 && value !== current[field.key]) {
+                  save.mutate({ points: { ...current, [field.key]: value } })
+                }
+              }}
+              disabled={save.isPending}
+            />
+          </label>
+        ))}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <span className="label">Desempate, en orden</span>
+        <ol className="flex flex-col">
+          {order.map((key, index) => (
+            <li
+              key={key}
+              className="flex items-center justify-between gap-3 border-b border-emerald/10 py-1.5 last:border-b-0"
+            >
+              <span className="flex min-w-0 items-baseline gap-2 text-sm text-frost">
+                <span className="tabular-nums text-frost-dim">{index + 1}</span>
+                <span className="truncate">{label(key)}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  className="control px-2"
+                  aria-label={`Subir ${label(key)}`}
+                  onClick={() => move(index, -1)}
+                  disabled={index === 0 || save.isPending}
+                >
+                  <ChevronUp aria-hidden className="icon" size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="control px-2"
+                  aria-label={`Bajar ${label(key)}`}
+                  onClick={() => move(index, 1)}
+                  disabled={index === order.length - 1 || save.isPending}
+                >
+                  <ChevronDown aria-hidden className="icon" size={14} />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
   )

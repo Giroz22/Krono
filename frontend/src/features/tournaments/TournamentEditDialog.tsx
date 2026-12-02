@@ -5,6 +5,7 @@ import {
   TournamentFixtureGeneration,
   TournamentFormat,
   TournamentSchedule,
+  TournamentStandingsRules,
   TournamentTeamMode,
   TournamentTimes,
   TournamentInvites,
@@ -86,6 +87,8 @@ export function TournamentEditDialog({
             <TournamentTimes tournament={tournament} />
             {/* Con los tiempos y las fechas, el calendario decide cuándo se juega cada cruce. */}
             <TournamentSchedule tournament={tournament} />
+            {/* Con los cruces programados, cómo se ordena la tabla de cada grupo. */}
+            <TournamentStandingsRules tournament={tournament} />
             {/* Regenerar va último: es la opción que descarta el cuadro y sus resultados. */}
             <hr className="rule" />
             <TournamentTeamMode tournament={tournament} />

@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, MapPin, TriangleAlert } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
+import { TournamentStandings } from '@/features/tournaments/TournamentStandings'
 import { publicTournamentBySlugQuery, type PublicTournament } from '@/features/tournaments/publicTournament'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { categoryLabel, dateRangeLabel, formatLabel, statusLabel } from '@/lib/labels'
@@ -105,6 +106,13 @@ export function PublicTournamentPage() {
       <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
         {back}
         <PublicTournamentHeader tournament={tournament.data} />
+        <section aria-label="Posiciones" className="mt-8">
+          <TournamentStandings
+            tournamentId={tournament.data.id}
+            order={tournament.data.standings_order}
+            points={tournament.data}
+          />
+        </section>
         <TournamentMatches tournamentId={tournament.data.id} slug={slug} scope="public" />
       </main>
     </AppShell>

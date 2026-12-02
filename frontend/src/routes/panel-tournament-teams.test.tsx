@@ -60,6 +60,17 @@ const tournament: MyTournament = {
   intermission_minutes: 3,
     timeouts_per_period: 1,
     slot_buffer_minutes: 5,
+    points_win: 3,
+    points_draw: 1,
+    points_loss: 0,
+    standings_order: [
+      'points',
+      'goal_difference',
+      'goals_for',
+      'goals_against',
+      'head_to_head',
+      'draw',
+    ],
 }
 
 function teamsClient(

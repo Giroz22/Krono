@@ -24,6 +24,7 @@ import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
 import { TournamentEditDialog } from '@/features/tournaments/TournamentEditDialog'
 import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
 import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
+import { TournamentStandings } from '@/features/tournaments/TournamentStandings'
 import { TournamentStats } from '@/features/tournaments/TournamentStats'
 import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
@@ -254,6 +255,17 @@ export function PanelTournamentPage() {
                 tournamentId={tournament.id}
                 slug={tournament.slug}
                 canManage={canEdit}
+              />
+            ),
+          },
+          {
+            id: 'posiciones',
+            label: 'Posiciones',
+            content: (
+              <TournamentStandings
+                tournamentId={tournament.id}
+                order={tournament.standings_order}
+                points={tournament}
               />
             ),
           },
