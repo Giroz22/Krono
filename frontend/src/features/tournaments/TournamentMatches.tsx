@@ -18,10 +18,16 @@ import { teamsQuery } from './teams'
 export function TournamentMatches({
   tournamentId,
   slug,
+  scope = 'panel',
 }: {
   tournamentId: string
   /** Slug del torneo: cada fila lleva a la página del partido. */
   slug: string
+  /**
+   * Desde dónde se mira: la mesa entra a `/panel/...` (opera el partido) y el público a `/torneos/...`
+   * (solo lo mira). Es la única diferencia entre las dos superficies, así que comparten componente.
+   */
+  scope?: 'panel' | 'public'
 }) {
   const matches = useQuery(matchesOverviewQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
@@ -74,30 +80,47 @@ export function TournamentMatches({
             const running = match.clock_state === 'running'
             const played =
               (match.home_score ?? 0) + (match.away_score ?? 0) > 0 || match.clock_state === 'finished'
+            const content = (
+              <>
+                <span className="truncate">
+                  {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
+                  {side(match, 'away')}
+                </span>
+                {/* Marcador y reloj cuando hay algo que contar; si no, la fecha programada. */}
+                {/* En pantalla chica el marcador y el horario bajan a su propio renglón: es la única
+                    forma de que el cruce se lea entero. */}
+                <span className="row-button__meta flex basis-full flex-wrap items-center gap-3 sm:basis-auto">
+                  {played ? (
+                    <span className="tabular-nums text-frost">
+                      {match.home_score} — {match.away_score}
+                    </span>
+                  ) : null}
+                  {running || match.clock_state === 'paused' ? (
+                    <span className="tabular-nums text-gold">{clockLabel(match.elapsed_ms ?? 0)}</span>
+                  ) : null}
+                  <span>{scheduleLabel(match)}</span>
+                </span>
+              </>
+            )
             return (
               <li key={match.id} className="border-b border-emerald/10 last:border-b-0">
-                <Link
-                  to="/panel/torneos/$slug/partidos/$matchId"
-                  params={{ slug, matchId: match.id }}
-                  className="row-button"
-                >
-                  <span className="truncate">
-                    {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
-                    {side(match, 'away')}
-                  </span>
-                  {/* Marcador y reloj cuando hay algo que contar; si no, la fecha programada. */}
-                  <span className="row-button__meta flex items-center gap-3">
-                    {played ? (
-                      <span className="tabular-nums text-frost">
-                        {match.home_score} — {match.away_score}
-                      </span>
-                    ) : null}
-                    {running || match.clock_state === 'paused' ? (
-                      <span className="tabular-nums text-gold">{clockLabel(match.elapsed_ms ?? 0)}</span>
-                    ) : null}
-                    <span>{scheduleLabel(match)}</span>
-                  </span>
-                </Link>
+                {scope === 'public' ? (
+                  <Link
+                    to="/torneos/$slug/partidos/$matchId"
+                    params={{ slug, matchId: match.id }}
+                    className="row-button flex-wrap"
+                  >
+                    {content}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/panel/torneos/$slug/partidos/$matchId"
+                    params={{ slug, matchId: match.id }}
+                    className="row-button flex-wrap"
+                  >
+                    {content}
+                  </Link>
+                )}
               </li>
             )
           })}
@@ -124,11 +147,12 @@ function roundLabel(match: MatchOverview, lastRound: number): string {
 }
 
 function scheduleLabel(match: MatchOverview): string {
-  if (!match.scheduled_at) return 'Sin programar'
-  return new Intl.DateTimeFormat('es', {
+  if (!match.scheduled_at) return match.court_name ?? 'Sin programar'
+  const when = new Intl.DateTimeFormat('es', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(match.scheduled_at))
+  return match.court_name ? `${when} · ${match.court_name}` : when
 }

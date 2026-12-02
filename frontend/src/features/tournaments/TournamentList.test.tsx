@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TournamentList } from '@/features/tournaments/TournamentList'
+import { renderRoute } from '@/test/renderRoute'
 import type { PublicTournament } from '@/lib/labels'
 
 const sample: PublicTournament = {
@@ -16,33 +17,40 @@ const sample: PublicTournament = {
 }
 
 describe('TournamentList', () => {
-  it('muestra el estado vacío cuando no hay torneos publicados', () => {
-    render(<TournamentList state={{ kind: 'ready', tournaments: [] }} />)
+  it('muestra el estado vacío cuando no hay torneos publicados', async () => {
+    renderRoute({ home: <TournamentList state={{ kind: 'ready', tournaments: [] }} /> }, '/')
 
-    expect(screen.getByText('Todavía no hay torneos publicados.')).toBeInTheDocument()
+    expect(await screen.findByText('Todavía no hay torneos publicados.')).toBeInTheDocument()
   })
 
-  it('lista los torneos con su categoría, fechas y sede', () => {
-    render(<TournamentList state={{ kind: 'ready', tournaments: [sample] }} />)
+  it('lista los torneos con su categoría, fechas y sede', async () => {
+    renderRoute({ home: <TournamentList state={{ kind: 'ready', tournaments: [sample] }} /> }, '/')
 
-    expect(screen.getByRole('heading', { name: 'Copa de Prueba' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Copa de Prueba' })).toBeInTheDocument()
     expect(screen.getByText('Mixto')).toBeInTheDocument()
     expect(screen.getByText(/Pileta Municipal/)).toBeInTheDocument()
   })
 
-  it('avisa cuando el build no tiene credenciales de Supabase', () => {
-    render(<TournamentList state={{ kind: 'unconfigured' }} />)
+  it('cada tarjeta lleva a la ficha pública del torneo', async () => {
+    renderRoute({ home: <TournamentList state={{ kind: 'ready', tournaments: [sample] }} /> }, '/')
+
+    const link = await screen.findByRole('link', { name: /Copa de Prueba/ })
+    expect(link).toHaveAttribute('href', '/torneos/copa-test')
+  })
+
+  it('avisa cuando el build no tiene credenciales de Supabase', async () => {
+    renderRoute({ home: <TournamentList state={{ kind: 'unconfigured' }} /> }, '/')
 
     expect(
-      screen.getByText('Este sitio todavía no está conectado a su base de datos.'),
+      await screen.findByText('Este sitio todavía no está conectado a su base de datos.'),
     ).toBeInTheDocument()
   })
 
   it('permite reintentar cuando falla la consulta', async () => {
     const onRetry = vi.fn()
-    render(<TournamentList state={{ kind: 'error', onRetry }} />)
+    renderRoute({ home: <TournamentList state={{ kind: 'error', onRetry }} /> }, '/')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }))
     expect(onRetry).toHaveBeenCalledOnce()
   })
 })

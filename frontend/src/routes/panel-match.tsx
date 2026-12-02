@@ -8,6 +8,7 @@ import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { MatchLivePanel } from '@/features/tournaments/MatchLivePanel'
 import { matchesQuery } from '@/features/tournaments/fixture'
 import { updateMatchSchedule } from '@/features/tournaments/overview'
+import { tournamentCourtsQuery } from '@/features/tournaments/schedule'
 import { teamsQuery } from '@/features/tournaments/teams'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 import { TriangleAlert, CalendarX } from 'lucide-react'
@@ -24,6 +25,7 @@ export function PanelMatchPage() {
   const tournament = useQuery(tournamentBySlugQuery(slug))
   const matches = useQuery(matchesQuery(tournament.data?.id ?? ''))
   const teams = useQuery(teamsQuery(tournament.data?.id ?? ''))
+  const courts = useQuery(tournamentCourtsQuery(tournament.data?.id ?? ''))
   const [scheduling, setScheduling] = useState(false)
   const notice = useFeedback()
 
@@ -31,6 +33,8 @@ export function PanelMatchPage() {
   const teamList = teams.data ?? []
   const home = teamList.find((team) => team.id === match?.home_team_id) ?? null
   const away = teamList.find((team) => team.id === match?.away_team_id) ?? null
+  const courtName =
+    (courts.data ?? []).find((court) => court.id === match?.court_id)?.name ?? null
   const canScore =
     tournament.data?.my_role === 'owner' ||
     tournament.data?.my_role === 'admin' ||
@@ -139,6 +143,7 @@ export function PanelMatchPage() {
               minute: '2-digit',
             }).format(new Date(match.scheduled_at))
           : 'Sin programar'}
+        {courtName ? <span className="text-frost">· {courtName}</span> : null}
       </p>
 
       <div className="panel mt-6 px-5 py-6 sm:px-7">

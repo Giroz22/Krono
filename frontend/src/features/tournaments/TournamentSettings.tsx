@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Copy, EyeOff, Globe, Link2, ListTree, Trash2 } from 'lucide-react'
+import { Check, Copy, EyeOff, Globe, Link2, ListTree, Plus, Trash2, X } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { CalendarClock } from 'lucide-react'
 import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
 import { updateTournament } from './updateTournament'
 import { formatOptions } from '@/lib/labels'
 import {
+  activeCourtNames,
+  saveTournamentCourts,
   saveTournamentDays,
   slotsPerDay,
+  tournamentCourtsQuery,
   tournamentDays,
   tournamentDaysQuery,
 } from './schedule'
@@ -393,7 +396,12 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
   const queryClient = useQueryClient()
   const invalidateAll = useTournamentInvalidation(tournament.id)
   const saved = useQuery(tournamentDaysQuery(tournament.id))
+  const savedCourts = useQuery(tournamentCourtsQuery(tournament.id))
   const [draft, setDraft] = useState<Record<string, { startsAt: string; endsAt: string }>>({})
+
+  // Canchas: se editan como lista de nombres. Mientras no se toquen, manda lo guardado.
+  const [courtsDraft, setCourtsDraft] = useState<string[] | null>(null)
+  const courts = courtsDraft ?? activeCourtNames(savedCourts.data ?? [])
 
   const days = tournamentDays(tournament.starts_on, tournament.ends_on, saved.data ?? [])
   const [datesDraft, setDatesDraft] = useState({
@@ -426,18 +434,23 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
   })
 
   const save = useMutation({
-    mutationFn: () =>
-      saveTournamentDays(
+    mutationFn: async () => {
+      await saveTournamentDays(
         tournament.id,
         days.map((day) => ({
           day: day.day,
           startsAt: draft[day.day]?.startsAt ?? day.startsAt,
           endsAt: draft[day.day]?.endsAt ?? day.endsAt,
         })),
-      ),
+      )
+      // Las canchas van al final: la última programación es la que reparte en la grilla completa.
+      return saveTournamentCourts(tournament.id, courts)
+    },
     onSuccess: (count) => {
       void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournament.id] })
       void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament-days', tournament.id] })
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament-courts', tournament.id] })
+      setCourtsDraft(null)
       notice.announce({
         tone: 'success',
         message:
@@ -492,6 +505,48 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
     </div>
   )
 
+  // Canchas: nombres libres, en orden de grilla. Sin canchas, todo va a la misma fila de horarios.
+  const courtsBlock = (
+    <div className="flex flex-col gap-2">
+      <span className="label">Canchas</span>
+      <div className="flex flex-wrap items-end gap-2">
+        {courts.map((name, index) => (
+          <span key={index} className="flex items-end gap-1">
+            <input
+              className="field-input w-36"
+              value={name}
+              aria-label={`Cancha ${index + 1}`}
+              placeholder="Piscina 1"
+              maxLength={60}
+              onChange={(event) => {
+                const next = [...courts]
+                next[index] = event.target.value
+                setCourtsDraft(next)
+              }}
+            />
+            <button
+              type="button"
+              className="control px-2"
+              data-tone="danger"
+              aria-label={`Quitar ${name.trim() === '' ? `la cancha ${index + 1}` : name}`}
+              onClick={() => setCourtsDraft(courts.filter((_, position) => position !== index))}
+            >
+              <X aria-hidden className="icon" size={14} />
+            </button>
+          </span>
+        ))}
+        <button
+          type="button"
+          className="control"
+          onClick={() => setCourtsDraft([...courts, `Cancha ${courts.length + 1}`])}
+        >
+          <Plus aria-hidden className="icon" size={14} />
+          Cancha
+        </button>
+      </div>
+    </div>
+  )
+
   if (days.length === 0) {
     return (
       <section aria-label="Calendario" className="flex flex-col gap-3">
@@ -509,14 +564,17 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
     <section aria-label="Días de juego" className="flex flex-col gap-3">
       <p className="flex items-center gap-2 text-sm text-frost">
         <CalendarClock aria-hidden className="icon text-frost-dim" size={16} />
-        Horario de cada día. Los partidos se reparten solos: {slotMinutes} min cada uno.
+        {courts.length > 1
+          ? `Horario de cada día. Los partidos se reparten entre ${courts.length} canchas: ${slotMinutes} min cada uno.`
+          : `Horario de cada día. Los partidos se reparten solos: ${slotMinutes} min cada uno.`}
       </p>
+      {courtsBlock}
       {datesBlock}
       <ul className="flex flex-col gap-2">
         {days.map((day) => {
           const startsAt = draft[day.day]?.startsAt ?? day.startsAt
           const endsAt = draft[day.day]?.endsAt ?? day.endsAt
-          const slots = slotsPerDay(startsAt, endsAt, slotMinutes)
+          const slots = slotsPerDay(startsAt, endsAt, slotMinutes) * Math.max(1, courts.length)
           return (
             <li key={day.day} className="flex flex-wrap items-end gap-3">
               <span className="min-w-28 text-sm text-frost">

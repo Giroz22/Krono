@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { CalendarRange, PlugZap, TriangleAlert } from 'lucide-react'
 import type { PublicTournament } from '@/lib/labels'
@@ -62,16 +63,22 @@ export function TournamentList(props: { state: TournamentListState }) {
     <ul className="grid gap-4 sm:grid-cols-2">
       {state.tournaments.map((tournament) => (
         <li key={tournament.id}>
-          <article className="panel group h-full px-5 py-5 transition-colors duration-200 hover:border-neon/60 sm:px-6">
-            <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
-            <h3 className="mt-2 font-display text-xl font-semibold leading-tight text-frost">
-              {tournament.name}
-            </h3>
-            <p className="mt-3 text-sm text-frost-dim">
-              {dateRangeLabel(tournament.starts_on, tournament.ends_on)}
-              {tournament.venue ? ` · ${tournament.venue}` : null}
-            </p>
-          </article>
+          <Link
+            to="/torneos/$slug"
+            params={{ slug: tournament.slug }}
+            className="block h-full"
+          >
+            <article className="panel group h-full px-5 py-5 transition-colors duration-200 hover:border-neon/60 sm:px-6">
+              <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
+              <h3 className="mt-2 font-display text-xl font-semibold leading-tight text-frost">
+                {tournament.name}
+              </h3>
+              <p className="mt-3 text-sm text-frost-dim">
+                {dateRangeLabel(tournament.starts_on, tournament.ends_on)}
+                {tournament.venue ? ` · ${tournament.venue}` : null}
+              </p>
+            </article>
+          </Link>
         </li>
       ))}
     </ul>

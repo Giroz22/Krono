@@ -137,14 +137,14 @@ isOneToOne: false
                   ]
                 },"matches": {
                   Row: {
-                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"created_at": string,"elapsed_ms": number,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"intermission_ends_at": string | null,"intermission_started_at": string | null,"period": number,"period_started_ms": number,"phase": Database["public"]['Enums']["match_phase"],"position_x": number,"position_y": number,"referee_timeout_started_at": string | null,"round": number,"running_since": string | null,"scheduled_at": string | null,"slot": number,"started_at": string | null,"timeout_ends_at": string | null,"timeout_team_id": string | null,"tournament_id": string,"updated_at": string
+                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"court_id": string | null,"created_at": string,"elapsed_ms": number,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"intermission_ends_at": string | null,"intermission_started_at": string | null,"period": number,"period_started_ms": number,"phase": Database["public"]['Enums']["match_phase"],"position_x": number,"position_y": number,"referee_timeout_started_at": string | null,"round": number,"running_since": string | null,"scheduled_at": string | null,"slot": number,"started_at": string | null,"timeout_ends_at": string | null,"timeout_team_id": string | null,"tournament_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"intermission_ends_at"?: string | null,"intermission_started_at"?: string | null,"period"?: number,"period_started_ms"?: number,"phase": Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"referee_timeout_started_at"?: string | null,"round": number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot": number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id": string,"updated_at"?: string
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"court_id"?: string | null,"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"intermission_ends_at"?: string | null,"intermission_started_at"?: string | null,"period"?: number,"period_started_ms"?: number,"phase": Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"referee_timeout_started_at"?: string | null,"round": number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot": number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"intermission_ends_at"?: string | null,"intermission_started_at"?: string | null,"period"?: number,"period_started_ms"?: number,"phase"?: Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"referee_timeout_started_at"?: string | null,"round"?: number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot"?: number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string,"updated_at"?: string
+                    "away_label"?: string | null,"away_score"?: number | null,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"],"court_id"?: string | null,"created_at"?: string,"elapsed_ms"?: number,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: number | null,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string,"intermission_ends_at"?: string | null,"intermission_started_at"?: string | null,"period"?: number,"period_started_ms"?: number,"phase"?: Database["public"]['Enums']["match_phase"],"position_x"?: number,"position_y"?: number,"referee_timeout_started_at"?: string | null,"round"?: number,"running_since"?: string | null,"scheduled_at"?: string | null,"slot"?: number,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -176,6 +176,12 @@ isOneToOne: false
       columns: ["away_team_id"]
 isOneToOne: false
       referencedRelation: "teams"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "matches_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "tournament_courts"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "matches_home_source_match_id_fkey"
@@ -363,6 +369,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tournament_courts": {
+                  Row: {
+                    "created_at": string,"id": string,"is_active": boolean,"name": string,"position": number,"tournament_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name": string,"position"?: number,"tournament_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"is_active"?: boolean,"name"?: string,"position"?: number,"tournament_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tournament_courts_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "my_tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tournament_courts_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tournament_days": {
                   Row: {
                     "created_at": string,"day": string,"ends_at": string,"id": string,"starts_at": string,"tournament_id": string
@@ -478,16 +510,10 @@ isOneToOne: false
           Views: {
             "match_overview": {
                   Row: {
-                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number | null,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at": string | null,"slot": number,"started_at": string | null,"timeout_ends_at": string | null,"timeout_team_id": string | null,"tournament_id": string
+                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"court_id": string | null,"court_name": string | null,"elapsed_ms": number | null,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at": string | null,"slot": number,"started_at": string | null,"tournament_id": string
                   }
                   ComputedFields: never
-                  Insert: {
-                           "away_label"?: string | null,"away_score"?: never,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"] | null,"elapsed_ms"?: never,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: never,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string | null,"period"?: number | null,"phase"?: Database["public"]['Enums']["match_phase"] | null,"round"?: number | null,"scheduled_at"?: string | null,"slot"?: number | null,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string | null
-                         }
-                        Update: {
-                           "away_label"?: string | null,"away_score"?: never,"away_source_match_id"?: string | null,"away_team_id"?: string | null,"clock_state"?: Database["public"]['Enums']["match_clock_state"] | null,"elapsed_ms"?: never,"finished_at"?: string | null,"group_name"?: string | null,"home_label"?: string | null,"home_score"?: never,"home_source_match_id"?: string | null,"home_team_id"?: string | null,"id"?: string | null,"period"?: number | null,"phase"?: Database["public"]['Enums']["match_phase"] | null,"round"?: number | null,"scheduled_at"?: string | null,"slot"?: number | null,"started_at"?: string | null,"timeout_ends_at"?: string | null,"timeout_team_id"?: string | null,"tournament_id"?: string | null
-                         }
-                        Relationships: [
+                  Relationships: [
                     {
       foreignKeyName: "matches_away_source_match_id_fkey"
       columns: ["away_source_match_id"]
@@ -519,6 +545,12 @@ isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
     },{
+      foreignKeyName: "matches_court_id_fkey"
+      columns: ["court_id"]
+isOneToOne: false
+      referencedRelation: "tournament_courts"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "matches_home_source_match_id_fkey"
       columns: ["home_source_match_id"]
 isOneToOne: false
@@ -545,18 +577,6 @@ isOneToOne: false
     },{
       foreignKeyName: "matches_home_team_id_fkey"
       columns: ["home_team_id"]
-isOneToOne: false
-      referencedRelation: "teams"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "matches_timeout_team_id_fkey"
-      columns: ["timeout_team_id"]
-isOneToOne: false
-      referencedRelation: "team_tournament_stats"
-      referencedColumns: ["team_id"]
-    },{
-      foreignKeyName: "matches_timeout_team_id_fkey"
-      columns: ["timeout_team_id"]
 isOneToOne: false
       referencedRelation: "teams"
       referencedColumns: ["id"]
@@ -840,6 +860,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,
@@ -880,6 +901,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,
@@ -939,6 +961,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,
@@ -979,6 +1002,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,
@@ -1082,6 +1106,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,
@@ -1122,6 +1147,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,
@@ -1210,6 +1236,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"set_tournament_courts":
+{ Args: { "p_courts": Json,"p_tournament_id": string }; Returns: number
+                           },
 "set_tournament_days":
 { Args: { "p_days": Json,"p_tournament_id": string }; Returns: number
                            },
@@ -1288,6 +1317,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,
@@ -1328,6 +1358,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,
@@ -1374,6 +1405,7 @@ isOneToOne: false
 "away_source_match_id": string | null,
 "away_team_id": string | null,
 "clock_state": Database["public"]['Enums']["match_clock_state"],
+"court_id": string | null,
 "created_at": string,
 "elapsed_ms": number,
 "finished_at": string | null,

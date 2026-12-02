@@ -16,6 +16,8 @@ import {
 import { PanelTournamentNewPage } from '@/routes/panel-tournament-new'
 import { PanelMatchPage } from '@/routes/panel-match'
 import { PanelPlayerPage } from '@/routes/panel-player'
+import { PublicMatchPage } from '@/routes/public-match'
+import { PublicTournamentPage } from '@/routes/public-tournament'
 import { RegisterPage } from '@/routes/register'
 
 const rootRoute = createRootRoute({
@@ -118,6 +120,22 @@ const panelSettingsRoute = createRoute({
  * pantalla muestra su estado en vez de un 404 mentiroso.
  */
 /**
+ * Consulta pública: sin sesión y sin panel. La portada lleva acá y el link del partido se comparte
+ * tal cual. La RLS decide qué existe; estas rutas no agregan permisos.
+ */
+const publicTournamentRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/torneos/$slug',
+  component: PublicTournamentPage,
+})
+
+const publicMatchRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/torneos/$slug/partidos/$matchId',
+  component: PublicMatchPage,
+})
+
+/**
  * Link de invitación (`/invitacion/<token>`). Público: la pantalla resuelve a qué invita antes de
  * pedir sesión. El token viaja en la ruta, no en la query, para que no se pierda al entrar.
  */
@@ -142,6 +160,8 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   registerRoute,
   inviteRoute,
+  publicTournamentRoute,
+  publicMatchRoute,
   panelLayoutRoute.addChildren([
     panelIndexRoute,
     panelSettingsRoute,

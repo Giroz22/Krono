@@ -42,6 +42,10 @@ for slug in copa-primavera-2027 master-del-rio-2027 copa-de-otono-2027; do
     curl -s -o /dev/null -X POST "$API/rest/v1/rpc/generate_fixture" \
       -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
       -d "{\"p_tournament_id\":\"$ID\",\"p_replace\":true}"
+    # Los cruces se programan con la misma RPC que usa la mesa: canchas y días ya están sembrados.
+    curl -s -o /dev/null -X POST "$API/rest/v1/rpc/schedule_matches" \
+      -H "apikey: $ANON" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+      -d "{\"p_tournament_id\":\"$ID\"}"
   fi
 done
 

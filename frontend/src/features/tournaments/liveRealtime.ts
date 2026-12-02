@@ -49,10 +49,9 @@ export function useMatchRealtime(matchId: string, tournamentId: string): void {
 /**
  * Escucha los partidos del torneo para refrescar la lista.
  *
- * `matches` se filtra por torneo. `match_events` no tiene torneo —cuelga del partido—, así que se
- * escucha la tabla y la RLS decide qué llega; el volumen es el de una mesa operando, no el de un
- * tablero público. Un gol anula una fila de partido que la lista ya tiene: sin este segundo canal, el
- * marcador de la lista esperaría al latido.
+ * `matches` y `match_events` se filtran por torneo (los eventos guardan su torneo además del
+ * partido). La RLS decide igual qué llega; el volumen es el de una mesa operando, no el de un
+ * tablero público. Un gol cambia el marcador de la lista: sin este segundo canal, esperaría al latido.
  */
 export function useTournamentMatchesRealtime(tournamentId: string): void {
   const queryClient = useQueryClient()
@@ -72,7 +71,16 @@ export function useTournamentMatchesRealtime(tournamentId: string): void {
         { event: '*', schema: 'public', table: 'matches', filter: `tournament_id=eq.${tournamentId}` },
         invalidate,
       )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'match_events' }, invalidate)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'match_events',
+          filter: `tournament_id=eq.${tournamentId}`,
+        },
+        invalidate,
+      )
       .subscribe()
 
     return () => {

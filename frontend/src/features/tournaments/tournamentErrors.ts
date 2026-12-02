@@ -41,6 +41,10 @@ const FAILURES = {
     field: null,
     message: 'Solo quien administra el torneo puede cambiar sus datos.',
   },
+  KR085: {
+    field: null,
+    message: 'El nombre de la cancha admite hasta 60 caracteres.',
+  },
   KR007: {
     field: null,
     message: 'Ese torneo ya no existe. Puede que lo hayan borrado.',

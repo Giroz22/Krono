@@ -95,6 +95,24 @@ insert into public.tournaments (
 on conflict (id) do nothing;
 
 -- ---------------------------------------------------------------------------
+-- Canchas y días de juego
+-- ---------------------------------------------------------------------------
+-- La Copa Primavera tiene dos piletas: la programación reparte los cruces en paralelo. El Máster
+-- del Río juega en una sola. La Copa de Otoño está en borrador y no se programa.
+
+insert into public.tournament_courts (tournament_id, name, position) values
+  ('c0000000-0000-4000-8000-000000000001', 'Piscina 1', 1),
+  ('c0000000-0000-4000-8000-000000000001', 'Piscina 2', 2),
+  ('c0000000-0000-4000-8000-000000000003', 'Piscina única', 1)
+on conflict (tournament_id, name) do nothing;
+
+insert into public.tournament_days (tournament_id, day, starts_at, ends_at) values
+  ('c0000000-0000-4000-8000-000000000001', '2027-03-14', '09:00', '18:00'),
+  ('c0000000-0000-4000-8000-000000000001', '2027-03-15', '09:00', '16:00'),
+  ('c0000000-0000-4000-8000-000000000003', '2027-05-22', '09:00', '18:00')
+on conflict (tournament_id, day) do nothing;
+
+-- ---------------------------------------------------------------------------
 -- Equipos
 -- ---------------------------------------------------------------------------
 

@@ -28,6 +28,48 @@ export const tournamentDaysQuery = (tournamentId: string) =>
 /** Día editable en la ventana: fecha y ventana horaria. */
 export type DayWindow = { day: string; startsAt: string; endsAt: string }
 
+export type TournamentCourt = Database['public']['Tables']['tournament_courts']['Row']
+
+export const tournamentCourtsQuery = (tournamentId: string) =>
+  queryOptions({
+    queryKey: ['panel', 'tournament-courts', tournamentId],
+    queryFn: async (): Promise<TournamentCourt[]> => {
+      const { data, error } = await getSupabase()
+        .from('tournament_courts')
+        .select('*')
+        .eq('tournament_id', tournamentId)
+        .order('position', { ascending: true })
+      if (error) throw new Error(error.message)
+      return data ?? []
+    },
+  })
+
+/**
+ * Canchas activas, en orden de grilla.
+ *
+ * Las que se quitaron quedan en la tabla —inactivas— para no borrar el nombre de lo ya jugado: la
+ * ventana solo muestra las que cuentan para programar.
+ */
+export function activeCourtNames(courts: TournamentCourt[]): string[] {
+  return courts
+    .filter((court) => court.is_active)
+    .sort((a, b) => a.position - b.position)
+    .map((court) => court.name)
+}
+
+/** Guarda las canchas y reprograma. Devuelve cuántos partidos quedaron programados. */
+export async function saveTournamentCourts(
+  tournamentId: string,
+  names: string[],
+): Promise<number> {
+  const { data, error } = await getSupabase().rpc('set_tournament_courts', {
+    p_tournament_id: tournamentId,
+    p_courts: names.map((name) => name.trim()).filter((name) => name !== ''),
+  })
+  if (error) throw error
+  return Number(data ?? 0)
+}
+
 /** Guarda los días y reprograma. Devuelve cuántos partidos quedaron programados. */
 export async function saveTournamentDays(
   tournamentId: string,
