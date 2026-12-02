@@ -11,6 +11,7 @@ import { updateMatchSchedule } from '@/features/tournaments/overview'
 import { tournamentCourtsQuery } from '@/features/tournaments/schedule'
 import { teamsQuery } from '@/features/tournaments/teams'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
+import { scheduleTimeLabel } from '@/lib/labels'
 import { TriangleAlert, CalendarX } from 'lucide-react'
 
 /**
@@ -135,14 +136,7 @@ export function PanelMatchPage() {
 
       <p className="mt-1 flex items-center gap-2 text-sm text-frost-dim">
         <CalendarClock aria-hidden className="icon" size={14} />
-        {match.scheduled_at
-          ? new Intl.DateTimeFormat('es', {
-              day: '2-digit',
-              month: 'short',
-              hour: '2-digit',
-              minute: '2-digit',
-            }).format(new Date(match.scheduled_at))
-          : 'Sin programar'}
+        {scheduleTimeLabel(match.scheduled_at)}
         {courtName ? <span className="text-frost">· {courtName}</span> : null}
       </p>
 
@@ -184,7 +178,8 @@ function ScheduleDialog({
   onSave: (value: string) => void
   onClose: () => void
 }) {
-  const initial = current ? new Date(current).toISOString().slice(0, 16) : ''
+  // El horario es hora de sede: va y vuelve tal cual, sin pasar por un huso.
+  const initial = current ? current.replace(' ', 'T').slice(0, 16) : ''
   const [value, setValue] = useState(initial)
 
   return (
@@ -194,7 +189,7 @@ function ScheduleDialog({
         onSubmit={(event) => {
           event.preventDefault()
           if (value === '') return
-          onSave(new Date(value).toISOString())
+          onSave(value.length === 16 ? `${value}:00` : value)
         }}
       >
         <label className="field">

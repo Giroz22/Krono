@@ -153,6 +153,53 @@ export function dateTimeLabel(iso: string | null): string {
 
 const dayFormatter = new Intl.DateTimeFormat('es', { day: '2-digit', month: 'short', year: 'numeric' })
 
+/**
+ * Fecha y hora del partido **en la pared de la sede**.
+ *
+ * `matches.scheduled_at` es un `timestamp` sin zona: la hora que el organizador escribió en el
+ * calendario, no un instante. Se formatea en UTC a propósito para que ningún navegador la corra a su
+ * huso: la mesa, el público de otra provincia y el que abre el link desde otro país leen la misma
+ * hora, que es la de la pileta.
+ */
+const scheduleTimeFormatter = new Intl.DateTimeFormat('es', {
+  day: '2-digit',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'UTC',
+})
+
+const scheduleDayFormatter = new Intl.DateTimeFormat('es', {
+  day: '2-digit',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+/**
+ * Fecha sin zona a partir del texto de la base (`2027-03-14T09:00:00`).
+ *
+ * Se arma como UTC para que el valor no dependa del huso de quien mira ni del de la máquina que
+ * corre los tests. Devuelve `null` si el texto no tiene la forma esperada.
+ */
+export function wallClockDate(value: string | null): Date | null {
+  if (!value) return null
+  const naive = value.replace(' ', 'T').slice(0, 19)
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(naive)) return null
+  return new Date(`${naive}Z`)
+}
+
+/** `14 mar, 09:00`. Sin fecha, «Sin programar»: es un partido que todavía no tiene horario. */
+export function scheduleTimeLabel(value: string | null): string {
+  const date = wallClockDate(value)
+  return date ? scheduleTimeFormatter.format(date) : 'Sin programar'
+}
+
+/** `14 mar`, solo el día: el historial de un deportista no necesita el minuto. */
+export function scheduleDayLabel(value: string | null): string {
+  const date = wallClockDate(value)
+  return date ? scheduleDayFormatter.format(date) : 'Sin programar'
+}
+
 /** Fecha de alta de una cuenta, sin hora: es un dato de contexto, no un evento. */
 export function dayLabel(iso: string | null): string {
   if (!iso) return '—'

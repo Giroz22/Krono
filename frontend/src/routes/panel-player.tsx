@@ -6,6 +6,7 @@ import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { avatarFileError } from '@/lib/avatar'
+import { scheduleDayLabel } from '@/lib/labels'
 import {
   playerDetailQuery,
   playerMatchHistoryQuery,
@@ -212,12 +213,7 @@ export function PanelPlayerPage() {
                   </Link>
                   <span className="flex items-center gap-4 tabular-nums">
                     <span className="text-frost-dim">
-                      {row.scheduled_at
-                        ? new Date(row.scheduled_at).toLocaleDateString('es', {
-                            day: '2-digit',
-                            month: 'short',
-                          })
-                        : 'Sin programar'}
+                      {scheduleDayLabel(row.scheduled_at)}
                     </span>
                     <span className={played ? 'font-semibold text-frost' : 'text-frost-dim'}>
                       {played ? `${row.home_score} — ${row.away_score}` : '—'}

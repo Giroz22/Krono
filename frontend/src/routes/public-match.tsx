@@ -7,6 +7,7 @@ import { PublicMatchBoard } from '@/features/tournaments/PublicMatchBoard'
 import { matchesOverviewQuery } from '@/features/tournaments/overview'
 import { publicTournamentBySlugQuery } from '@/features/tournaments/publicTournament'
 import { teamsQuery } from '@/features/tournaments/teams'
+import { scheduleTimeLabel } from '@/lib/labels'
 
 /**
  * Página pública del partido: el link que se comparte para seguir el vivo desde afuera.
@@ -91,14 +92,7 @@ export function PublicMatchPage() {
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-frost-dim">
           <CalendarClock aria-hidden className="icon" size={14} />
-          {match.scheduled_at
-            ? new Intl.DateTimeFormat('es', {
-                day: '2-digit',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-              }).format(new Date(match.scheduled_at))
-            : 'Sin programar'}
+          {scheduleTimeLabel(match.scheduled_at)}
           {match.court_name ? <span className="text-frost">· {match.court_name}</span> : null}
         </p>
       </header>

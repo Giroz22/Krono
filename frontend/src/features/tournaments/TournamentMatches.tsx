@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Swords } from 'lucide-react'
+import { scheduleTimeLabel } from '@/lib/labels'
 import { clockLabel } from './liveMatch'
 import { useTournamentMatchesRealtime } from './liveRealtime'
 import { matchesOverviewQuery, type MatchOverview } from './overview'
@@ -147,12 +148,7 @@ function roundLabel(match: MatchOverview, lastRound: number): string {
 }
 
 function scheduleLabel(match: MatchOverview): string {
-  if (!match.scheduled_at) return match.court_name ?? 'Sin programar'
-  const when = new Intl.DateTimeFormat('es', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(match.scheduled_at))
+  const when = scheduleTimeLabel(match.scheduled_at)
+  if (!match.scheduled_at) return match.court_name ?? when
   return match.court_name ? `${when} · ${match.court_name}` : when
 }
