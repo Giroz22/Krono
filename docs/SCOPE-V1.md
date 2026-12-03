@@ -188,4 +188,7 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
 - **Dos links de invitación por torneo**, cada uno con su token: uno de *staff* (sumar anotador o
   registrador con permisos acotados) y otro de *inscripción* (equipos, cuando el torneo es
   privado o la inscripción está abierta por link).
+- **Quiénes operan el torneo se ven en la misma sección de accesos**: cada miembro del staff con su
+  nombre visible y su rol, arriba de los links. Es información, no administración: se suma gente
+  con el link de staff y se quita desde la base con la RLS del torneo.
 - La operación de partido en vivo queda para una fase posterior; la v1 gestiona el torneo.

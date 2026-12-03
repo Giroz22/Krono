@@ -55,11 +55,15 @@ const statusLabels: Record<Database['public']['Enums']['tournament_status'], str
  * `my_tournaments.my_role`: `owner` o el `staff_role` (`admin` | `scorer` | `registrar`).
  * Se escribe completo: "staff" a secas no le dice a nadie qué puede hacer en la mesa.
  */
-const roleLabels: Record<string, string> = {
-  owner: 'Organizador',
-  admin: 'Staff · administración',
-  scorer: 'Staff · anotador',
-  registrar: 'Staff · registrador',
+const staffRoleLabels: Record<string, string> = {
+  admin: 'Administración',
+  scorer: 'Anotador',
+  registrar: 'Registrador',
+}
+
+/** El rol del staff, sin el prefijo: en una lista de staff la palabra «staff» sobra. */
+export function staffRoleLabel(role: string): string {
+  return staffRoleLabels[role] ?? role
 }
 
 export function statusLabel(status: Database['public']['Enums']['tournament_status']): string {
@@ -68,7 +72,9 @@ export function statusLabel(status: Database['public']['Enums']['tournament_stat
 
 export function myRoleLabel(role: string | null): string {
   if (!role) return 'Sin rol asignado'
-  return roleLabels[role] ?? role
+  if (role === 'owner') return 'Organizador'
+  // Una sola fuente para las palabras del rol: acá se compone con el prefijo que aclara el alcance.
+  return `Staff · ${staffRoleLabel(role).toLowerCase()}`
 }
 
 export function categoryLabel(category: PublicTournament['category']): string {

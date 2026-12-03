@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { PanelLayout } from '@/routes/panel'
 import { PanelTournamentPage } from '@/routes/panel-tournament'
 import type { MyTournament } from '@/features/panel/data'
-import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
+import { createFakeSupabase, type FakeSupabase, type TableResponse } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
 
 /**
@@ -76,13 +76,16 @@ const tournament: MyTournament = {
 function settingsClient(
   row: MyTournament = tournament,
   rpcs: Record<string, { data?: unknown; error?: unknown }> = {},
+  tables: Record<string, TableResponse> = {},
 ): FakeSupabase {
   return createFakeSupabase({
     tables: {
       my_tournaments: [row],
       teams: [],
       tournament_invites: [],
+      tournament_staff: [],
       profiles: [{ id: 'user-ana', display_name: 'Ana' }],
+      ...tables,
     },
     rpcs: {
       publish_tournament: { data: { ...row, status: 'published', is_public: true } },
@@ -120,7 +123,7 @@ async function renderEdit() {
 }
 
 /** Cambia de sección dentro de la ventana. */
-async function openSection(label: 'Datos' | 'Links' | 'Fixture') {
+async function openSection(label: 'Datos' | 'Accesos' | 'Fixture') {
   const dialog = screen.getByRole('dialog', { name: 'Editar torneo' })
   await userEvent.click(within(dialog).getByRole('tab', { name: label }))
 }
@@ -197,12 +200,50 @@ describe('configuración del torneo', () => {
     })
   })
 
+  it('muestra quiénes son staff, con su rol', async () => {
+    // El nombre viene del embed con `profiles`: es lo único visible de otra cuenta.
+    mocks.client = settingsClient(tournament, {}, {
+      tournament_staff: [
+        {
+          tournament_id: 't1',
+          profile_id: 'user-beto',
+          role: 'scorer',
+          profiles: { display_name: 'Beto' },
+        },
+        {
+          tournament_id: 't1',
+          profile_id: 'user-caro',
+          role: 'registrar',
+          profiles: { display_name: 'Caro' },
+        },
+      ],
+    })
+
+    await renderEdit()
+    await openSection('Accesos')
+
+    const list = await screen.findByRole('list', { name: 'Staff del torneo' })
+    expect(within(list).getByText('Beto')).toBeInTheDocument()
+    expect(within(list).getByText('Anotador')).toBeInTheDocument()
+    expect(within(list).getByText('Caro')).toBeInTheDocument()
+    expect(within(list).getByText('Registrador')).toBeInTheDocument()
+  })
+
+  it('sin staff, lo dice en una línea', async () => {
+    mocks.client = settingsClient()
+
+    await renderEdit()
+    await openSection('Accesos')
+
+    expect(await screen.findByText('Sin staff todavía.')).toBeInTheDocument()
+  })
+
   it('crea el link de staff con su RPC', async () => {
     const client = settingsClient()
     mocks.client = client
 
     await renderEdit()
-    await openSection('Links')
+    await openSection('Accesos')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Crear link de staff' }))
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Dialog } from '@/components/Dialog'
 import { TournamentForm, type EditableTournament } from './TournamentForm'
+import { TournamentStaff } from './TournamentStaff'
 import {
   TournamentFixtureGeneration,
   TournamentFormat,
@@ -13,11 +14,12 @@ import {
 } from './TournamentSettings'
 import type { TournamentDetail } from './tournamentDetail'
 
-type Section = 'data' | 'registration' | 'links' | 'fixture'
+type Section = 'data' | 'access' | 'fixture'
 
 const SECTIONS: { id: Section; label: string }[] = [
   { id: 'data', label: 'Datos' },
-  { id: 'links', label: 'Links' },
+  // «Accesos» y no «Links»: en la misma sección se ve quién opera el torneo y cómo se suma más gente.
+  { id: 'access', label: 'Accesos' },
   { id: 'fixture', label: 'Fixture' },
 ]
 
@@ -77,7 +79,14 @@ export function TournamentEditDialog({
           </div>
         ) : null}
 
-        {section === 'links' ? <TournamentInvites tournament={tournament} /> : null}
+        {section === 'access' ? (
+          <div className="flex flex-col gap-6">
+            {/* Primero quién está, después cómo se suma: el estado y su acción, en ese orden. */}
+            <TournamentStaff tournamentId={tournament.id} />
+            <hr className="rule" />
+            <TournamentInvites tournament={tournament} />
+          </div>
+        ) : null}
         {section === 'fixture' ? (
           <div className="flex flex-col gap-6">
             {/* El formato arma el cuadro: va primero, porque todo lo de abajo depende de él. */}
