@@ -170,11 +170,12 @@ export function PanelTournamentPage() {
   // Editar es de quien administra: dueño o staff con rol admin. La base lo vuelve a decidir.
   const canEdit = tournament.my_role === 'owner' || tournament.my_role === 'admin'
 
-  // La visibilidad no es el estado: un publicado puede ser privado. Se dice con el ojo, y el
-  // nombre accesible completa la idea para quien no ve el icono.
-  const isPublic = tournament.status !== 'draft' && tournament.is_public
+  // **Visibilidad y estado son dos cosas**: el ojo dice si el torneo se configura público o
+  // privado —un borrador puede estar preparado para ser público— y el chip de estado vive con los
+  // demás datos. El nombre accesible del icono completa la idea para quien no lo ve.
+  const isPublic = tournament.is_public
   const VisibilityIcon = isPublic ? Eye : EyeOff
-  const visibilityLabel = isPublic ? 'Visible al público' : 'No es visible al público'
+  const visibilityLabel = isPublic ? 'Torneo público' : 'Torneo privado'
 
   // El orden de lectura del torneo: primero lo que se juega, después quiénes juegan, cómo rinde
   // cada uno, cómo se cruzan y por último la tabla.
@@ -274,12 +275,8 @@ export function PanelTournamentPage() {
         >
           {tournament.name}
         </h1>
-        {/* Estado y visibilidad, al lado derecho del nombre: lo que el torneo es, no una acción. */}
-        <span
-          className="rise ms-auto flex items-center gap-3"
-          style={{ animationDelay: '90ms' }}
-          title={visibilityLabel}
-        >
+        {/* Solo la visibilidad, al lado derecho del nombre. El estado va con los datos. */}
+        <span className="rise ms-auto inline-flex items-center" style={{ animationDelay: '90ms' }}>
           <span
             className="inline-flex items-center"
             title={visibilityLabel}
@@ -292,7 +289,6 @@ export function PanelTournamentPage() {
               size={16}
             />
           </span>
-          <StatusChip status={tournament.status} />
         </span>
       </div>
 
@@ -304,6 +300,9 @@ export function PanelTournamentPage() {
             {text}
           </li>
         ))}
+        <li className="flex items-center gap-2">
+          <StatusChip status={tournament.status} />
+        </li>
         {canEdit ? (
           <li>
             <button

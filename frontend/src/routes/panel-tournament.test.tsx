@@ -182,8 +182,8 @@ describe('/panel/torneos/$slug', () => {
     expect(screen.getByText('Pileta del Club')).toBeInTheDocument()
     // El rol ya no se escribe en la línea de datos: la acción de ajuste ocupa su lugar.
     expect(screen.getByRole('button', { name: 'Ajustar' })).toBeInTheDocument()
-    // Un borrador no es visible al público: lo dice el ojo cerrado, con su nombre accesible.
-    expect(screen.getByRole('img', { name: 'No es visible al público' })).toBeInTheDocument()
+    // El ojo dice la visibilidad configurada, no el estado: este torneo es privado.
+    expect(screen.getByRole('img', { name: 'Torneo privado' })).toBeInTheDocument()
     // Sin secciones que todavía no existen: ni tarjetas vacías ni un párrafo que las anuncie.
     expect(screen.queryByRole('heading', { name: /canchas/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /fixture/i })).not.toBeInTheDocument()
