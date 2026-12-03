@@ -43,6 +43,7 @@ const tournament: MyTournament = {
   is_public: false,
   owner_id: 'user-ana',
   venue: null,
+  banner_path: null,
   starts_on: '2027-03-14',
   ends_on: '2027-03-15',
   squad_max: 12,

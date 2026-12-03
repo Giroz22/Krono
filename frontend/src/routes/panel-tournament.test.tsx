@@ -45,6 +45,7 @@ const tournament: MyTournament = {
   is_public: false,
   owner_id: 'user-ana',
   venue: 'Pileta del Club',
+  banner_path: null,
   starts_on: '2026-03-14',
   ends_on: '2026-03-15',
   squad_max: 12,

@@ -317,6 +317,63 @@ comment on view public.my_teams is
 revoke all on public.my_teams from anon;
 grant select on public.my_teams to authenticated;
 
+-- La vista del panel acompaña: sin el banner acá, el detalle del torneo no puede dibujar su
+-- cabecera. `create or replace` sólo agrega columnas al final, así que la nueva va después de
+-- `standings_order` —la última que había— y se listan todas las anteriores.
+create or replace view public.my_tournaments
+with (security_invoker = true) as
+select
+  t.id,
+  t.slug,
+  t.name,
+  t.category,
+  t.format,
+  t.status,
+  t.is_public,
+  t.owner_id,
+  t.venue,
+  t.starts_on,
+  t.ends_on,
+  t.squad_max,
+  t.lineup_max,
+  t.self_registration,
+  t.created_at,
+  t.updated_at,
+  case
+    when t.owner_id = auth.uid() then 'owner'
+    else (
+      select s.role::text
+      from public.tournament_staff s
+      where s.tournament_id = t.id
+        and s.profile_id = auth.uid()
+    )
+  end as my_role,
+  t.published_at,
+  t.registration_open,
+  t.registration_closes_on,
+  t.team_mode,
+  t.period_minutes,
+  t.timeout_seconds,
+  t.intermission_minutes,
+  t.timeouts_per_period,
+  t.slot_buffer_minutes,
+  t.points_win,
+  t.points_draw,
+  t.points_loss,
+  t.standings_order,
+  t.banner_path
+from public.tournaments t
+where t.owner_id = auth.uid()
+   or exists (
+     select 1
+     from public.tournament_staff s
+     where s.tournament_id = t.id
+       and s.profile_id = auth.uid()
+   );
+
+revoke all on public.my_tournaments from anon;
+grant select on public.my_tournaments to authenticated;
+
 -- ---------------------------------------------------------------------------
 -- 5. Invitación por correo
 -- ---------------------------------------------------------------------------

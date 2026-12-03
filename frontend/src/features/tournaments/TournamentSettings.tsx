@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Check,
@@ -7,6 +7,7 @@ import {
   Copy,
   EyeOff,
   Globe,
+  ImagePlus,
   Link2,
   ListTree,
   Plus,
@@ -14,6 +15,8 @@ import {
   X,
 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { getSupabase } from '@/lib/supabase'
+import { imageFileError, MEDIA_BUCKETS, uploadImage } from '@/lib/media'
 import { CalendarClock } from 'lucide-react'
 import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
 import { updateTournament } from './updateTournament'
@@ -66,6 +69,79 @@ function useTournamentInvalidation(tournamentId: string) {
     void queryClient.invalidateQueries({ queryKey: ['panel', 'invites', tournamentId] })
     void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournamentId] })
   }
+}
+
+/**
+ * Banner del torneo: la imagen de cabecera que el panel muestra arriba del nombre.
+ *
+ * La ruta se guarda en la fila (`tournaments.banner_path`) y la escritura la permite la RLS de
+ * `tournaments` —sólo quien administra el torneo—; Storage repite la regla por carpeta. No hay RPC
+ * porque no hay nada que decidir: el constraint de la tabla valida que la ruta sea de este torneo.
+ */
+export function TournamentBanner({ tournament }: { tournament: TournamentDetail }) {
+  const notice = useFeedback()
+  const invalidateAll = useTournamentInvalidation(tournament.id)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function upload(file: File) {
+    const problem = imageFileError(file)
+    if (problem) {
+      notice.announce({ tone: 'error', message: problem })
+      return
+    }
+    setBusy(true)
+    try {
+      const path = await uploadImage(MEDIA_BUCKETS.tournamentBanner, tournament.id, file)
+      const { error } = await getSupabase()
+        .from('tournaments')
+        .update({ banner_path: path })
+        .eq('id', tournament.id)
+      if (error) throw error
+      invalidateAll()
+      notice.announce({ tone: 'success', message: 'Banner actualizado.' })
+    } catch {
+      notice.announce({ tone: 'error', message: 'No pudimos subir el banner.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <section aria-label="Banner del torneo" className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex items-center gap-2 text-sm text-frost">
+          <ImagePlus aria-hidden className="icon text-frost-dim" size={16} />
+          Banner
+          {tournament.banner_path ? <span className="text-frost-dim">cargado</span> : null}
+        </p>
+        <button
+          type="button"
+          className="control"
+          onClick={() => fileInput.current?.click()}
+          disabled={busy}
+        >
+          {busy ? 'Subiendo…' : tournament.banner_path ? 'Cambiar banner' : 'Agregar banner'}
+        </button>
+      </div>
+      <p className="text-sm text-frost-dim">
+        Se ve arriba del nombre, a todo el ancho. PNG, JPEG o WebP hasta 4 MB.
+      </p>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="sr-only"
+        aria-label="Archivo de banner del torneo"
+        onChange={(event) => {
+          const file = event.target.files?.[0]
+          event.target.value = ''
+          if (file) void upload(file)
+        }}
+      />
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+    </section>
+  )
 }
 
 /**

@@ -11,6 +11,7 @@ import {
   TournamentTimes,
   TournamentInvites,
   TournamentRegistrationSettings,
+  TournamentBanner,
 } from './TournamentSettings'
 import type { TournamentDetail } from './tournamentDetail'
 
@@ -73,6 +74,9 @@ export function TournamentEditDialog({
               onCancel={onClose}
               onDone={onClose}
             />
+            <hr className="rule" />
+            {/* La imagen de cabecera es un dato del torneo: se carga donde se cargan los datos. */}
+            <TournamentBanner tournament={tournament} />
             <hr className="rule" />
             {/* Publicación y ventana de inscripción: son datos del torneo, no una sección aparte. */}
             <TournamentRegistrationSettings tournament={tournament} />

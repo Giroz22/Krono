@@ -2562,3 +2562,51 @@
     }
   }
 }
+
+  /* Cabecera con banner (DESIGN.md § Cabecera con banner).
+     La foto ocupa la franja de arriba y el degradado la funde con el fondo de la página: la
+     información empieza recién donde el degradado arranca, nunca sobre la imagen. */
+  .banner-header {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 240px;
+    border-radius: var(--radius-panel, 0.75rem);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .banner-header__image {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .banner-header__fade {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: -1;
+    height: 96px;
+    background: linear-gradient(to bottom, transparent, var(--surface-base));
+    pointer-events: none;
+  }
+
+  .banner-header__content {
+    position: relative;
+    padding-block-start: 1.5rem;
+  }
+
+  @media (max-width: 639px) {
+    .banner-header {
+      min-height: 180px;
+    }
+
+    .banner-header__fade {
+      height: 80px;
+    }
+  }

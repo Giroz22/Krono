@@ -16,6 +16,8 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { ActionFeedback } from '@/components/ActionFeedback'
+import { BannerHeader } from '@/components/BannerHeader'
+import { MEDIA_BUCKETS } from '@/lib/media'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { StatusChip } from '@/components/StatusChip'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
@@ -184,6 +186,8 @@ export function PanelTournamentPage() {
         </div>
       ) : null}
 
+      {/* Con banner, el nombre y los datos arrancan donde empieza el degradado (DESIGN.md). */}
+      <BannerHeader bucket={MEDIA_BUCKETS.tournamentBanner} path={tournament.banner_path}>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <h1
           ref={headingRef}
@@ -231,6 +235,7 @@ export function PanelTournamentPage() {
           <StatusChip status={tournament.status} />
         </li>
       </ul>
+      </BannerHeader>
 
       {/* El torneo se lee en capas: equipos, cómo se juega y —cuando exista el plantel— quiénes
           juegan. Las pestañas cambian la vista sin salir del torneo. */}
