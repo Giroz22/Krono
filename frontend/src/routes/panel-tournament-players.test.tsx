@@ -221,9 +221,13 @@ describe('deportistas del torneo', () => {
     )
     await userEvent.click(within(dialog).getByRole('button', { name: 'Invitar' }))
 
-    await waitFor(() => {
-      expect(client.rpcCalls.some((call) => call.name === 'invite_player_by_email')).toBe(true)
-    })
+    // En CI el tipeo y el clic pueden pasar del segundo por defecto de `waitFor`.
+    await waitFor(
+      () => {
+        expect(client.rpcCalls.some((call) => call.name === 'invite_player_by_email')).toBe(true)
+      },
+      { timeout: 4000 },
+    )
     expect(
       client.rpcCalls.find((call) => call.name === 'invite_player_by_email')?.args,
     ).toMatchObject({ p_player_id: 'p1', p_email: 'ana@krono.test' })
