@@ -2,8 +2,10 @@
  * Cliente de Supabase falso para los tests de interfaz.
  *
  * No se invoca la base real: cada test declara qué devuelve cada tabla y cada RPC. El fake
- * entiende solo la forma de encadenado que usa la app (select/eq/in/order/limit/update/maybeSingle)
- * y registra las escrituras para poder afirmarlas.
+ * entiende solo la forma de encadenado que usa la app (select/eq/neq/in/order/limit/update/
+ * maybeSingle) y registra las escrituras para poder afirmarlas. También expone `channel`, un canal
+ * de Realtime que se suscribe al instante: las pantallas que escuchan cambios se montan sin tocar
+ * la red.
  */
 
 type Row = Record<string, unknown>
@@ -48,6 +50,11 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
 
     eq(column: string, value: unknown): this {
       this.filters.push((row) => row[column] === value)
+      return this
+    }
+
+    neq(column: string, value: unknown): this {
+      this.filters.push((row) => row[column] !== value)
       return this
     }
 
@@ -104,11 +111,27 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
     }
   }
 
+  const channels: string[] = []
+
   return {
     writes,
     rpcCalls,
     uploads,
     removals,
+    channels,
+    /** Canal de Realtime de mentira: encadenable, se suscribe al instante y se puede quitar. */
+    channel(name: string) {
+      channels.push(name)
+      const api = {
+        on: () => api,
+        subscribe(callback?: (status: string) => void) {
+          callback?.('SUBSCRIBED')
+          return api
+        },
+      }
+      return api
+    },
+    removeChannel: async () => 'ok',
     from(table: string) {
       return new FakeQuery(table, normalize(config.tables?.[table]))
     },

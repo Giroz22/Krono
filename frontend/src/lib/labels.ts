@@ -176,7 +176,8 @@ const scheduleDayFormatter = new Intl.DateTimeFormat('es', {
 })
 
 /**
- * Fecha sin zona a partir del texto de la base (`2027-03-14T09:00:00`).
+ * Fecha sin zona a partir del texto de la base (`2027-03-14T09:00:00`, o `2027-03-14` en una
+ * columna `date`).
  *
  * Se arma como UTC para que el valor no dependa del huso de quien mira ni del de la máquina que
  * corre los tests. Devuelve `null` si el texto no tiene la forma esperada.
@@ -184,6 +185,7 @@ const scheduleDayFormatter = new Intl.DateTimeFormat('es', {
 export function wallClockDate(value: string | null): Date | null {
   if (!value) return null
   const naive = value.replace(' ', 'T').slice(0, 19)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(naive)) return new Date(`${naive}T00:00:00Z`)
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/.test(naive)) return null
   return new Date(`${naive}Z`)
 }

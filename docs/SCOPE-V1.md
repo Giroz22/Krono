@@ -93,6 +93,14 @@ puntos) no se inventa: se agrega como decisión de producto explícita.
 
 - Fixture, resultados, tabla y sanciones consultables sin cuenta.
 - El organizador decide si el torneo es público.
+- La ficha pública del torneo muestra **todo lo que muestra la mesa, en modo lectura**: datos,
+  canchas y días, equipos, fixture, partidos, planteles, posiciones y estadísticas. Un partido en
+  curso se sigue en tiempo real (marcador, reloj, período, goles y faltas), con el mismo tablero que
+  ve la mesa sin sus controles.
+- La navegación del sitio —entre la marca y la cuenta— lista los torneos publicados para elegir
+  cuál mirar sin volver a la portada.
+- Sin cuenta no hay ninguna acción: operar un partido, editar el torneo o un plantel vive en el
+  panel detrás de la sesión, y la RLS es el límite real.
 
 ### 7. Idioma
 

@@ -4,6 +4,7 @@ import { CalendarClock, ChevronLeft, TriangleAlert } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { PublicMatchBoard } from '@/features/tournaments/PublicMatchBoard'
+import { PublicTournamentsMenu } from '@/features/tournaments/PublicTournamentsMenu'
 import { matchesOverviewQuery } from '@/features/tournaments/overview'
 import { publicTournamentBySlugQuery } from '@/features/tournaments/publicTournament'
 import { teamsQuery } from '@/features/tournaments/teams'
@@ -35,7 +36,7 @@ export function PublicMatchPage() {
   )
 
   const shell = (children: React.ReactNode) => (
-    <AppShell>
+    <AppShell headerNav={<PublicTournamentsMenu />}>
       <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8">
         {back}
         <div className="mt-4">{children}</div>

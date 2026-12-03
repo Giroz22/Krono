@@ -17,6 +17,10 @@ describe('horario de sede', () => {
     expect(scheduleDayLabel('2027-03-14T09:00:00')).toContain('14 mar')
   })
 
+  it('lee una fecha sin hora, como la de los días de juego', () => {
+    expect(scheduleDayLabel('2027-03-14')).toContain('14 mar')
+  })
+
   it('sin horario lo dice en palabras', () => {
     expect(scheduleTimeLabel(null)).toBe('Sin programar')
     expect(scheduleDayLabel(null)).toBe('Sin programar')

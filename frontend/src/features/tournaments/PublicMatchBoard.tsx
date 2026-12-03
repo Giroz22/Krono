@@ -8,6 +8,7 @@ import {
   liveTotalMs,
   matchClockQuery,
   matchEventsQuery,
+  offensesQuery,
 } from './liveMatch'
 import { useMatchRealtime } from './liveRealtime'
 import { playersQuery } from './players'
@@ -35,6 +36,8 @@ export function PublicMatchBoard({
   const clock = useQuery(matchClockQuery(match.id))
   const events = useQuery(matchEventsQuery(match.id))
   const players = useQuery(playersQuery(match.tournament_id))
+  // El catálogo de infracciones (17.7.1) es público: la tribuna lee «Retrasar el juego», no «16.3.3».
+  const offenses = useQuery(offensesQuery())
 
   const [now, setNow] = useState(() => Date.now())
   const running = clock.data?.clock_state === 'running'
@@ -134,7 +137,9 @@ export function PublicMatchBoard({
                 P{event.period}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="text-frost">{eventLabel(event.kind, event)}</span>
+                <span className="text-frost">
+                  {eventLabel(event.kind, event, offenseLabel(offenses.data ?? [], event))}
+                </span>
                 {event.player_id ? (
                   <span className="text-frost-dim">
                     {' · '}
@@ -171,16 +176,29 @@ function playerName(
   return [player.last_name, player.first_name].filter(Boolean).join(', ')
 }
 
+/** Nombre de la infracción registrada: el catálogo primero y, si no está, la descripción libre. */
+function offenseLabel(
+  catalog: { code: string; label: string }[],
+  event: { offense_code: string | null; note: string | null },
+): string | null {
+  const known = event.offense_code
+    ? catalog.find((offense) => offense.code === event.offense_code)?.label
+    : null
+  return known ?? event.note ?? null
+}
+
 /** Cómo se lee cada evento en la tribuna: sin códigos, sin la palabra «evento». */
 function eventLabel(
   kind: 'goal' | 'penalty' | 'expulsion' | 'timeout' | 'foul',
   event: { is_penalty: boolean; is_expulsion: boolean; duration_minutes: number | null },
+  offense: string | null,
 ): string {
   if (kind === 'goal') return 'Gol'
   if (kind === 'timeout') return 'Tiempo muerto'
   if (kind === 'expulsion') return 'Expulsión'
 
   const parts = ['Falta']
+  if (offense) parts.push(offense)
   if (event.is_penalty) parts.push('penal')
   if (event.is_expulsion) parts.push('expulsión')
   if (event.duration_minutes !== null) parts.push(`${event.duration_minutes} min`)

@@ -21,9 +21,15 @@ import {
 export function TournamentStats({
   tournamentId,
   slug,
+  scope = 'panel',
 }: {
   tournamentId: string
   slug: string
+  /**
+   *Desde dónde se mira: la mesa abre la ficha del deportista (`panel`) y el público no tiene ficha
+   * pública todavía, así que la fila se queda sin destino en vez de mandar a una ruta con sesión.
+   */
+  scope?: 'panel' | 'public'
 }) {
   const players = useQuery(playersQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
@@ -80,6 +86,7 @@ export function TournamentStats({
         rows={scorers}
         unit="goles"
         slug={slug}
+        scope={scope}
         format={(value) => String(value)}
       />
       <Ranking
@@ -87,6 +94,7 @@ export function TournamentStats({
         rows={foulers}
         unit="faltas"
         slug={slug}
+        scope={scope}
         format={(value) => String(value)}
       />
       <Ranking
@@ -94,6 +102,7 @@ export function TournamentStats({
         rows={expelled}
         unit="expulsiones"
         slug={slug}
+        scope={scope}
         format={(value) => String(value)}
       />
 
@@ -124,12 +133,14 @@ function Ranking({
   rows,
   unit,
   slug,
+  scope,
   format,
 }: {
   title: string
   rows: PlayerRankRow[]
   unit: string
   slug: string
+  scope: 'panel' | 'public'
   format: (value: number) => string
 }) {
   return (
@@ -139,13 +150,9 @@ function Ranking({
         <p className="mt-2 text-sm text-frost-dim">Sin {unit} registradas.</p>
       ) : (
         <ul className="mt-2">
-          {rows.map((row) => (
-            <li key={row.player.id} className="border-b border-emerald/10 last:border-b-0">
-              <Link
-                to="/panel/torneos/$slug/jugadores/$playerId"
-                params={{ slug, playerId: row.player.id }}
-                className="row-button"
-              >
+          {rows.map((row) => {
+            const content = (
+              <>
                 <span className="truncate">
                   <span className="tabular-nums text-frost-dim">#{row.player.cap_number}</span>{' '}
                   {row.player.first_name}
@@ -153,9 +160,25 @@ function Ranking({
                 </span>
                 <span className="row-button__meta">{row.teamName}</span>
                 <span className="tabular-nums font-semibold text-frost">{format(row.value)}</span>
-              </Link>
-            </li>
-          ))}
+              </>
+            )
+
+            return (
+              <li key={row.player.id} className="border-b border-emerald/10 last:border-b-0">
+                {scope === 'public' ? (
+                  <div className="row-button row-button--static">{content}</div>
+                ) : (
+                  <Link
+                    to="/panel/torneos/$slug/jugadores/$playerId"
+                    params={{ slug, playerId: row.player.id }}
+                    className="row-button"
+                  >
+                    {content}
+                  </Link>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>

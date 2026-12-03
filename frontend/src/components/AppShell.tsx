@@ -31,6 +31,7 @@ export function AppShell({
   navState,
   header = true,
   showBrand = true,
+  headerNav,
   headerEnd = true,
   footer = true,
 }: {
@@ -45,6 +46,8 @@ export function AppShell({
   header?: boolean
   /** Falso cuando la marca ya está en el riel: el encabezado no la repite. */
   showBrand?: boolean
+  /** Navegación del sitio público (lista de torneos), entre la marca y la cuenta. */
+  headerNav?: ReactNode
   /** Falso cuando la apariencia y la cuenta viven en el riel. */
   headerEnd?: boolean
   /** Falso en el área privada: el pie del sitio no se repite adentro del producto. */
@@ -63,7 +66,7 @@ export function AppShell({
         <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-5 sm:px-8">
           {header ? (
             <>
-              <SiteHeader navToggle={navToggle} brand={showBrand} end={headerEnd} />
+              <SiteHeader navToggle={navToggle} nav={headerNav} brand={showBrand} end={headerEnd} />
 
               <hr className="rule" />
             </>

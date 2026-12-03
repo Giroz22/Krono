@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useId } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase'
 import { matchClockQuery, matchEventsQuery } from './liveMatch'
@@ -16,9 +16,15 @@ import { matchClockQuery, matchEventsQuery } from './liveMatch'
  *
  * Si Realtime no está disponible —tabla sin publicar, red caída—, el latido del `refetchInterval`
  * sigue trayendo la verdad. El panel degrada a consultas periódicas, no a un reloj congelado.
+ *
+ * **Un canal por componente, no por partido**: el cliente de Supabase devuelve la misma instancia
+ * para un mismo nombre de canal, y agregarle callbacks cuando ya está suscripto rompe
+ * (`cannot add postgres_changes callbacks … after subscribe()`). La ficha pública monta el tablero
+ * y la lista al mismo tiempo, así que cada hook estrena su propio nombre con `useId`.
  */
 export function useMatchRealtime(matchId: string, tournamentId: string): void {
   const queryClient = useQueryClient()
+  const instance = useChannelInstance()
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
@@ -31,7 +37,7 @@ export function useMatchRealtime(matchId: string, tournamentId: string): void {
     }
 
     const channel = client
-      .channel(`match:${matchId}`)
+      .channel(`match:${matchId}:${instance}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'matches', filter: `id=eq.${matchId}` },
@@ -49,7 +55,7 @@ export function useMatchRealtime(matchId: string, tournamentId: string): void {
     return () => {
       void client.removeChannel(channel)
     }
-  }, [matchId, tournamentId, queryClient])
+  }, [matchId, tournamentId, instance, queryClient])
 }
 
 /**
@@ -61,6 +67,7 @@ export function useMatchRealtime(matchId: string, tournamentId: string): void {
  */
 export function useTournamentMatchesRealtime(tournamentId: string): void {
   const queryClient = useQueryClient()
+  const instance = useChannelInstance()
 
   useEffect(() => {
     if (!isSupabaseConfigured || tournamentId === '') return
@@ -71,7 +78,7 @@ export function useTournamentMatchesRealtime(tournamentId: string): void {
     }
 
     const channel = client
-      .channel(`tournament-matches:${tournamentId}`)
+      .channel(`tournament-matches:${tournamentId}:${instance}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'matches', filter: `tournament_id=eq.${tournamentId}` },
@@ -94,5 +101,10 @@ export function useTournamentMatchesRealtime(tournamentId: string): void {
     return () => {
       void client.removeChannel(channel)
     }
-  }, [tournamentId, queryClient])
+  }, [tournamentId, instance, queryClient])
+}
+
+/** Sufijo estable por componente: dos suscripciones al mismo dato no comparten canal. */
+function useChannelInstance(): string {
+  return useId().replace(/[^a-zA-Z0-9]/g, '')
 }

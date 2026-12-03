@@ -9,8 +9,15 @@ import { useId, useState, type ReactNode } from 'react'
  */
 export type TournamentTab = { id: string; label: string; content: ReactNode }
 
-export function TournamentTabs({ tabs }: { tabs: TournamentTab[] }) {
-  const [active, setActive] = useState(tabs[0]?.id ?? '')
+export function TournamentTabs({
+  tabs,
+  initial,
+}: {
+  tabs: TournamentTab[]
+  /** Pestaña con la que se entra; por defecto, la primera. */
+  initial?: string
+}) {
+  const [active, setActive] = useState(initial ?? tabs[0]?.id ?? '')
   const id = useId()
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0]
 

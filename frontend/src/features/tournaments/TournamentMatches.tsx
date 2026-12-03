@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Swords } from 'lucide-react'
@@ -15,6 +15,10 @@ import { teamsQuery } from './teams'
  * Por ahora muestra lo que la base ya sabe: quién juega, en qué ronda, si está programado y —cuando
  * la mesa lo cargue— el resultado. El reloj y el marcador se refrescan por Realtime: la lista escucha
  * los cambios del torneo en vez de consultar cada segundo (`docs/SCOPE-V1.md` §4.0).
+ *
+ * Mientras hay un partido corriendo, el reloj de esa fila **interpola** entre muestras igual que el
+ * tablero: si no, la lista y la franja *En vivo* de la ficha pública mostrarían dos tiempos distintos
+ * del mismo partido.
  */
 export function TournamentMatches({
   tournamentId,
@@ -38,6 +42,17 @@ export function TournamentMatches({
   const names = useMemo(() => new Map(teamList.map((team) => [team.id, team.name])), [teamList])
   const list = matches.data ?? []
   const byId = new Map(list.map((match) => [match.id, match]))
+  const anyRunning = list.some((match) => match.clock_state === 'running')
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    if (!anyRunning) return
+    setNow(Date.now())
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [anyRunning])
+
+  const sampledAt = matches.dataUpdatedAt
   const lastRound = list.some((match) => match.phase === 'playoff')
     ? Math.max(...list.filter((match) => match.phase === 'playoff').map((match) => match.round))
     : 0
@@ -97,7 +112,9 @@ export function TournamentMatches({
                     </span>
                   ) : null}
                   {running || match.clock_state === 'paused' ? (
-                    <span className="tabular-nums text-gold">{clockLabel(match.elapsed_ms ?? 0)}</span>
+                    <span className="tabular-nums text-gold">
+                      {clockLabel(rowElapsed(match, sampledAt, now))}
+                    </span>
                   ) : null}
                   <span>{scheduleLabel(match)}</span>
                 </span>
@@ -130,6 +147,13 @@ export function TournamentMatches({
 
     </section>
   )
+}
+
+/** Tiempo de juego de la fila: la muestra del servidor más lo corrido desde que llegó. */
+function rowElapsed(match: MatchOverview, sampledAt: number, now: number): number {
+  const elapsed = match.elapsed_ms ?? 0
+  if (match.clock_state !== 'running') return elapsed
+  return elapsed + Math.max(0, now - sampledAt)
 }
 
 function phaseLabel(match: MatchOverview): string {

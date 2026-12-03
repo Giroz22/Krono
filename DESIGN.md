@@ -428,17 +428,38 @@ abrirse y vuelve al disparador al cancelar.
 La confirmación se anuncia con `role="status"` y se va sola; el error usa `role="alert"` y se queda
 hasta la acción siguiente. Es el mismo bloque que `.auth-alert` usa en las pantallas de acceso.
 
-**Encabezado (`.site-header`).** Uno solo para la portada, pero **no para el área privada**. Dos
-zonas y nada más: a la izquierda la marca (KRONO con el punto dorado, como enlace a la portada) y a
-la derecha **una sola pieza**: la entrada de cuenta, con o sin sesión. La apariencia no es un
-control suelto del encabezado: vive dentro de esa entrada, igual que en el riel. En el área privada de escritorio no
+**Encabezado (`.site-header`).** Uno solo para el sitio público —portada, torneo y partido—, pero
+**no para el área privada**. Tres zonas: a la izquierda la marca (KRONO con el punto dorado, como
+enlace a la portada); en el medio la navegación de torneos publicados; a la derecha **una sola
+pieza**, la entrada de cuenta con o sin sesión. La apariencia no es un control suelto del
+encabezado: vive dentro de esa entrada, igual que en el riel. En el área privada de escritorio no
 hay encabezado: la marca, el control del riel, la apariencia y la cuenta viven en el riel, y el
 contenido arranca en el borde superior de la ventana. Abajo de 1024 px el riel está fuera de
 pantalla, así que vuelve un encabezado **mínimo** —control del riel (`.nav-toggle`) antes de la
 marca, y nada más—: la apariencia y la cuenta siguen en el pie del riel, adentro del overlay. Una
-sola fila de 72 px de alto: la marca no se comprime y el resto sí. No lleva navegación de secciones
-—la sección activa se marca en el riel y en el contenido— ni rótulos de disciplina. Sin sesión, la
-derecha termina en `Entrar`; con sesión, en la entrada de cuenta.
+sola fila de 72 px de alto: la marca no se comprime y el resto sí. La navegación del encabezado es
+**de sitios, no de secciones**: solo existe sin sesión o con ella, en las rutas públicas, y nunca
+aparece en el área privada —ahí el apartado activo se marca en el riel y en el contenido— ni lleva
+rótulos de disciplina. A 390 la fila entra con las dos píldoras apretadas (padding y gaps
+menores): la marca no se toca y ningún nombre se corta.
+
+**Navegación de torneos (`.site-nav`, `.site-nav__trigger`, `.site-nav__menu`).** La misma píldora
+que la entrada de cuenta —icono de copa, la palabra *Torneos*, chevron de 16 px— porque son las dos
+piezas de una misma fila, y su menú es la lista de torneos publicados: nombre, categoría y fechas,
+un enlace real por torneo. El que se está mirando se marca con el punto neón, el nombre en `accent`
+y `aria-current="page"`; los demás reservan el punto vacío para que la lista no cambie de ancho. No
+hay un destino «todos los torneos» aparte: la portada ya los muestra y duplicarlo sería dos piezas
+para la misma función. `aria-haspopup`/`aria-expanded`, foco al primer destino, Escape, clic afuera
+y vuelta al disparador —igual que la entrada de cuenta—; no es `role="menu"` porque no promete el
+patrón completo. El menú cuelga del disparador a 22 rem y a 390 se ancla a la ventana (izquierda y
+derecha de 20 px) para no salirse por la derecha. Sin torneos publicados lo dice en una frase; no
+hay lista vacía ni esqueletos.
+
+**Franja en vivo (`.panel` + fila).** En la ficha pública del torneo, arriba de las pestañas: una
+franja por partido en juego —nunca una caja vacía— con el rótulo *En vivo* en `neon`, los equipos,
+el marcador, el reloj y la cancha, y toda la fila como enlace a la pantalla del partido. El reloj
+**interpola** entre muestras del servidor igual que el tablero, y la misma regla vale para la fila de
+la lista de partidos: dos relojes del mismo partido no pueden discrepar en la misma pantalla.
 
 **Entrada de cuenta (`.account-trigger`, `.account-menu`).** Único control de la persona, igual con
 sesión y sin ella: el disparador es una píldora con avatar de 32 px, nombre visible y chevron; sin

@@ -1,20 +1,59 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarDays, ChevronLeft, MapPin, TriangleAlert } from 'lucide-react'
+import {
+  CalendarDays,
+  CalendarRange,
+  ChevronLeft,
+  LayoutGrid,
+  MapPin,
+  Network,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
+import { StatusChip } from '@/components/StatusChip'
+import { PublicLiveNow } from '@/features/tournaments/PublicLiveNow'
+import { PublicTournamentsMenu } from '@/features/tournaments/PublicTournamentsMenu'
+import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
 import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
+import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentStandings } from '@/features/tournaments/TournamentStandings'
-import { publicTournamentBySlugQuery, type PublicTournament } from '@/features/tournaments/publicTournament'
+import { TournamentStats } from '@/features/tournaments/TournamentStats'
+import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
+import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
+import {
+  activeCourtNames,
+  tournamentCourtsQuery,
+  tournamentDaysQuery,
+} from '@/features/tournaments/schedule'
+import {
+  publicTournamentBySlugQuery,
+  type PublicTournament,
+} from '@/features/tournaments/publicTournament'
 import { isSupabaseConfigured } from '@/lib/supabase'
-import { categoryLabel, dateRangeLabel, formatLabel, statusLabel } from '@/lib/labels'
+import {
+  categoryLabel,
+  dateRangeLabel,
+  formatLabel,
+  scheduleDayLabel,
+  wallClockDate,
+} from '@/lib/labels'
 
 /**
  * Ficha pública del torneo: lo que ve alguien que abre el link sin cuenta.
  *
- * Muestra lo que ya es público —datos del torneo, fixture, resultados y el reloj de lo que está en
- * juego— y nada más. No hay controles ni acciones: eso vive en el panel, detrás de la sesión de la
- * mesa. La RLS es el límite: si el torneo no es público, esta pantalla dice que no lo encontró.
+ * Muestra **todo lo que la mesa ve** —datos, equipos, fixture, partidos, planteles, posiciones y
+ * estadísticas— sin un solo control: operar el torneo vive en el panel, detrás de la sesión. Las
+ * piezas son las mismas del panel, montadas en modo lectura (`canManage={false}`), así que una
+ * pantalla no dice una cosa y la otra dice otra.
+ *
+ * Arriba de las pestañas va lo que está pasando: si hay un partido corriendo, la franja *En vivo*
+ * lleva el marcador y el reloj antes de que nadie elija nada. La pestaña inicial es *Partidos*
+ * —es lo que se viene a ver— y el resto está a un clic.
+ *
+ * Los planteles son información del torneo por decisión de la RLS: nombre, gorro y capitanías,
+ * nunca datos de contacto. Si el torneo no es público, esta pantalla dice que no lo encontró.
  */
 export function PublicTournamentPage() {
   const { slug } = useParams({ from: '/torneos/$slug' })
@@ -27,117 +66,164 @@ export function PublicTournamentPage() {
     </Link>
   )
 
+  const shell = (children: React.ReactNode) => (
+    <AppShell headerNav={<PublicTournamentsMenu />}>
+      <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
+        {back}
+        <div className="mt-4">{children}</div>
+      </main>
+    </AppShell>
+  )
+
   if (!isSupabaseConfigured) {
-    return (
-      <AppShell>
-        <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-          {back}
-          <div className="mt-4">
-            <StatePanel
-              icon={TriangleAlert}
-              label="Configuración"
-              title="Este sitio todavía no está conectado a su base de datos."
-            />
-          </div>
-        </main>
-      </AppShell>
+    return shell(
+      <StatePanel
+        icon={TriangleAlert}
+        label="Configuración"
+        title="Este sitio todavía no está conectado a su base de datos."
+      />,
     )
   }
 
   if (tournament.isPending) {
-    return (
-      <AppShell>
-        <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-          {back}
-          <div className="mt-4">
-            <LoadingPanel label="Cargando el torneo…" />
-          </div>
-        </main>
-      </AppShell>
-    )
+    return shell(<LoadingPanel label="Cargando el torneo…" />)
   }
 
   if (tournament.isError) {
-    return (
-      <AppShell>
-        <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-          {back}
-          <div className="mt-4">
-            <StatePanel
-              icon={TriangleAlert}
-              label="Error"
-              title="No pudimos cargar el torneo."
-              action={
-                <button type="button" className="control" onClick={() => void tournament.refetch()}>
-                  Reintentar
-                </button>
-              }
-            />
-          </div>
-        </main>
-      </AppShell>
+    return shell(
+      <StatePanel
+        icon={TriangleAlert}
+        label="Error"
+        title="No pudimos cargar el torneo."
+        action={
+          <button type="button" className="control" onClick={() => void tournament.refetch()}>
+            Reintentar
+          </button>
+        }
+      />,
     )
   }
 
   if (!tournament.data) {
-    return (
-      <AppShell>
-        <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-          {back}
-          <div className="mt-4">
-            <StatePanel
-              icon={MapPin}
-              label="Sin resultados"
-              title="No encontramos ese torneo."
-              action={
-                <Link to="/" className="control">
-                  Ver los torneos publicados
-                </Link>
-              }
-            />
-          </div>
-        </main>
-      </AppShell>
+    return shell(
+      <StatePanel
+        icon={MapPin}
+        label="Sin resultados"
+        title="No encontramos ese torneo."
+        action={
+          <Link to="/" className="control">
+            Ver los torneos publicados
+          </Link>
+        }
+      />,
     )
   }
 
-  return (
-    <AppShell>
-      <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-        {back}
-        <PublicTournamentHeader tournament={tournament.data} />
-        <section aria-label="Posiciones" className="mt-8">
-          <TournamentStandings
-            tournamentId={tournament.data.id}
-            order={tournament.data.standings_order}
-            points={tournament.data}
-          />
-        </section>
-        <TournamentMatches tournamentId={tournament.data.id} slug={slug} scope="public" />
-      </main>
-    </AppShell>
+  const data = tournament.data
+
+  return shell(
+    <>
+      <PublicTournamentHeader tournament={data} />
+      <PublicLiveNow tournamentId={data.id} slug={slug} />
+      <TournamentTabs
+        initial="partidos"
+        tabs={[
+          {
+            id: 'partidos',
+            label: 'Partidos',
+            content: <TournamentMatches tournamentId={data.id} slug={slug} scope="public" />,
+          },
+          {
+            id: 'posiciones',
+            label: 'Posiciones',
+            content: (
+              <TournamentStandings
+                tournamentId={data.id}
+                order={data.standings_order}
+                points={data}
+              />
+            ),
+          },
+          {
+            id: 'fixture',
+            label: 'Fixture',
+            content: <TournamentFixture tournamentId={data.id} canManage={false} />,
+          },
+          {
+            id: 'equipos',
+            label: 'Equipos',
+            content: <TournamentTeams tournamentId={data.id} canManage={false} />,
+          },
+          {
+            id: 'deportistas',
+            label: 'Deportistas',
+            content: (
+              <TournamentPlayers tournamentId={data.id} slug={slug} canManage={false} />
+            ),
+          },
+          {
+            id: 'estadisticas',
+            label: 'Estadísticas',
+            content: <TournamentStats tournamentId={data.id} slug={slug} scope="public" />,
+          },
+        ]}
+      />
+    </>,
   )
 }
 
 function PublicTournamentHeader({ tournament }: { tournament: PublicTournament }) {
   return (
-    <header className="mt-4">
+    <header>
       <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
       <h1 className="screen-title rise mt-1">{tournament.name}</h1>
-      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-frost-dim">
-        <span className="flex items-center gap-1.5">
-          <CalendarDays aria-hidden className="icon" size={14} />
-          {dateRangeLabel(tournament.starts_on, tournament.ends_on)}
-        </span>
-        {tournament.venue ? (
-          <span className="flex items-center gap-1.5">
-            <MapPin aria-hidden className="icon" size={14} />
-            {tournament.venue}
-          </span>
-        ) : null}
-        <span>{formatLabel(tournament.format)}</span>
-        <span>{statusLabel(tournament.status)}</span>
-      </p>
+      <ul className="rise mt-4 flex flex-wrap items-center gap-x-6 gap-y-2" style={{ animationDelay: '90ms' }}>
+        <Fact icon={CalendarRange} text={dateRangeLabel(tournament.starts_on, tournament.ends_on)} />
+        <Fact icon={Network} text={formatLabel(tournament.format)} />
+        {tournament.venue ? <Fact icon={MapPin} text={tournament.venue} /> : null}
+        <ScheduleFacts tournamentId={tournament.id} />
+        <li className="flex items-center gap-2 text-sm text-frost-dim">
+          <StatusChip status={tournament.status} />
+        </li>
+      </ul>
     </header>
+  )
+}
+
+function Fact({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+  return (
+    <li className="flex items-center gap-2 text-sm text-frost-dim">
+      <Icon aria-hidden className="icon shrink-0" size={16} />
+      {text}
+    </li>
+  )
+}
+
+/**
+ * Canchas y días de juego: la información que explica por qué el fixture está donde está.
+ *
+ * Se consultan aparte porque son tablas propias y un torneo puede no haberlas cargado todavía. Sin
+ * filas no se dibuja nada: dos renglones vacíos es peor que no decir nada.
+ */
+function ScheduleFacts({ tournamentId }: { tournamentId: string }) {
+  const courts = useQuery(tournamentCourtsQuery(tournamentId))
+  const days = useQuery(tournamentDaysQuery(tournamentId))
+
+  const courtNames = activeCourtNames(courts.data ?? [])
+  const daysLabel = (days.data ?? [])
+    .filter((day) => wallClockDate(day.day) !== null)
+    .map((day) => scheduleDayLabel(day.day))
+    .join(' · ')
+
+  return (
+    <>
+      {courtNames.length > 0 ? (
+        <Fact
+          icon={LayoutGrid}
+          text={`${courtNames.length === 1 ? 'Cancha' : 'Canchas'}: ${courtNames.join(' · ')}`}
+        />
+      ) : null}
+      {daysLabel ? <Fact icon={CalendarDays} text={`Días: ${daysLabel}`} /> : null}
+    </>
   )
 }

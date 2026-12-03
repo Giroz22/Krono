@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { AppShell } from '@/components/AppShell'
 import { TournamentList, type TournamentListState } from '@/features/tournaments/TournamentList'
+import { PublicTournamentsMenu } from '@/features/tournaments/PublicTournamentsMenu'
 import { publicTournamentsQuery } from '@/features/tournaments/publicTournaments'
 import { isSupabaseConfigured } from '@/lib/supabase'
 
@@ -12,7 +13,7 @@ const facts = [
 
 export function HomePage() {
   return (
-    <AppShell>
+    <AppShell headerNav={<PublicTournamentsMenu />}>
       <main>
         <section className="grid gap-10 pt-10 sm:pt-14 lg:grid-cols-12 lg:items-start lg:gap-12">
           <div className="lg:col-span-7">
