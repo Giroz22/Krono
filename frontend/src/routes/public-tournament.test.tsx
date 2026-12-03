@@ -128,11 +128,11 @@ describe('ficha pública del torneo', () => {
     const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent)
     expect(tabs).toEqual([
       'Partidos',
-      'Posiciones',
-      'Fixture',
       'Equipos',
       'Deportistas',
       'Estadísticas',
+      'Fixture',
+      'Posiciones',
     ])
 
     expect(screen.queryByRole('button', { name: /agregar|editar|eliminar|borrar|guardar/i })).toBeNull()

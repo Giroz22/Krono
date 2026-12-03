@@ -177,8 +177,8 @@ describe('fixture del torneo', () => {
   it('las pestañas cambian la vista sin salir del torneo', async () => {
     renderDetail()
 
-    // Arranca en equipos: la lista de equipos, no los nodos del mapa.
-    expect(await screen.findByRole('tab', { name: 'Equipos' })).toHaveAttribute(
+    // Arranca en Partidos; el mapa se abre desde su pestaña.
+    expect(await screen.findByRole('tab', { name: 'Partidos' })).toHaveAttribute(
       'aria-selected',
       'true',
     )

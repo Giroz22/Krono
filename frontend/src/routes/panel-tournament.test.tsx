@@ -186,8 +186,8 @@ describe('/panel/torneos/$slug', () => {
     // Sin secciones que todavía no existen: ni tarjetas vacías ni un párrafo que las anuncie.
     expect(screen.queryByRole('heading', { name: /canchas/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /fixture/i })).not.toBeInTheDocument()
-    // Equipos sí existe desde esta entrega.
-    expect(screen.getByRole('heading', { name: /equipos/i })).toBeInTheDocument()
+    // Las secciones son pestañas de la cabecera: Equipos existe desde esta entrega.
+    expect(screen.getByRole('tab', { name: 'Equipos' })).toBeInTheDocument()
     // La vuelta al panel es navegación discreta, no la acción dominante: además del riel,
     // el contenido tiene su propio enlace de vuelta (en pantalla angosta el riel está cerrado).
     const back = within(screen.getByRole('main')).getByRole('link', { name: 'Torneos' })

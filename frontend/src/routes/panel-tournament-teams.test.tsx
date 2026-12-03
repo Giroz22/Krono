@@ -88,6 +88,12 @@ function teamsClient(
   })
 }
 
+/** Abre la pestaña Equipos: el torneo arranca en Partidos. */
+async function openTeams() {
+  await userEvent.click(await screen.findByRole('tab', { name: 'Equipos' }))
+  return screen
+}
+
 function renderDetail() {
   return renderRoute(
     {
@@ -122,6 +128,7 @@ describe('equipos del torneo', () => {
 
   it('la fila abre la página del equipo', async () => {
     const { router } = renderDetail()
+    await openTeams()
 
     const row = await screen.findByRole('link', { name: /Tiburones/ })
     await userEvent.click(row)
@@ -135,6 +142,7 @@ describe('equipos del torneo', () => {
     mocks.client = teamsClient([])
 
     renderDetail()
+    await openTeams()
 
     expect(await screen.findByText('Todavía no hay equipos.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Agregar equipo' })).toBeInTheDocument()
@@ -147,6 +155,7 @@ describe('equipos del torneo', () => {
     mocks.client = client
 
     renderDetail()
+    await openTeams()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Agregar equipo' }))
     await userEvent.type(screen.getByLabelText('Equipo'), 'Orcas')
@@ -167,6 +176,7 @@ describe('equipos del torneo', () => {
     })
 
     renderDetail()
+    await openTeams()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Agregar equipo' }))
     await userEvent.type(screen.getByLabelText('Equipo'), 'Tiburones')
@@ -187,6 +197,7 @@ describe('equipos del torneo', () => {
     })
 
     const { router } = renderDetail()
+    await openTeams()
 
     const section = await screen.findByRole('region', { name: /equipos/i })
     const row = await within(section).findByRole('link', { name: /Tiburones/ })

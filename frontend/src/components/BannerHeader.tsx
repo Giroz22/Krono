@@ -15,10 +15,16 @@ import { mediaUrl, type MediaBucket } from '@/lib/media'
 export function BannerHeader({
   bucket,
   path,
+  veilFrom = 'content',
   children,
 }: {
   bucket: MediaBucket
   path: string | null | undefined
+  /**
+   * Dónde arranca el degradado. `content` (por defecto) lo hace con la información; `tabs` lo
+   * baja hasta la barra de secciones del torneo, que es el borde de abajo de la foto.
+   */
+  veilFrom?: 'content' | 'tabs'
   children: ReactNode
 }) {
   const url = mediaUrl(bucket, path)
@@ -26,7 +32,7 @@ export function BannerHeader({
   if (!url) return <>{children}</>
 
   return (
-    <div className="banner-header">
+    <div className="banner-header" data-veil={veilFrom}>
       <div className="banner-header__band">
         {/* Decorativa: el nombre y los datos vienen abajo, en texto real. */}
         <img className="banner-header__image" src={url} alt="" aria-hidden />

@@ -21,7 +21,11 @@ import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
 import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentStandings } from '@/features/tournaments/TournamentStandings'
 import { TournamentStats } from '@/features/tournaments/TournamentStats'
-import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
+import {
+  TournamentTabList,
+  TournamentTabPanel,
+  type TournamentTab,
+} from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import {
   activeCourtNames,
@@ -129,64 +133,65 @@ export function PublicTournamentPage() {
 
   const data = tournament.data
 
+  // El mismo orden que el panel: lo que se juega, quiénes juegan, cómo rinden, cómo se cruzan y
+  // la tabla. Una sola regla para las dos caras del torneo.
+  const tabs: TournamentTab[] = [
+    {
+      id: 'partidos',
+      label: 'Partidos',
+      content: <TournamentMatches tournamentId={data.id} slug={slug} scope="public" />,
+    },
+    {
+      id: 'equipos',
+      label: 'Equipos',
+      content: (
+        <TournamentTeams tournamentId={data.id} slug={slug} scope="public" canManage={false} />
+      ),
+    },
+    {
+      id: 'deportistas',
+      label: 'Deportistas',
+      content: <TournamentPlayers tournamentId={data.id} slug={slug} canManage={false} />,
+    },
+    {
+      id: 'estadisticas',
+      label: 'Estadísticas',
+      content: <TournamentStats tournamentId={data.id} slug={slug} scope="public" />,
+    },
+    {
+      id: 'fixture',
+      label: 'Fixture',
+      content: <TournamentFixture tournamentId={data.id} canManage={false} />,
+    },
+    {
+      id: 'posiciones',
+      label: 'Posiciones',
+      content: (
+        <TournamentStandings tournamentId={data.id} order={data.standings_order} points={data} />
+      ),
+    },
+  ]
+  const active = tabs.some((tab) => tab.id === seccion) ? seccion! : tabs[0]!.id
+  const tabBaseId = `torneo-tabs-${data.id}`
+
   return shell(
     <>
-      <PublicTournamentHeader tournament={data} back={back} />
-      <PublicLiveNow tournamentId={data.id} slug={slug} />
-      <TournamentTabs
-        initial="partidos"
-        value={seccion}
-        // Igual que en el panel: la pestaña vive en la URL, así volver de un partido devuelve
-        // a donde estaba y el link se puede compartir abierto en la sección que importa.
-        onChange={(id) => void navigate({ search: { seccion: id }, replace: true })}
-        tabs={[
-          {
-            id: 'partidos',
-            label: 'Partidos',
-            content: <TournamentMatches tournamentId={data.id} slug={slug} scope="public" />,
-          },
-          {
-            id: 'posiciones',
-            label: 'Posiciones',
-            content: (
-              <TournamentStandings
-                tournamentId={data.id}
-                order={data.standings_order}
-                points={data}
-              />
-            ),
-          },
-          {
-            id: 'fixture',
-            label: 'Fixture',
-            content: <TournamentFixture tournamentId={data.id} canManage={false} />,
-          },
-          {
-            id: 'equipos',
-            label: 'Equipos',
-            content: (
-              <TournamentTeams
-                tournamentId={data.id}
-                slug={slug}
-                scope="public"
-                canManage={false}
-              />
-            ),
-          },
-          {
-            id: 'deportistas',
-            label: 'Deportistas',
-            content: (
-              <TournamentPlayers tournamentId={data.id} slug={slug} canManage={false} />
-            ),
-          },
-          {
-            id: 'estadisticas',
-            label: 'Estadísticas',
-            content: <TournamentStats tournamentId={data.id} slug={slug} scope="public" />,
-          },
-        ]}
+      <PublicTournamentHeader
+        tournament={data}
+        back={back}
+        tabs={
+          <TournamentTabList
+            tabs={tabs}
+            active={active}
+            // Igual que en el panel: la pestaña vive en la URL, así volver de un partido devuelve
+            // a donde estaba y el link se puede compartir abierto en la sección que importa.
+            onSelect={(id) => void navigate({ search: { seccion: id }, replace: true })}
+            baseId={tabBaseId}
+          />
+        }
       />
+      <PublicLiveNow tournamentId={data.id} slug={slug} />
+      <TournamentTabPanel tabs={tabs} active={active} baseId={tabBaseId} />
     </>,
     false,
   )
@@ -195,15 +200,22 @@ export function PublicTournamentPage() {
 function PublicTournamentHeader({
   tournament,
   back,
+  tabs,
 }: {
   tournament: PublicTournament
   back: React.ReactNode
+  /** La barra de secciones: es el borde de abajo de la foto, donde arranca el degradado. */
+  tabs: React.ReactNode
 }) {
   return (
     <header>
       {/* Con banner, la foto abre la pantalla y la vuelta queda debajo; sin banner, la vuelta
           arriba (DESIGN.md § Cabecera con banner). */}
-      <BannerHeader bucket={MEDIA_BUCKETS.tournamentBanner} path={tournament.banner_path}>
+      <BannerHeader
+        bucket={MEDIA_BUCKETS.tournamentBanner}
+        path={tournament.banner_path}
+        veilFrom="tabs"
+      >
         {back}
         <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
         <h1 className="screen-title rise mt-1">{tournament.name}</h1>
@@ -216,6 +228,8 @@ function PublicTournamentHeader({
             <StatusChip status={tournament.status} />
           </li>
         </ul>
+
+        <div className="banner-tabs">{tabs}</div>
       </BannerHeader>
     </header>
   )

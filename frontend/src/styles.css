@@ -2609,13 +2609,15 @@
      desnuda. La franja se sale del ancho de contenido con `100vw`; en el área privada se descuenta
      el riel (`--rail-offset`) para que quede centrada en la ventana y no corrida. */
   .banner-header {
+    --banner-tail: 2.25rem;
     position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
-    /* El alto de la foto es el aire que queda arriba de la información: así el bloque de datos
-       siempre se apoya sobre imagen, con texto o sin él, y la franja crece con la pantalla. */
-    padding-block-start: clamp(140px, 22vh, 340px);
+    /* El alto de la foto es el aire que queda arriba de la información y de la barra de secciones:
+       la franja crece con la pantalla y nunca tapa los datos. */
+    padding-block-start: clamp(180px, 26vh, 400px);
+    padding-block-end: var(--banner-tail);
     /* La franja arranca en el borde de arriba: se descuenta el aire que la página ya puso. */
     margin-block-start: calc(-1 * var(--page-block-start, 2.5rem));
     isolation: isolate;
@@ -2641,15 +2643,15 @@
 
   .banner-header__content {
     position: relative;
-    padding-block: 1.25rem 0.5rem;
+    /* La foto puede ser clara: una sombra suave sostiene el texto sin taparla. */
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
   }
 
-  /* El velo mide exactamente lo que mide la información y se sale a los bordes con la misma
-     cuenta que la franja: el degradado empieza donde empieza el texto. */
+  /* El velo de la información: la foto se funde con la página desde donde arranca el texto. */
   .banner-header__content::before {
     content: "";
     position: absolute;
-    inset-block: 0;
+    inset-block: 0 calc(-1 * var(--banner-tail));
     inset-inline-start: 0;
     z-index: -1;
     width: 100vw;
@@ -2658,9 +2660,36 @@
     pointer-events: none;
   }
 
+  /* En el torneo el degradado arranca más abajo, con la barra de secciones. */
+  .banner-header[data-veil="tabs"] .banner-header__content::before {
+    display: none;
+  }
+
+  /* La barra de secciones es el borde de abajo de la foto: el velo arranca acá y muere en el fondo
+     de la página, así que el degradado empieza con la navegación. */
+  .banner-header .banner-tabs {
+    position: relative;
+    margin-block-start: 2rem;
+  }
+
+  .banner-header .banner-tabs::before {
+    content: "";
+    position: absolute;
+    /* Empieza un poco antes de la barra: las etiquetas se apoyan ya sobre el degradado. */
+    inset-block-start: -1.5rem;
+    inset-block-end: calc(-1 * var(--banner-tail));
+    inset-inline-start: 0;
+    z-index: -1;
+    width: 100vw;
+    margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
+    background: linear-gradient(to bottom, transparent, var(--surface-base) 45%);
+    pointer-events: none;
+  }
+
   @media (max-width: 639px) {
     .banner-header {
-      padding-block-start: clamp(120px, 20vh, 240px);
+      --banner-tail: 1.75rem;
+      padding-block-start: clamp(150px, 24vh, 280px);
     }
   }
 

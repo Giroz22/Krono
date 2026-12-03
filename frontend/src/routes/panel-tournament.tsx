@@ -28,7 +28,11 @@ import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
 import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentStandings } from '@/features/tournaments/TournamentStandings'
 import { TournamentStats } from '@/features/tournaments/TournamentStats'
-import { TournamentTabs } from '@/features/tournaments/TournamentTabs'
+import {
+  TournamentTabList,
+  TournamentTabPanel,
+  type TournamentTab,
+} from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/labels'
 
@@ -171,11 +175,72 @@ export function PanelTournamentPage() {
   const VisibilityIcon = isPublic ? Eye : EyeOff
   const visibilityLabel = isPublic ? 'Visible al público' : 'No es visible al público'
 
+  // El orden de lectura del torneo: primero lo que se juega, después quiénes juegan, cómo rinde
+  // cada uno, cómo se cruzan y por último la tabla.
+  const tabs: TournamentTab[] = [
+    {
+      id: 'partidos',
+      label: 'Partidos',
+      content: <TournamentMatches tournamentId={tournament.id} slug={tournament.slug} />,
+    },
+    {
+      id: 'equipos',
+      label: 'Equipos',
+      content: (
+        <TournamentTeams
+          tournamentId={tournament.id}
+          slug={tournament.slug}
+          scope="panel"
+          canManage={canEdit}
+        />
+      ),
+    },
+    {
+      id: 'deportistas',
+      label: 'Deportistas',
+      content: (
+        <TournamentPlayers
+          tournamentId={tournament.id}
+          slug={tournament.slug}
+          canManage={canEdit}
+        />
+      ),
+    },
+    {
+      id: 'estadisticas',
+      label: 'Estadísticas',
+      content: <TournamentStats tournamentId={tournament.id} slug={tournament.slug} />,
+    },
+    {
+      id: 'fixture',
+      label: 'Fixture',
+      content: <TournamentFixture tournamentId={tournament.id} canManage={canEdit} />,
+    },
+    {
+      id: 'posiciones',
+      label: 'Posiciones',
+      content: (
+        <TournamentStandings
+          tournamentId={tournament.id}
+          order={tournament.standings_order}
+          points={tournament}
+        />
+      ),
+    },
+  ]
+  // La pestaña vive en la URL: es el único lugar donde sobrevive a irse y volver.
+  const active = tabs.some((tab) => tab.id === seccion) ? seccion! : tabs[0]!.id
+  const tabBaseId = `torneo-tabs-${tournament.id}`
+
   return (
     <div>
       {/* La vuelta y el aviso van dentro de la cabecera: con banner quedan debajo de la foto
           —arriba de la franja no hay nada—, y sin banner ocupan el lugar de siempre. */}
-      <BannerHeader bucket={MEDIA_BUCKETS.tournamentBanner} path={tournament.banner_path}>
+      <BannerHeader
+        bucket={MEDIA_BUCKETS.tournamentBanner}
+        path={tournament.banner_path}
+        veilFrom="tabs"
+      >
       {back}
 
       {created || updated ? (
@@ -236,73 +301,23 @@ export function PanelTournamentPage() {
           <StatusChip status={tournament.status} />
         </li>
       </ul>
+
+      {/* La barra es el borde de abajo de la foto: con banner, el degradado arranca acá. */}
+      <div className="banner-tabs">
+        <TournamentTabList
+          tabs={tabs}
+          active={active}
+          onSelect={(id) => void navigate({ search: { seccion: id }, replace: true })}
+          baseId={tabBaseId}
+        />
+      </div>
       </BannerHeader>
 
-      {/* El torneo se lee en capas: equipos, cómo se juega y —cuando exista el plantel— quiénes
-          juegan. Las pestañas cambian la vista sin salir del torneo. */}
       {editing ? (
         <TournamentEditDialog tournament={tournament} onClose={() => setEditing(false)} />
       ) : null}
 
-      <TournamentTabs
-        value={seccion}
-        // La pestaña viaja a la URL y reemplaza la entrada actual: retroceder desde una ficha o un
-        // partido vuelve al torneo en la sección donde estaba, no al principio.
-        onChange={(id) => void navigate({ search: { seccion: id }, replace: true })}
-        tabs={[
-          {
-            id: 'equipos',
-            label: 'Equipos',
-            content: (
-              <TournamentTeams
-                tournamentId={tournament.id}
-                slug={tournament.slug}
-                scope="panel"
-                canManage={canEdit}
-              />
-            ),
-          },
-          {
-            id: 'fixture',
-            label: 'Fixture',
-            content: <TournamentFixture tournamentId={tournament.id} canManage={canEdit} />,
-          },
-          {
-            id: 'partidos',
-            label: 'Partidos',
-            content: (
-              <TournamentMatches tournamentId={tournament.id} slug={tournament.slug} />
-            ),
-          },
-          {
-            id: 'deportistas',
-            label: 'Deportistas',
-            content: (
-              <TournamentPlayers
-                tournamentId={tournament.id}
-                slug={tournament.slug}
-                canManage={canEdit}
-              />
-            ),
-          },
-          {
-            id: 'posiciones',
-            label: 'Posiciones',
-            content: (
-              <TournamentStandings
-                tournamentId={tournament.id}
-                order={tournament.standings_order}
-                points={tournament}
-              />
-            ),
-          },
-          {
-            id: 'estadisticas',
-            label: 'Estadísticas',
-            content: <TournamentStats tournamentId={tournament.id} slug={tournament.slug} />,
-          },
-        ]}
-      />
+      <TournamentTabPanel tabs={tabs} active={active} baseId={tabBaseId} />
     </div>
   )
 }

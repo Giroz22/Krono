@@ -1,66 +1,68 @@
-import { useId, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 /**
- * Navegación interna del torneo: equipos, fixture y —cuando exista el plantel— jugadores.
+ * Navegación interna del torneo: partidos, equipos, deportistas y el resto de las vistas.
  *
- * No son rutas todavía: es un cambio de vista dentro del mismo detalle, como las pestañas de un
- * panel. El torneo se lee en capas y esta barra dice en cuál estás sin agregar un nivel al menú
- * lateral. El estado de la pestaña vive en la pantalla; volver a entrar arranca en equipos.
+ * No son rutas: es un cambio de vista dentro del mismo detalle. La barra vive **dentro de la
+ * cabecera con banner** (es el borde de abajo de la foto) y el panel de la pestaña activa viene
+ * después, en la página. Por eso son dos piezas y no una: comparten el `baseId` para que
+ * `aria-controls`/`aria-labelledby` apunten al mismo par.
  */
 export type TournamentTab = { id: string; label: string; content: ReactNode }
 
-export function TournamentTabs({
+export function TournamentTabList({
   tabs,
-  initial,
-  value,
-  onChange,
+  active,
+  onSelect,
+  baseId,
 }: {
   tabs: TournamentTab[]
-  /** Pestaña con la que se entra; por defecto, la primera. */
-  initial?: string
-  /** Pestaña abierta cuando el estado vive afuera (en la URL). */
-  value?: string
-  onChange?: (id: string) => void
+  /** Pestaña abierta. La decide la pantalla: viaja en la URL. */
+  active: string
+  onSelect: (id: string) => void
+  /** Prefijo de los ids que conectan cada pestaña con su panel. */
+  baseId: string
 }) {
-  const [own, setOwn] = useState(initial ?? tabs[0]?.id ?? '')
-  const id = useId()
-  const active = value ?? own
-  const current = tabs.find((tab) => tab.id === active) ?? tabs[0]
+  return (
+    <div role="tablist" aria-label="Secciones del torneo" className="tournament-tabs">
+      {tabs.map((tab) => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          id={`${baseId}-${tab.id}`}
+          aria-selected={tab.id === active}
+          aria-controls={`${baseId}-${tab.id}-panel`}
+          className="tournament-tabs__tab"
+          onClick={() => onSelect(tab.id)}
+        >
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  )
+}
 
-  function select(next: string) {
-    setOwn(next)
-    onChange?.(next)
-  }
+export function TournamentTabPanel({
+  tabs,
+  active,
+  baseId,
+}: {
+  tabs: TournamentTab[]
+  active: string
+  baseId: string
+}) {
+  const current = tabs.find((tab) => tab.id === active) ?? tabs[0]
+  if (!current) return null
 
   return (
-    <div className="mt-10">
-      <div role="tablist" aria-label="Secciones del torneo" className="tournament-tabs">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`${id}-${tab.id}`}
-            aria-selected={tab.id === current?.id}
-            aria-controls={`${id}-${tab.id}-panel`}
-            className="tournament-tabs__tab"
-            onClick={() => select(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {current ? (
-        <div
-          role="tabpanel"
-          id={`${id}-${current.id}-panel`}
-          aria-labelledby={`${id}-${current.id}`}
-          className="mt-4"
-        >
-          {current.content}
-        </div>
-      ) : null}
+    <div
+      role="tabpanel"
+      id={`${baseId}-${current.id}-panel`}
+      aria-labelledby={`${baseId}-${current.id}`}
+      className="mt-6"
+    >
+      {current.content}
     </div>
   )
 }
