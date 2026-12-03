@@ -34,6 +34,12 @@ export type RouteScreens = {
   panelTournament?: ReactNode
   /** Hija `/panel/torneos/$slug/partidos/$matchId`. */
   panelMatch?: ReactNode
+  /** Apartado *Mis equipos* (`/panel/equipos`). */
+  panelTeams?: ReactNode
+  /** Página del equipo en el panel (`/panel/equipos/$teamId`). */
+  panelTeam?: ReactNode
+  /** Bandeja de invitaciones (`/panel/invitaciones`). */
+  panelInvitations?: ReactNode
   admin?: ReactNode
   /** Página pública de invitación (`/invitacion/$token`). */
   invite?: ReactNode
@@ -41,6 +47,8 @@ export type RouteScreens = {
   publicTournament?: ReactNode
   /** Página pública del partido (`/torneos/$slug/partidos/$matchId`). */
   publicMatch?: ReactNode
+  /** Página pública del equipo (`/torneos/$slug/equipos/$teamId`). */
+  publicTeam?: ReactNode
   login?: ReactNode
   register?: ReactNode
   home?: ReactNode
@@ -85,6 +93,21 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     path: '/torneos/nuevo',
     component: screen(screens.panelTournamentNew ?? <p>alta de torneo</p>),
   })
+  const panelTeamsRoute = createRoute({
+    getParentRoute: () => panelLayoutRoute,
+    path: '/equipos',
+    component: screen(screens.panelTeams),
+  })
+  const panelTeamRoute = createRoute({
+    getParentRoute: () => panelLayoutRoute,
+    path: '/equipos/$teamId',
+    component: screen(screens.panelTeam),
+  })
+  const panelInvitationsRoute = createRoute({
+    getParentRoute: () => panelLayoutRoute,
+    path: '/invitaciones',
+    component: screen(screens.panelInvitations),
+  })
   const panelTournamentRoute = createRoute({
     getParentRoute: () => panelLayoutRoute,
     path: '/torneos/$slug',
@@ -112,6 +135,9 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
       panelTournamentNewRoute,
       panelTournamentRoute,
       panelMatchRoute,
+      panelTeamsRoute,
+      panelTeamRoute,
+      panelInvitationsRoute,
     ]),
     createRoute({
       getParentRoute: () => rootRoute,
@@ -128,6 +154,11 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
       getParentRoute: () => rootRoute,
       path: '/torneos/$slug/partidos/$matchId',
       component: screen(screens.publicMatch ?? <p>partido público</p>),
+    }),
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path: '/torneos/$slug/equipos/$teamId',
+      component: screen(screens.publicTeam ?? <p>equipo público</p>),
     }),
     createRoute({ getParentRoute: () => rootRoute, path: '/admin', component: screen(screens.admin) }),
   ])

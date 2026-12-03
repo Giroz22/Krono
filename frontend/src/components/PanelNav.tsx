@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ShieldCheck, Trophy } from 'lucide-react'
+import { Inbox, ShieldCheck, Trophy, Users } from 'lucide-react'
 import { panelSection } from '@/lib/panelNav'
 
 /**
@@ -11,6 +11,10 @@ import { panelSection } from '@/lib/panelNav'
  *
  * `Administración` solo existe para una sesión administradora: la ruta responde 404 a quien no lo
  * es y el riel tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se muestra.
+ *
+ * Hay dos mitades del mismo panel: los torneos que alguien organiza o donde trabaja como staff
+ * (*Mis torneos*) y los equipos donde participa (*Mis equipos*), más la bandeja de invitaciones,
+ * que es la puerta por la que se entra a un equipo. Son destinos de trabajo, no un menú de cuenta.
  *
  * Acá solo hay destinos de trabajo. *Ajustes* no está: es configuración de la persona y vive en su
  * menú, junto a la apariencia y la salida (`AccountMenu scope="panel"`). El regreso a la portada
@@ -59,6 +63,28 @@ export function PanelNav({
             >
               <Trophy aria-hidden className="icon" size={16} />
               {text('Mis torneos')}
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/panel/equipos"
+              className="panel-nav__link"
+              title={compact ? 'Mis equipos' : undefined}
+              aria-current={section === 'teams' ? 'page' : undefined}
+            >
+              <Users aria-hidden className="icon" size={16} />
+              {text('Mis equipos')}
+            </Link>
+          </li>
+          <li>
+            <Link
+              to="/panel/invitaciones"
+              className="panel-nav__link"
+              title={compact ? 'Invitaciones' : undefined}
+              aria-current={section === 'invites' ? 'page' : undefined}
+            >
+              <Inbox aria-hidden className="icon" size={16} />
+              {text('Invitaciones')}
             </Link>
           </li>
           {isAdmin ? (

@@ -1,8 +1,12 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
+import { BannerHeader } from '@/components/BannerHeader'
 import { signOutCurrentUser, useSession } from '@/features/auth/session'
+import { myProfileQuery } from '@/features/panel/data'
 import { ProfilePanel } from '@/features/panel/ProfilePanel'
+import { MEDIA_BUCKETS } from '@/lib/media'
 
 /**
  * Ajustes de cuenta: el segundo apartado del panel (`/panel/ajustes`).
@@ -15,22 +19,32 @@ export function PanelSettingsPage() {
   // El layout ya exige sesión; esto solo le da al tipo un camino hasta `user`.
   if (session.status !== 'authenticated') return null
 
+  return <PanelSettings profileId={session.user.id} email={session.user.email} />
+}
+
+function PanelSettings({ profileId, email }: { profileId: string; email: string | null }) {
+  // La misma consulta que usa el panel del perfil: no hay un pedido extra por el banner.
+  const profile = useQuery(myProfileQuery(profileId))
+
   return (
     <div>
-      <h1 className="screen-title rise">Ajustes</h1>
+      {/* El banner personal encabeza la pantalla; se cambia desde *Mi perfil*, un poco más abajo. */}
+      <BannerHeader bucket={MEDIA_BUCKETS.profileBanner} path={profile.data?.banner_path}>
+        <h1 className="screen-title rise">Ajustes</h1>
 
-      <p
-        className="rise mt-4 max-w-[58ch] text-sm leading-relaxed text-frost-dim"
-        style={{ animationDelay: '90ms' }}
-      >
-        Acá se cambia tu foto, el nombre con el que te ven y el idioma de tu cuenta. Se aplica en
-        cuanto guardás, sin volver a entrar.
-      </p>
+        <p
+          className="rise mt-4 max-w-[58ch] text-sm leading-relaxed text-frost-dim"
+          style={{ animationDelay: '90ms' }}
+        >
+          Acá se cambia tu foto, el nombre con el que te ven y el idioma de tu cuenta. Se aplica en
+          cuanto guardás, sin volver a entrar.
+        </p>
+      </BannerHeader>
 
       <hr className="rule mt-8" />
 
       <div className="mt-6">
-        <ProfilePanel profileId={session.user.id} />
+        <ProfilePanel profileId={profileId} />
       </div>
 
       <section aria-labelledby="cuenta-y-sesion" className="mt-12">
@@ -39,7 +53,7 @@ export function PanelSettingsPage() {
         </h2>
         <hr className="rule mt-3" />
         <div className="mt-6">
-          <AccountSession email={session.user.email} />
+          <AccountSession email={email} />
         </div>
       </section>
     </div>

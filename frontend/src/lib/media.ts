@@ -14,6 +14,7 @@ export const MEDIA_BUCKETS = {
   teamPhoto: 'team-photos',
   teamBanner: 'team-banners',
   tournamentBanner: 'tournament-banners',
+  playerPhoto: 'player-photos',
   playerBanner: 'player-banners',
   profileBanner: 'profile-banners',
 } as const

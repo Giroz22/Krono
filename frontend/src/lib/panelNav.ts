@@ -15,7 +15,7 @@
  */
 export const PANEL_NAV_STORAGE_KEY = 'krono-panel-nav'
 
-export type PanelSection = 'tournaments' | 'admin'
+export type PanelSection = 'tournaments' | 'teams' | 'invites' | 'admin'
 
 /**
  * Apartado del área privada al que pertenece una ruta.
@@ -29,12 +29,17 @@ export type PanelSection = 'tournaments' | 'admin'
  *
  * `Ajustes` no es un apartado del riel: es configuración de la persona y vive en su menú, así que
  * `/panel/ajustes` no marca ningún destino.
+ *
+ * *Mis equipos* es su propio apartado y también su página de detalle (`/panel/equipos/*`), igual
+ * que *Mis torneos* con el alta y el detalle. *Invitaciones* es una sola pantalla, sin detalle.
  */
 export function panelSection(pathname: string): PanelSection | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
   if (path === '/panel' || path === '/panel/torneos' || path.startsWith('/panel/torneos/')) {
     return 'tournaments'
   }
+  if (path === '/panel/equipos' || path.startsWith('/panel/equipos/')) return 'teams'
+  if (path === '/panel/invitaciones') return 'invites'
   if (path === '/admin' || path.startsWith('/admin/')) return 'admin'
   return null
 }

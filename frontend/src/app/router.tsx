@@ -9,6 +9,7 @@ import { LoginPage } from '@/routes/login'
 import { NotFoundPage } from '@/routes/not-found'
 import { PanelLayout } from '@/routes/panel'
 import { PanelIndexPage } from '@/routes/panel-index'
+import { PanelInvitationsPage } from '@/routes/panel-invitations'
 import { PanelSettingsPage } from '@/routes/panel-settings'
 import {
   PanelTournamentPage,
@@ -16,8 +17,11 @@ import {
 } from '@/routes/panel-tournament'
 import { PanelTournamentNewPage } from '@/routes/panel-tournament-new'
 import { PanelMatchPage } from '@/routes/panel-match'
+import { PanelTeamPage } from '@/routes/panel-team'
+import { PanelTeamsPage } from '@/routes/panel-teams'
 import { PanelPlayerPage } from '@/routes/panel-player'
 import { PublicMatchPage } from '@/routes/public-match'
+import { PublicTeamPage } from '@/routes/public-team'
 import { PublicTournamentPage } from '@/routes/public-tournament'
 import { RegisterPage } from '@/routes/register'
 
@@ -130,6 +134,30 @@ const panelSettingsRoute = createRoute({
 })
 
 /**
+ * Mis equipos y la página de un equipo: el otro lado del panel, donde la persona participa como
+ * delegada, capitana, vice o jugadora. El equipo es una pantalla propia y no una ventana porque
+ * lleva banner, foto y plantel.
+ */
+const panelTeamsRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/equipos',
+  component: PanelTeamsPage,
+})
+
+const panelTeamRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/equipos/$teamId',
+  component: PanelTeamPage,
+})
+
+/** La bandeja de invitaciones: la decisión de la persona, no del torneo donde la invitaron. */
+const panelInvitationsRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/invitaciones',
+  component: PanelInvitationsPage,
+})
+
+/**
  * `/admin` no existe para quien no es administrador de plataforma: el guard corta en la carga de
  * la ruta, antes de montar nada, y el router responde con su propio 404. `resolvePlatformAdmin`
  * devuelve `null` cuando no puede saberlo (build sin configurar, corte de red) y en ese caso la
@@ -150,6 +178,16 @@ const publicMatchRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/torneos/$slug/partidos/$matchId',
   component: PublicMatchPage,
+})
+
+/**
+ * Equipo público: solo lectura, abierto desde la pestaña *Equipos*. La RLS decide si el equipo
+ * existe para quien mira; esta ruta no agrega permisos.
+ */
+const publicTeamRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/torneos/$slug/equipos/$teamId',
+  component: PublicTeamPage,
 })
 
 /**
@@ -179,11 +217,15 @@ const routeTree = rootRoute.addChildren([
   inviteRoute,
   publicTournamentRoute,
   publicMatchRoute,
+  publicTeamRoute,
   panelLayoutRoute.addChildren([
     panelIndexRoute,
     panelSettingsRoute,
     panelMatchRoute,
     panelPlayerRoute,
+    panelTeamsRoute,
+    panelTeamRoute,
+    panelInvitationsRoute,
     panelTournamentNewRoute,
     panelTournamentRoute,
   ]),

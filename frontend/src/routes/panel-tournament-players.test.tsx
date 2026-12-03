@@ -203,6 +203,32 @@ describe('deportistas del torneo', () => {
     expect(screen.queryByText(/KR062/)).not.toBeInTheDocument()
   })
 
+  it('invita a una cuenta desde la ventana del deportista', async () => {
+    const client = playersClient('owner', { invite_player_by_email: { data: { id: 'inv-1' } } })
+    mocks.client = client
+
+    renderDetail()
+    await openPlayers()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Ana' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Ana Gómez' })
+    // La fila todavía no tiene cuenta: la ventana ofrece vincularla por correo.
+    expect(within(dialog).getByText('Invitado, sin cuenta')).toBeInTheDocument()
+
+    await userEvent.type(
+      within(dialog).getByLabelText('Vincular con una cuenta'),
+      'ana@krono.test',
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Invitar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'invite_player_by_email')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'invite_player_by_email')?.args,
+    ).toMatchObject({ p_player_id: 'p1', p_email: 'ana@krono.test' })
+  })
+
   it('quien no administra ve el plantel sin acciones', async () => {
     mocks.client = playersClient('scorer')
 
@@ -214,30 +240,4 @@ describe('deportistas del torneo', () => {
     expect(tab.queryByRole('button', { name: 'Editar Ana' })).not.toBeInTheDocument()
   })
 
-  it('la ventana del equipo muestra su plantel y permite renombrarlo', async () => {
-    const client = playersClient()
-    mocks.client = client
-
-    renderDetail()
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Tiburones' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
-    // El plantel del equipo, con gorro y nombre.
-    expect(within(dialog).getByText('Ana Gómez')).toBeInTheDocument()
-    expect(within(dialog).getByText('Carla')).toBeInTheDocument()
-
-    await userEvent.click(within(dialog).getByText('Editar equipo'))
-    const nameField = within(dialog).getByLabelText('Equipo')
-    await userEvent.clear(nameField)
-    await userEvent.type(nameField, 'Tiburones Azules')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar equipo' }))
-
-    await waitFor(() => {
-      expect(client.rpcCalls.some((call) => call.name === 'update_team')).toBe(true)
-    })
-    expect(client.rpcCalls.find((call) => call.name === 'update_team')?.args).toMatchObject({
-      p_team_id: 'team-1',
-      p_name: 'Tiburones Azules',
-    })
-  })
 })

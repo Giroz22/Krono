@@ -252,7 +252,14 @@ export function PanelTournamentPage() {
           {
             id: 'equipos',
             label: 'Equipos',
-            content: <TournamentTeams tournamentId={tournament.id} canManage={canEdit} />,
+            content: (
+              <TournamentTeams
+                tournamentId={tournament.id}
+                slug={tournament.slug}
+                scope="panel"
+                canManage={canEdit}
+              />
+            ),
           },
           {
             id: 'fixture',

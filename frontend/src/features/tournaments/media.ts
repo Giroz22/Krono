@@ -33,6 +33,26 @@ export async function setPlayerBanner(playerId: string, path: string): Promise<v
   if (error) throw error
 }
 
+export async function setPlayerPhoto(playerId: string, path: string): Promise<void> {
+  const { error } = await getSupabase().rpc('set_player_photo', {
+    p_player_id: playerId,
+    p_path: path,
+  })
+  if (error) throw error
+}
+
+/**
+ * Banner personal: va directo a `profiles` porque la RLS ya deja escribir la fila propia y el
+ * constraint valida que la ruta viva en la carpeta de la persona. No hace falta una función.
+ */
+export async function setProfileBanner(profileId: string, path: string): Promise<void> {
+  const { error } = await getSupabase()
+    .from('profiles')
+    .update({ banner_path: path === '' ? null : path })
+    .eq('id', profileId)
+  if (error) throw error
+}
+
 /** Traducción de los códigos de imagen; ningún código crudo llega a la pantalla. */
 export function mediaErrorMessage(failure: unknown): string {
   const code = (failure as { code?: string })?.code

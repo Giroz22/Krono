@@ -17,6 +17,7 @@ import {
   type PlayerStatus,
 } from './players'
 import { teamsQuery, type Team } from './teams'
+import { inviteErrorMessage, invitePlayerByEmail } from '@/features/teams/invitations'
 
 const STATUSES: PlayerStatus[] = ['enabled', 'suspended', 'inactive']
 
@@ -233,7 +234,17 @@ function PlayerDialog({
               <dt className="text-frost-dim">Estado</dt>
               <dd className="text-frost">{PLAYER_STATUS_LABELS[player.status]}</dd>
             </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-frost-dim">Cuenta</dt>
+              <dd className="text-frost">
+                {player.user_id ? 'Vinculada' : 'Invitado, sin cuenta'}
+              </dd>
+            </div>
           </dl>
+
+          {canManage && !player.user_id ? (
+            <InvitePlayer player={player} />
+          ) : null}
 
           {canManage ? (
             <>
@@ -284,6 +295,71 @@ function PlayerDialog({
         </>
       )}
     </Dialog>
+  )
+}
+
+/**
+ * Invitación por correo desde el plantel: el camino para que una fila de invitado pase a tener
+ * cuenta. No vincula a nadie: crea la invitación y la persona decide en su bandeja (SCOPE-V1 §10).
+ */
+function InvitePlayer({ player }: { player: Player }) {
+  const [email, setEmail] = useState('')
+  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+
+  const invite = useMutation({
+    mutationFn: () => invitePlayerByEmail(player.id, email),
+    onSuccess: () => {
+      setEmail('')
+      setMessage({
+        tone: 'success',
+        text: 'Invitación enviada. La persona la decide en su bandeja.',
+      })
+    },
+    onError: (failure) =>
+      setMessage({ tone: 'error', text: inviteErrorMessage(failure) }),
+  })
+
+  return (
+    <form
+      className="mt-4 flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        setMessage(null)
+        if (!email.includes('@')) {
+          setMessage({ tone: 'error', text: 'Escribí el correo de la cuenta.' })
+          return
+        }
+        invite.mutate()
+      }}
+    >
+      <hr className="rule" />
+      <TextField
+        label="Vincular con una cuenta"
+        type="email"
+        value={email}
+        onChange={setEmail}
+        placeholder="persona@correo.com"
+        disabled={invite.isPending}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="submit"
+          className="control"
+          disabled={invite.isPending}
+          aria-busy={invite.isPending}
+        >
+          {invite.isPending ? 'Invitando…' : 'Invitar'}
+        </button>
+        {message ? (
+          <p
+            role={message.tone === 'error' ? 'alert' : 'status'}
+            className={message.tone === 'error' ? 'field-error' : 'note'}
+          >
+            {message.text}
+          </p>
+        ) : null}
+      </div>
+    </form>
   )
 }
 

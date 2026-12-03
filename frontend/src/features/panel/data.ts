@@ -14,7 +14,7 @@ export type MyTournament = Database['public']['Views']['my_tournaments']['Row']
 
 export type MyProfile = Pick<
   Database['public']['Tables']['profiles']['Row'],
-  'display_name' | 'locale' | 'avatar_path'
+  'display_name' | 'locale' | 'avatar_path' | 'banner_path'
 >
 
 export const myTournamentsQuery = (profileId: string) =>
@@ -38,7 +38,7 @@ export const myProfileQuery = (profileId: string) =>
     queryFn: async (): Promise<MyProfile | null> => {
       const { data, error } = await getSupabase()
         .from('profiles')
-        .select('display_name, locale, avatar_path')
+        .select('display_name, locale, avatar_path, banner_path')
         .eq('id', profileId)
         .maybeSingle()
 

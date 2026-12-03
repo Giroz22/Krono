@@ -4,9 +4,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ImagePlus, TriangleAlert, UserRound } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
+import { BannerHeader } from '@/components/BannerHeader'
+import { ImageUpload } from '@/components/ImageUpload'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
+import { useSession } from '@/features/auth/session'
 import { avatarFileError } from '@/lib/avatar'
 import { scheduleDayLabel } from '@/lib/labels'
+import { MEDIA_BUCKETS } from '@/lib/media'
+import { mediaErrorMessage, setPlayerBanner } from '@/features/tournaments/media'
 import {
   playerDetailQuery,
   playerMatchHistoryQuery,
@@ -27,6 +32,8 @@ export function PanelPlayerPage() {
   const detail = useQuery(playerDetailQuery(tournament.data?.id ?? '', playerId))
   const history = useQuery(playerMatchHistoryQuery(tournament.data?.id ?? '', playerId))
   const teams = useQuery(teamsQuery(tournament.data?.id ?? ''))
+  const session = useSession()
+  const profileId = session.status === 'authenticated' ? session.user.id : null
   const notice = useFeedback()
   const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -114,11 +121,21 @@ export function PanelPlayerPage() {
   const fullName = `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`
   const expelledSeconds = stats?.expulsion_seconds ?? 0
 
+  /**
+   * La foto y el banner de la propia fila también son de la persona vinculada (`SCOPE-V1` §10):
+   * la base lo decide con `app.can_edit_player` y acá se refleja para no ofrecer lo que va a
+   * fallar. Un torneo terminado ya no se edita.
+   */
+  const canEdit =
+    (canManage || (profileId !== null && player.user_id === profileId)) &&
+    tournament.data.status !== 'finished'
+
   return (
     <div>
       {back}
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
 
+      <BannerHeader bucket={MEDIA_BUCKETS.playerBanner} path={player.banner_path}>
       <header className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
         <div className="flex flex-col items-start gap-3">
           <Avatar
@@ -128,37 +145,6 @@ export function PanelPlayerPage() {
             size={96}
             alt={`Foto de ${fullName}`}
           />
-          {canManage ? (
-            <>
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="sr-only"
-                onChange={(event) => {
-                  const file = event.target.files?.[0]
-                  event.target.value = ''
-                  if (!file) return
-                  const problem = avatarFileError(file)
-                  if (problem) {
-                    notice.announce({ tone: 'error', message: problem })
-                    return
-                  }
-                  setUploading(true)
-                  photo.mutate(file)
-                }}
-              />
-              <button
-                type="button"
-                className="control-quiet inline-flex items-center gap-1.5 text-sm"
-                onClick={() => fileInput.current?.click()}
-                disabled={uploading}
-              >
-                <ImagePlus aria-hidden className="icon" size={14} />
-                {uploading ? 'Subiendo…' : player.photo_path ? 'Cambiar foto' : 'Agregar foto'}
-              </button>
-            </>
-          ) : null}
         </div>
 
         <div className="min-w-0">
@@ -170,6 +156,58 @@ export function PanelPlayerPage() {
           </p>
         </div>
       </header>
+      </BannerHeader>
+
+      {/* Las imágenes del deportista se cambian acá, debajo de la cabecera: son datos de la ficha,
+          no parte del título. */}
+      {canEdit ? (
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/png,image/jpeg,image/webp"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              event.target.value = ''
+              if (!file) return
+              const problem = avatarFileError(file)
+              if (problem) {
+                notice.announce({ tone: 'error', message: problem })
+                return
+              }
+              setUploading(true)
+              photo.mutate(file)
+            }}
+          />
+          <button
+            type="button"
+            className="control-quiet inline-flex items-center gap-1.5 text-sm"
+            onClick={() => fileInput.current?.click()}
+            disabled={uploading}
+          >
+            <ImagePlus aria-hidden className="icon" size={14} />
+            {uploading ? 'Subiendo…' : player.photo_path ? 'Cambiar foto' : 'Agregar foto'}
+          </button>
+          <ImageUpload
+            bucket={MEDIA_BUCKETS.playerBanner}
+            ownerId={player.id}
+            label="Banner del deportista"
+            actionLabel={player.banner_path ? 'Cambiar banner' : 'Agregar banner'}
+            onUploaded={async (path) => {
+              try {
+                await setPlayerBanner(player.id, path)
+                await detail.refetch()
+                notice.announce({ tone: 'success', message: 'Banner actualizado.' })
+              } catch (failure) {
+                notice.announce({ tone: 'error', message: mediaErrorMessage(failure) })
+              }
+            }}
+            onError={(message) => notice.announce({ tone: 'error', message })}
+          />
+        </div>
+      ) : null}
+
 
       <section aria-label="Estadísticas del deportista" className="mt-8">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">

@@ -257,8 +257,9 @@ describe('/panel', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
     await waitFor(() => {
-      // Un solo destino en el riel: Ajustes se fue al menú de la cuenta.
-      expect(nav.querySelectorAll('a')).toHaveLength(1)
+      // Tres destinos de trabajo (Mis torneos, Mis equipos, Invitaciones) y nada de cuenta:
+      // Ajustes vive en el menú de la cuenta.
+      expect(nav.querySelectorAll('a')).toHaveLength(3)
     })
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })

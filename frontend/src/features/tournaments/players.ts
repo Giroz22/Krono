@@ -78,6 +78,22 @@ export async function deletePlayer(playerId: string): Promise<void> {
   if (error) throw error
 }
 
+/**
+ * El gorro, solo el gorro: la puerta del capitán y del vice, y la de la propia persona.
+ *
+ * `update_player` mueve de equipo, cambia capitanías y el estado, y exige administrar el torneo;
+ * esta función existe para que el autoservicio (SCOPE-V1 §10) no tenga que repartir ese poder.
+ */
+export async function setPlayerCap(playerId: string, capNumber: number): Promise<Player> {
+  const { data, error } = await getSupabase().rpc('set_player_cap', {
+    p_player_id: playerId,
+    p_cap_number: capNumber,
+  })
+  if (error) throw error
+  if (!data) throw new Error('set_player_cap_no_row')
+  return data
+}
+
 export async function updateTeam(input: { teamId: string; name: string }): Promise<void> {
   const { error } = await getSupabase().rpc('update_team', {
     p_team_id: input.teamId,

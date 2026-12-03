@@ -77,6 +77,25 @@ export function myRoleLabel(role: string | null): string {
   return `Staff · ${staffRoleLabel(role).toLowerCase()}`
 }
 
+/**
+ * `my_teams.my_role`: el rol de la persona dentro del equipo.
+ *
+ * Es una palabra distinta de la del staff del torneo (`myRoleLabel`): un equipo no tiene
+ * «anotador» y un torneo no tiene «capitán». Una sola fuente para cada vocabulario.
+ */
+const teamRoleLabels: Record<string, string> = {
+  organizer: 'Organizador',
+  delegate: 'Delegado',
+  captain: 'Capitán',
+  vice_captain: 'Vicecapitán',
+  player: 'Jugador',
+}
+
+export function teamRoleLabel(role: string | null | undefined): string {
+  if (!role) return 'Sin rol asignado'
+  return teamRoleLabels[role] ?? role
+}
+
 export function categoryLabel(category: PublicTournament['category']): string {
   return categoryLabels[category]
 }

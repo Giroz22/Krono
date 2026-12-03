@@ -120,17 +120,15 @@ describe('equipos del torneo', () => {
     mocks.client = null
   })
 
-  it('la fila muestra solo el nombre y el detalle se abre en una ventana', async () => {
-    renderDetail()
+  it('la fila abre la página del equipo', async () => {
+    const { router } = renderDetail()
 
-    const row = await screen.findByRole('button', { name: 'Tiburones' })
-
+    const row = await screen.findByRole('link', { name: /Tiburones/ })
     await userEvent.click(row)
 
-    const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
-    expect(within(dialog).getByText('Plantel')).toBeInTheDocument()
-    expect(within(dialog).getByText('Editar equipo')).toBeInTheDocument()
-    expect(within(dialog).getByText('Eliminar equipo')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/panel/equipos/team-1')
+    })
   })
 
   it('sin equipos lo dice sin inventar una tabla vacía', async () => {
@@ -179,23 +177,6 @@ describe('equipos del torneo', () => {
     ).toBeInTheDocument()
   })
 
-  it('la baja del equipo se confirma dentro de su ventana', async () => {
-    const client = teamsClient([tigres])
-    mocks.client = client
-
-    renderDetail()
-
-    await userEvent.click(await screen.findByRole('button', { name: 'Tiburones' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
-
-    await userEvent.click(within(dialog).getByText('Eliminar equipo'))
-    await userEvent.click(within(dialog).getByText('Confirmar baja'))
-
-    await waitFor(() => {
-      expect(client.rpcCalls.some((call) => call.name === 'delete_team')).toBe(true)
-    })
-  })
-
   it('quien no administra ve los equipos pero ninguna acción', async () => {
     mocks.client = createFakeSupabase({
       tables: {
@@ -205,16 +186,18 @@ describe('equipos del torneo', () => {
       },
     })
 
-    renderDetail()
+    const { router } = renderDetail()
 
-    await screen.findByRole('button', { name: 'Tiburones' })
-    const section = screen.getByRole('region', { name: /equipos/i })
-    expect(within(section).queryByRole('button', { name: 'Agregar equipo' })).not.toBeInTheDocument()
+    const section = await screen.findByRole('region', { name: /equipos/i })
+    const row = await within(section).findByRole('link', { name: /Tiburones/ })
+    expect(
+      within(section).queryByRole('button', { name: 'Agregar equipo' }),
+    ).not.toBeInTheDocument()
 
-    // Abre el detalle igual, pero sin acciones de administración.
-    await userEvent.click(within(section).getByRole('button', { name: 'Tiburones' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
-    expect(within(dialog).queryByText('Editar equipo')).not.toBeInTheDocument()
-    expect(within(dialog).queryByText('Eliminar equipo')).not.toBeInTheDocument()
+    // La fila sigue abriendo el equipo: leer no es administrar.
+    await userEvent.click(row)
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/panel/equipos/team-1')
+    })
   })
 })

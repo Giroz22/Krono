@@ -3,11 +3,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, TriangleAlert } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
+import { ImageUpload } from '@/components/ImageUpload'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { refreshProfile } from '@/features/auth/session'
 import { MAX_DISPLAY_NAME_LENGTH } from '@/features/auth/validation'
 import { avatarFileError } from '@/lib/avatar'
+import { MEDIA_BUCKETS, mediaUrl } from '@/lib/media'
 import { getSupabase } from '@/lib/supabase'
+import { mediaErrorMessage, setProfileBanner } from '@/features/tournaments/media'
 import { clearAvatar, uploadAvatar } from './avatarActions'
 import { PANEL_LOCALES, localeLabel, myProfileQuery, type PanelLocale } from './data'
 
@@ -50,6 +53,7 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
   const avatarInputId = `profile-avatar-${useId()}`
 
   const avatarPath = query.data?.avatar_path ?? null
+  const bannerPath = query.data?.banner_path ?? null
   const avatarName = query.data?.display_name ?? displayName
 
   const refreshSavedProfile = async () => {
@@ -101,6 +105,19 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
       // El input se vacía para que elegir el mismo archivo otra vez vuelva a disparar el cambio.
       if (fileRef.current) fileRef.current.value = ''
     },
+  })
+
+  const saveBanner = useMutation({
+    mutationFn: (path: string) => setProfileBanner(profileId, path),
+    onSuccess: async (_data, path) => {
+      await queryClient.invalidateQueries({ queryKey: ['panel', 'profile', profileId] })
+      avatarNotice.announce({
+        tone: 'success',
+        message: path === '' ? 'Quitamos tu banner.' : 'Listo: cambiamos tu banner.',
+      })
+    },
+    onError: (failure) =>
+      avatarNotice.announce({ tone: 'error', message: mediaErrorMessage(failure) }),
   })
 
   const removePhoto = useMutation({
@@ -212,6 +229,45 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
 
           <ActionFeedback feedback={avatarNotice.feedback} onDismiss={avatarNotice.clear} />
         </div>
+      </section>
+
+      {/* El banner es la cabecera de la propia pantalla: se cambia acá y se ve arriba de Ajustes. */}
+      <section aria-labelledby={`${avatarInputId}-banner`} className="mt-6">
+        <h3 id={`${avatarInputId}-banner`} className="label">
+          Banner
+        </h3>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          {bannerPath ? (
+            <img
+              src={mediaUrl(MEDIA_BUCKETS.profileBanner, bannerPath) ?? undefined}
+              alt=""
+              aria-hidden
+              className="h-16 w-40 flex-none rounded-xl object-cover"
+            />
+          ) : null}
+          <ImageUpload
+            bucket={MEDIA_BUCKETS.profileBanner}
+            ownerId={profileId}
+            label="Banner de tu perfil"
+            actionLabel={bannerPath ? 'Cambiar banner' : 'Agregar banner'}
+            onUploaded={(path) => saveBanner.mutateAsync(path)}
+            onError={(message) => avatarNotice.announce({ tone: 'error', message })}
+          />
+          {bannerPath ? (
+            <button
+              type="button"
+              className="control-quiet"
+              onClick={() => saveBanner.mutate('')}
+              disabled={saveBanner.isPending}
+              aria-busy={saveBanner.isPending}
+            >
+              {saveBanner.isPending ? 'Quitando…' : 'Quitar banner'}
+            </button>
+          ) : null}
+        </div>
+        <p className="field-hint mt-2">
+          PNG, JPEG o WebP, hasta 4 MB. Es la imagen de arriba de tu pantalla de ajustes.
+        </p>
       </section>
 
       <hr className="rule my-6" />
