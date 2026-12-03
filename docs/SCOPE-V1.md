@@ -18,7 +18,7 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
 
 ### 2. Equipos y planteles
 
-- Equipo con nombre, club, categoría y delegado de contacto.
+- Equipo con nombre y delegado de contacto. (El club se retiró del alcance: no se usa.)
 - Plantel con número de gorro único dentro del equipo, rol (jugador, capitán, vicecapitán) y
   estado (habilitado, suspendido, dado de baja).
 - Límites y requisitos de plantel según el reglamento; los valores viven en
@@ -146,6 +146,37 @@ candidatas a v2 y el orquestador decide si un pedido puntual reabre el alcance.
 - Lo que el administrador **no** puede: impersonar usuarios, leer datos personales más allá del
   email, borrar torneos ni editar resultados. Cada acción queda en `admin_audit_log`.
 - El primer administrador se siembra por SQL (local y cloud), nunca desde la interfaz.
+
+### 10. Autoservicio del equipo y del deportista
+
+Aprobado por el usuario. El organizador deja de ser el único que carga datos: el equipo y la
+persona también, con reglas acotadas y verificadas en la base.
+
+- **Capitán y vicecapitán administran su equipo**, con cuenta vinculada a su fila del plantel:
+  nombre del equipo, foto y banner del equipo, y el número de gorro y la foto de sus jugadores.
+  **No** dan de alta ni de baja jugadores: eso sigue siendo de quien administra el torneo, y el
+  organizador siempre conserva el control. El techo es el estado del torneo: un torneo `finished`
+  ya no se edita.
+- **El delegado del equipo** existía en el modelo y no en la pantalla; con esta entrega entra en
+  `my_teams` con su propio rol.
+- **Un equipo por torneo**: una cuenta no puede figurar en dos equipos del mismo torneo. Lo
+  garantiza la base, no la pantalla.
+- **Vínculo deportista ↔ cuenta**: el plantel se puede cargar con **invitados** (sin cuenta) o
+  con **cuentas registradas**. Para vincular, quien administra el equipo pide el correo, el
+  sistema busca la cuenta en la plataforma y la persona **decide en su bandeja** si quiere entrar
+  al torneo. Nadie queda vinculado por decisión de otro.
+- **El deportista vinculado edita su propia fila**: gorro y foto, en ese torneo.
+- **Imágenes de identidad**: banner para torneo, equipo, deportista y perfil de usuario; foto de
+  perfil para el equipo. El banner es la cabecera de la pantalla (ver `DESIGN.md`).
+- **Página del equipo**: propia pantalla en el panel para quien participa de él, y pública de
+  solo lectura cuando el torneo es público.
+
+### 11. Fixture personalizado
+
+Aprobado por el usuario. Además de los tres formatos automáticos (round robin, eliminación
+simple, grupos + playoff), el organizador puede elegir **formato personalizado** y armar el
+cuadro a mano: nodos con nombre, cruces entre equipos y rondas según lo que decida el torneo.
+Un torneo personalizado no valida el cuadro contra un algoritmo: lo dibuja quien lo organiza.
 
 ## Preguntas abiertas
 

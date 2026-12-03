@@ -272,6 +272,16 @@ en SVG con un solo grosor de trazo; no se usan emojis ni glifos Unicode como ico
 **Panel.** La unidad de contenido: carbón, borde luminoso, padding 20/28px. Agrupa datos o
 estados. Un panel dentro de otro panel nunca es correcto.
 
+**Cabecera con banner.** La parte de arriba de una pantalla de torneo, equipo, deportista o
+perfil cuando hay imagen: el banner ocupa el ancho completo con alto fijo (240px en escritorio,
+180px en 390) y `object-fit: cover`, y **termina en un degradado hacia el fondo de la página**
+(transparente arriba del corte, `--void` / `--page` abajo, 96px de alto). La información —nombre,
+chip de estado, línea de datos— arranca **donde empieza el degradado**, nunca encima de la imagen:
+sobre una foto el texto pierde contraste y la marca se vuelve ilegible. Sin banner cargado no hay
+hueco ni recuadro gris: la pantalla es la de siempre, con su titular y su línea de datos, y el
+banner aparece cuando alguien lo sube. El degradado se dibuja sobre la imagen, no como caja
+aparte, así el corte no se ve como una banda.
+
 **Línea de datos.** La forma corta de la ficha: una fila de pares icono + valor —categoría,
 formato, fechas, sede, rol— separados por aire y no por hairlines. El icono dice qué es el dato y
 la palabra queda para el valor; sin rótulos repetidos, sin tarjetas y sin una lista que ocupe
