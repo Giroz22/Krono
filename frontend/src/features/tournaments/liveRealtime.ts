@@ -1,7 +1,7 @@
 import { useEffect, useId } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase'
-import { matchClockQuery, matchEventsQuery } from './liveMatch'
+import { matchClockQuery, matchEventsQuery, nextClockChangeMs, type MatchClock } from './liveMatch'
 
 /**
  * Escucha de cambios del partido por Realtime.
@@ -102,6 +102,35 @@ export function useTournamentMatchesRealtime(tournamentId: string): void {
       void client.removeChannel(channel)
     }
   }, [tournamentId, instance, queryClient])
+}
+
+/**
+ * Pide la muestra justo cuando el reloj cambia de estado solo.
+ *
+ * El fin de período, el entretiempo y el final del partido los deduce el servidor del tiempo, sin
+ * que nadie apriete un botón (ver `nextClockChangeMs`). Realtime no avisa porque no hay escritura:
+ * se pide la verdad en el instante exacto en que el estado cambia, y así el tablero no muestra
+ * «corriendo» un período que ya terminó esperando al latido.
+ */
+export function useClockBoundary(
+  matchId: string,
+  clock: MatchClock | null | undefined,
+  sampledAt: number,
+): void {
+  const queryClient = useQueryClient()
+
+  useEffect(() => {
+    if (!clock) return
+    const ms = nextClockChangeMs(clock, sampledAt, Date.now())
+    if (ms === null) return
+
+    const timer = setTimeout(() => {
+      void queryClient.invalidateQueries({ queryKey: matchClockQuery(matchId).queryKey })
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'match-overview'] })
+    }, Math.max(250, ms + 500))
+
+    return () => clearTimeout(timer)
+  }, [matchId, clock, sampledAt, queryClient])
 }
 
 /** Sufijo estable por componente: dos suscripciones al mismo dato no comparten canal. */

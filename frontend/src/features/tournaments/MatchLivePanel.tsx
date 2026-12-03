@@ -6,11 +6,9 @@ import { Dialog } from '@/components/Dialog'
 import {
   annulMatchEvent,
   clockLabel,
-  finishMatch,
   liveErrorMessage,
   matchClockQuery,
   matchEventsQuery,
-  nextPeriod,
   pauseMatch,
   recordMatchEvent,
   endRefereeTimeout,
@@ -21,13 +19,12 @@ import {
   liveTotalMs,
   recordTimeout,
   remainingTimeouts,
-  startIntermission,
   startMatch,
   type MatchEvent,
   type MatchEventKind,
 } from './liveMatch'
 import { offensesQuery } from './liveMatch'
-import { useMatchRealtime } from './liveRealtime'
+import { useClockBoundary, useMatchRealtime } from './liveRealtime'
 import { playersQuery } from './players'
 import type { Match } from './fixture'
 import type { Team } from './teams'
@@ -87,8 +84,6 @@ export function MatchLivePanel({
 
   const start = controlMutation(startMatch)
   const pause = controlMutation(pauseMatch)
-  const next = controlMutation(nextPeriod)
-  const finish = controlMutation(finishMatch)
 
   const addEvent = useMutation({
     mutationFn: (input: {
@@ -124,15 +119,6 @@ export function MatchLivePanel({
     onSuccess: () => {
       invalidate()
       notice.announce({ tone: 'info', message: 'Tiempo de jueces en curso.' })
-    },
-    onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
-  })
-
-  const intermission = useMutation({
-    mutationFn: () => startIntermission(match.id),
-    onSuccess: () => {
-      invalidate()
-      notice.announce({ tone: 'info', message: 'Entretiempo.' })
     },
     onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
   })
@@ -194,6 +180,7 @@ export function MatchLivePanel({
   // Reloj interpolado: la última muestra del servidor más lo que pasó desde que llegó. Realtime
   // vuelve a muestrear en cada cambio; el latido cubre lo que se escape.
   const sampledAt = clock.dataUpdatedAt
+  useClockBoundary(match.id, clock.data, sampledAt)
   const elapsedMs = liveElapsedMs(clock.data, sampledAt, now)
   const periodMs = livePeriodMs(clock.data, sampledAt, now)
   const totalMs = liveTotalMs(clock.data, sampledAt, now)
@@ -207,59 +194,38 @@ export function MatchLivePanel({
   const teamTimeoutLeft = teamTimeoutEndsAt === null ? 0 : Math.max(0, teamTimeoutEndsAt - now)
 
   const warned = useRef<string | null>(null)
+  const seenClock = useRef(false)
 
-  // Fin del período: aviso sonoro y pausa automática, una sola vez por período. El árbitro puede
-  // mandar seguir (rules-cmas 15.3.3): reanudar es un toque.
+  // El fin de período lo deduce el servidor del tiempo: acá solo suena el aviso, una vez por período.
+  // El árbitro puede mandar seguir (rules-cmas 15.3.3) reanudando el reloj a mano.
+  const periodEnded =
+    clock.data?.clock_state === 'finished' || clock.data?.intermission_ends_at != null
+
   useEffect(() => {
-    const state = clock.data?.clock_state
-    const period = clock.data?.period ?? 0
-    if (state !== 'running' || period < 1) return
-    if (periodRemaining > 0) return
+    if (!clock.data) return
+    const key = `${match.id}-${clock.data.period}`
 
-    const key = `${match.id}-${period}`
+    // La primera muestra no avisa: un partido que ya venía terminado no acaba de terminar.
+    if (!seenClock.current) {
+      seenClock.current = true
+      if (periodEnded) warned.current = key
+      return
+    }
+
+    if (!periodEnded) return
     if (warned.current === key) return
     warned.current = key
 
     playPeriodEndSound()
-    if (!canScore) {
-      notice.announce({ tone: 'info', message: `Fin del período ${period}.` })
-      return
-    }
-    if (period < 2) {
-      // Dos períodos por partido (14.2): entre uno y otro va el entretiempo del torneo.
-      notice.announce({ tone: 'info', message: `Fin del período ${period}. Entretiempo.` })
-      intermission.mutate()
-    } else {
-      // Dos períodos y listo: el partido se cierra solo, sin botón que apretar.
-      notice.announce({ tone: 'info', message: 'Fin del partido.' })
-      finish.mutate()
-    }
+    notice.announce({
+      tone: 'info',
+      message:
+        clock.data?.clock_state === 'finished'
+          ? 'Fin del partido.'
+          : `Fin del período ${clock.data?.period ?? 1}. Entretiempo.`,
+    })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clock.data?.clock_state, clock.data?.period, periodRemaining])
-
-  // Agotado el tiempo muerto del equipo, el reloj sigue solo (igual que el entretiempo).
-  const resumedTimeout = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!canScore || teamTimeoutEndsAt === null || teamTimeoutLeft > 0) return
-    const key = `${match.id}-${teamTimeoutEndsAt}`
-    if (resumedTimeout.current === key) return
-    resumedTimeout.current = key
-    start.mutate()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [teamTimeoutEndsAt, teamTimeoutLeft, canScore])
-
-  // Terminado el entretiempo, el período 2 arranca solo: la mesa no tiene que tocar nada.
-  const openedIntermission = useRef<string | null>(null)
-
-  useEffect(() => {
-    if (!canScore || intermissionEndsAt === null || intermissionLeft > 0) return
-    const key = `${match.id}-${intermissionEndsAt}`
-    if (openedIntermission.current === key) return
-    openedIntermission.current = key
-    next.mutate()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [intermissionEndsAt, intermissionLeft, canScore])
+  }, [periodEnded, match.id, clock.data?.period, clock.data?.clock_state])
 
   // Expulsados: la falta con expulsión y la expulsión directa, mientras no se anulen. El reloj del
   // partido es el que descuenta, así que se recalcula con el mismo `elapsedMs` interpolado.
@@ -315,7 +281,6 @@ export function MatchLivePanel({
   const homeScore = clock.data?.home_score ?? 0
   const awayScore = clock.data?.away_score ?? 0
   const running = state === 'running'
-  const clockRunning = state === 'running' || state === 'paused'
   const bySide = (team: Team | null) =>
     (events.data ?? []).filter((event) =>
       team ? event.team_id === team.id : event.team_id === null,
@@ -411,10 +376,6 @@ export function MatchLivePanel({
               <Hourglass aria-hidden className="icon" size={14} />
               Terminar tiempo de jueces
             </button>
-          ) : null}
-          {clockRunning && refereeStartedAt === null ? (
-            <>
-            </>
           ) : null}
         </div>
       ) : null}

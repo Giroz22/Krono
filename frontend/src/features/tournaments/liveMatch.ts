@@ -46,15 +46,18 @@ export const matchEventsQuery = (matchId: string) =>
     },
   })
 
-async function control(name: 'start_match' | 'pause_match' | 'next_period' | 'finish_match', matchId: string) {
+async function control(name: 'start_match' | 'pause_match', matchId: string) {
   const { error } = await getSupabase().rpc(name, { p_match_id: matchId })
   if (error) throw error
 }
 
+/**
+ * La mesa solo **arranca y pausa**. El fin de período, el entretiempo, el período siguiente y el
+ * final del partido los deduce el servidor del tiempo (`match_clock`), así que no hay botón que
+ * apretar ni pantalla que tener abierta para que el reloj cierre bien.
+ */
 export const startMatch = (matchId: string) => control('start_match', matchId)
 export const pauseMatch = (matchId: string) => control('pause_match', matchId)
-export const nextPeriod = (matchId: string) => control('next_period', matchId)
-export const finishMatch = (matchId: string) => control('finish_match', matchId)
 
 export async function recordMatchEvent(input: {
   matchId: string
@@ -106,7 +109,9 @@ export function liveElapsedMs(
 ): number {
   if (!clock) return 0
   if (clock.clock_state !== 'running') return clock.elapsed_ms
-  return clock.elapsed_ms + Math.max(0, now - sampledAt)
+  // El tiempo reglamentario es un techo: entre muestra y muestra el reloj no puede pasarse, aunque
+  // el cierre real lo decida el servidor en la muestra siguiente.
+  return Math.min(clock.elapsed_ms + Math.max(0, now - sampledAt), clock.capacity_ms)
 }
 
 /**
@@ -122,23 +127,64 @@ export function livePeriodMs(
   now: number,
 ): number {
   if (!clock) return 0
-  return Math.max(0, liveElapsedMs(clock, sampledAt, now) - (clock.elapsed_ms - clock.period_ms))
+  const period = Math.max(0, liveElapsedMs(clock, sampledAt, now) - (clock.elapsed_ms - clock.period_ms))
+  // Un período nunca muestra más que su duración: cumplido el tiempo, el servidor lo cierra.
+  return Math.min(period, clock.period_minutes * 60_000)
 }
 
 /**
- * Duración real del partido: tiempo de pared desde que arrancó, con pausas y tiempos adentro.
+ * Duración real del partido: tiempo de pared desde que arrancó, con pausas y entretiempos adentro.
  *
- * El servidor lo calcula contra `clock_timestamp()`; entre muestras avanza igual que un cronómetro,
- * esté el partido corriendo o pausado. Terminado el partido, la cifra queda sellada.
+ * El servidor la calcula contra `clock_timestamp()`. Entre muestras avanza como un cronómetro, pero
+ * **se detiene al cumplirse el tiempo reglamentario**: el partido dura lo que dura el juego, no lo
+ * que tarda alguien en cerrarlo. Ese instante es `capacity_ms − elapsed_ms` de pared, porque con el
+ * reloj corriendo el tiempo de juego avanza 1:1.
  */
 export function liveTotalMs(
   clock: MatchClock | null | undefined,
   sampledAt: number,
   now: number,
 ): number {
-  if (!clock) return 0
-  if (clock.started_at === null || clock.clock_state === 'finished') return clock.total_ms
-  return clock.total_ms + Math.max(0, now - sampledAt)
+  if (!clock || clock.started_at === null) return 0
+  if (clock.clock_state === 'finished') return clock.total_ms
+
+  const wallSinceSample = Math.max(0, now - sampledAt)
+  // Pausado, la duración sigue: el partido todavía está en juego, aunque el reloj de juego no corra.
+  if (clock.clock_state !== 'running') return clock.total_ms + wallSinceSample
+
+  const untilEnd = Math.max(0, clock.capacity_ms - Math.max(0, clock.elapsed_ms))
+  return clock.total_ms + Math.min(wallSinceSample, untilEnd)
+}
+
+/**
+ * Cuánto falta para que el reloj cambie de estado solo.
+ *
+ * Fin de período, fin del partido, fin del entretiempo, fin de un tiempo muerto: todos son instantes
+ * que el servidor deduce del tiempo. Pedir la muestra justo ahí evita mostrar «corriendo» unos
+ * segundos de más y no depende de que el latido caiga cerca.
+ */
+export function nextClockChangeMs(
+  clock: MatchClock | null | undefined,
+  sampledAt: number,
+  now: number,
+): number | null {
+  if (!clock) return null
+
+  const wallSinceSample = Math.max(0, now - sampledAt)
+  const candidates: number[] = []
+
+  if (clock.clock_state === 'running') {
+    candidates.push(clock.period_minutes * 60_000 - clock.period_ms - wallSinceSample)
+  } else if (clock.clock_state === 'paused') {
+    if (clock.intermission_ends_at !== null) {
+      candidates.push(Date.parse(clock.intermission_ends_at) - now)
+    }
+    if (clock.timeout_ends_at !== null) candidates.push(Date.parse(clock.timeout_ends_at) - now)
+  }
+
+  const upcoming = candidates.filter((ms) => Number.isFinite(ms))
+  if (upcoming.length === 0) return null
+  return Math.max(0, Math.min(...upcoming))
 }
 
 /** Minutos de partido a partir de milisegundos del servidor. */

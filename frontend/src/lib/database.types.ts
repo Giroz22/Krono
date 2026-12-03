@@ -540,7 +540,7 @@ isOneToOne: false
           Views: {
             "match_overview": {
                   Row: {
-                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"court_id": string | null,"court_name": string | null,"elapsed_ms": number | null,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at": string | null,"slot": number,"started_at": string | null,"tournament_id": string
+                    "away_label": string | null,"away_score": number | null,"away_source_match_id": string | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"] | null,"court_id": string | null,"court_name": string | null,"elapsed_ms": number | null,"finished_at": string | null,"group_name": string | null,"home_label": string | null,"home_score": number | null,"home_source_match_id": string | null,"home_team_id": string | null,"id": string,"period": number | null,"phase": Database["public"]['Enums']["match_phase"],"round": number,"scheduled_at": string | null,"slot": number,"started_at": string | null,"tournament_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -658,7 +658,7 @@ isOneToOne: false
                   ]
                 },"player_match_history": {
                   Row: {
-                    "away_label": string | null,"away_score": number | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"],"expulsions": number | null,"fouls": number | null,"goals": number | null,"home_label": string | null,"home_score": number | null,"home_team_id": string | null,"is_home": boolean | null,"match_id": string,"phase": Database["public"]['Enums']["match_phase"],"player_id": string,"round": number,"scheduled_at": string | null,"slot": number,"tournament_id": string
+                    "away_label": string | null,"away_score": number | null,"away_team_id": string | null,"clock_state": Database["public"]['Enums']["match_clock_state"] | null,"expulsions": number | null,"fouls": number | null,"goals": number | null,"home_label": string | null,"home_score": number | null,"home_team_id": string | null,"is_home": boolean | null,"match_id": string,"phase": Database["public"]['Enums']["match_phase"],"player_id": string,"round": number,"scheduled_at": string | null,"slot": number,"tournament_id": string
                   }
                   ComputedFields: never
                   Relationships: [
@@ -1035,7 +1035,7 @@ isOneToOne: false
                            },
 "match_clock":
 { Args: { "p_match_id": string }; Returns: {
-              "away_score": number,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number,"home_score": number,"intermission_ends_at": string,"period": number,"period_minutes": number,"period_ms": number,"referee_timeout_started_at": string,"started_at": string,"timeout_ends_at": string,"timeout_team_id": string,"total_ms": number
+              "away_score": number,"capacity_ms": number,"clock_state": Database["public"]['Enums']["match_clock_state"],"elapsed_ms": number,"home_score": number,"intermission_ends_at": string,"period": number,"period_minutes": number,"period_ms": number,"referee_timeout_started_at": string,"started_at": string,"timeout_ends_at": string,"timeout_team_id": string,"total_ms": number
             }[]
                            },
 "next_period":

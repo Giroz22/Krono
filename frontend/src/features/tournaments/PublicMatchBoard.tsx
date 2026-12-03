@@ -10,7 +10,7 @@ import {
   matchEventsQuery,
   offensesQuery,
 } from './liveMatch'
-import { useMatchRealtime } from './liveRealtime'
+import { useClockBoundary, useMatchRealtime } from './liveRealtime'
 import { playersQuery } from './players'
 
 /**
@@ -51,6 +51,8 @@ export function PublicMatchBoard({
   }, [running, started])
 
   const sampledAt = clock.dataUpdatedAt
+  // El fin del período y el del partido los deduce el servidor: se pide la muestra justo ahí.
+  useClockBoundary(match.id, clock.data, sampledAt)
   const periodMs = livePeriodMs(clock.data, sampledAt, now)
   const totalMs = liveTotalMs(clock.data, sampledAt, now)
   const periodMinutes = clock.data?.period_minutes ?? 15
@@ -68,7 +70,11 @@ export function PublicMatchBoard({
         ? 'Sin empezar'
         : state === 'running'
           ? 'Corriendo'
-          : 'Pausado'
+          : clock.data?.intermission_ends_at !== null && clock.data?.intermission_ends_at !== undefined
+            ? 'Entretiempo'
+            : clock.data?.timeout_ends_at !== null && clock.data?.timeout_ends_at !== undefined
+              ? 'Tiempo muerto'
+              : 'Pausado'
 
   const teamName = (teamId: string | null) =>
     [home, away].find((team) => team?.id === teamId)?.name ?? 'Equipo'
