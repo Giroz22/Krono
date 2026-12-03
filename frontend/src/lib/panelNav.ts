@@ -20,7 +20,7 @@ export type PanelSection = 'tournaments' | 'teams' | 'invites' | 'admin'
 /**
  * Apartado del área privada al que pertenece una ruta.
  *
- * *Mis torneos* no es solo `/panel`: el alta (`/panel/torneos/nuevo`) y el detalle
+ * *Torneos* no es solo `/panel`: el alta (`/panel/torneos/nuevo`) y el detalle
  * (`/panel/torneos/$slug`) son pantallas del mismo apartado, y tienen que marcarlo como actual
  * para que el riel diga dónde está la persona. No alcanza con quitarle `exact` al `Link`: el
  * router resuelve `/panel` por prefijo y entonces `/panel/ajustes` —que no es un apartado del
@@ -30,8 +30,8 @@ export type PanelSection = 'tournaments' | 'teams' | 'invites' | 'admin'
  * `Ajustes` no es un apartado del riel: es configuración de la persona y vive en su menú, así que
  * `/panel/ajustes` no marca ningún destino.
  *
- * *Mis equipos* es su propio apartado y también su página de detalle (`/panel/equipos/*`), igual
- * que *Mis torneos* con el alta y el detalle. *Invitaciones* es una sola pantalla, sin detalle.
+ * *Equipos* es su propio apartado y también su página de detalle (`/panel/equipos/*`), igual
+ * que *Torneos* con el alta y el detalle. *Invitaciones* es una sola pantalla, sin detalle.
  */
 export function panelSection(pathname: string): PanelSection | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname

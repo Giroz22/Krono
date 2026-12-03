@@ -9,10 +9,10 @@ import { mediaUrl, MEDIA_BUCKETS } from '@/lib/media'
 import { myTeamsQuery } from './data'
 
 /**
- * Mis equipos: los equipos donde la persona participa, con su rol.
+ * Equipos: los equipos donde la persona participa, con su rol.
  *
  * Sale de `public.my_teams`, que ya filtra por RLS. Es una tabla y no una grilla de tarjetas por el
- * mismo motivo que *Mis torneos*: son datos que se comparan. La foto del equipo —cuando existe—
+ * mismo motivo que *Torneos*: son datos que se comparan. La foto del equipo —cuando existe—
  * es la única imagen de la fila y ayuda a reconocerlo de un vistazo.
  */
 export function MyTeams({ profileId }: { profileId: string }) {
@@ -45,7 +45,7 @@ export function MyTeams({ profileId }: { profileId: string }) {
           </p>
         </div>
         <Link to="/panel" className="link-quiet text-sm">
-          Ver mis torneos
+          Ver torneos
         </Link>
       </div>
     )

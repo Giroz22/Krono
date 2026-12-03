@@ -3,6 +3,7 @@ import type { LucideIcon } from 'lucide-react'
 import { CalendarRange, PlugZap, TriangleAlert } from 'lucide-react'
 import type { PublicTournament } from '@/lib/labels'
 import { categoryLabel, dateRangeLabel } from '@/lib/labels'
+import { MEDIA_BUCKETS, mediaUrl } from '@/lib/media'
 
 export type TournamentListState =
   | { kind: 'loading' }
@@ -61,26 +62,42 @@ export function TournamentList(props: { state: TournamentListState }) {
 
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
-      {state.tournaments.map((tournament) => (
-        <li key={tournament.id}>
-          <Link
-            to="/torneos/$slug"
-            params={{ slug: tournament.slug }}
-            className="block h-full"
-          >
-            <article className="panel group h-full px-5 py-5 transition-colors duration-200 hover:border-neon/60 sm:px-6">
-              <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
-              <h3 className="mt-2 font-display text-xl font-semibold leading-tight text-frost">
-                {tournament.name}
-              </h3>
-              <p className="mt-3 text-sm text-frost-dim">
-                {dateRangeLabel(tournament.starts_on, tournament.ends_on)}
-                {tournament.venue ? ` · ${tournament.venue}` : null}
-              </p>
-            </article>
-          </Link>
-        </li>
-      ))}
+      {state.tournaments.map((tournament) => {
+        // El banner es la portada del torneo: cuando existe, la tarjeta lo muestra arriba y el
+        // texto queda debajo, nunca encima de la foto (DESIGN.md § Cabecera con banner).
+        const cover = mediaUrl(MEDIA_BUCKETS.tournamentBanner, tournament.banner_path)
+
+        return (
+          <li key={tournament.id}>
+            <Link
+              to="/torneos/$slug"
+              params={{ slug: tournament.slug }}
+              className="block h-full"
+            >
+              <article className="panel flex h-full flex-col overflow-hidden transition-colors duration-200 hover:border-neon/60">
+                {cover ? (
+                  <img
+                    src={cover}
+                    alt=""
+                    aria-hidden
+                    className="h-32 w-full object-cover sm:h-36"
+                  />
+                ) : null}
+                <div className="px-5 py-5 sm:px-6">
+                  <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
+                  <h3 className="mt-2 font-display text-xl font-semibold leading-tight text-frost">
+                    {tournament.name}
+                  </h3>
+                  <p className="mt-3 text-sm text-frost-dim">
+                    {dateRangeLabel(tournament.starts_on, tournament.ends_on)}
+                    {tournament.venue ? ` · ${tournament.venue}` : null}
+                  </p>
+                </div>
+              </article>
+            </Link>
+          </li>
+        )
+      })}
     </ul>
   )
 }

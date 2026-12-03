@@ -137,7 +137,7 @@ export function PanelTournamentPage() {
             title="No encontramos ese torneo."
             action={
               <Link to="/panel" className="control-quiet">
-                Volver a mis torneos
+                Volver a torneos
               </Link>
             }
           >

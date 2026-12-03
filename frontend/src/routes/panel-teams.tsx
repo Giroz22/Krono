@@ -4,7 +4,7 @@ import { MyTeams } from '@/features/teams/MyTeams'
 import { myTeamsQuery } from '@/features/teams/data'
 
 /**
- * Mis equipos: el apartado donde la persona participa de un equipo (`/panel/equipos`).
+ * Equipos: el apartado donde la persona participa de un equipo (`/panel/equipos`).
  *
  * Es el otro lado del torneo: hasta acá el panel solo mostraba los torneos que alguien organiza o
  * donde trabaja como staff. El equipo propio —como delegado, capitán, vice o jugador— vive en su
@@ -26,10 +26,8 @@ function PanelTeams({ profileId }: { profileId: string }) {
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <h1 className="screen-title rise">
-          Mis <span className="accent">equipos</span>
-        </h1>
-        {/* Mismo detalle dorado que *Mis torneos*: el tamaño de la lista, nunca un cero. */}
+        <h1 className="screen-title rise">Equipos</h1>
+        {/* Mismo detalle dorado que *Torneos*: el tamaño de la lista, nunca un cero. */}
         {count !== undefined && count > 0 ? (
           <span
             className="font-display text-xs tabular-nums tracking-[0.2em] text-gold"

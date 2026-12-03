@@ -190,7 +190,7 @@ describe('/panel/torneos/$slug', () => {
     expect(screen.getByRole('heading', { name: /equipos/i })).toBeInTheDocument()
     // La vuelta al panel es navegación discreta, no la acción dominante: además del riel,
     // el contenido tiene su propio enlace de vuelta (en pantalla angosta el riel está cerrado).
-    const back = within(screen.getByRole('main')).getByRole('link', { name: 'Mis torneos' })
+    const back = within(screen.getByRole('main')).getByRole('link', { name: 'Torneos' })
     expect(back).toHaveAttribute('href', '/panel')
   })
 
@@ -236,7 +236,7 @@ describe('/panel/torneos/$slug', () => {
       expect(screen.getByText('No encontramos ese torneo.')).toBeInTheDocument()
     })
     expect(screen.getByText(/solo lo\s+ven su organizador y el staff/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Volver a mis torneos' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Volver a torneos' })).toHaveAttribute(
       'href',
       '/panel',
     )

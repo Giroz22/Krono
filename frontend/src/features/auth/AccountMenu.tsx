@@ -24,7 +24,7 @@ import { signOutCurrentUser, type SessionUser } from './session'
  *   Los destinos de trabajo ya están en el riel, a pocos píxeles: repetirlos no es una comodidad,
  *   es una decisión que nadie tomó.
  * - **Con sesión, en el encabezado** (`scope="site"`): lo mismo más los destinos que ahí no
- *   existen —*Mis torneos*, *Administración* si la sesión es administradora—, porque la portada no
+ *   existen —*Torneos*, *Administración* si la sesión es administradora—, porque la portada no
  *   tiene riel y sin ellos no habría puerta al panel.
  * - **Sin sesión**: la misma pieza, con el bloque de identidad vacío, la apariencia y las dos
  *   puertas —*Entrar* y *Crear cuenta*—. Un visitante ve el mismo control que una persona con
@@ -182,7 +182,7 @@ export function AccountMenu({
                     <li>
                       <Link to="/panel" className="account-menu__item" onClick={() => close()}>
                         <Trophy aria-hidden className="icon" size={16} />
-                        Mis torneos
+                        Torneos
                       </Link>
                     </li>
                     {access.isAdmin ? (

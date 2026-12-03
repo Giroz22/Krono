@@ -34,7 +34,7 @@ export type RouteScreens = {
   panelTournament?: ReactNode
   /** Hija `/panel/torneos/$slug/partidos/$matchId`. */
   panelMatch?: ReactNode
-  /** Apartado *Mis equipos* (`/panel/equipos`). */
+  /** Apartado *Equipos* (`/panel/equipos`). */
   panelTeams?: ReactNode
   /** Página del equipo en el panel (`/panel/equipos/$teamId`). */
   panelTeam?: ReactNode

@@ -87,8 +87,8 @@ const panelIndexRoute = createRoute({
 })
 
 /**
- * Alta y detalle son pantallas del apartado *Mis torneos*, no apartados nuevos: el riel siguen
- * siendo el mismo y marca *Mis torneos* como actual en las dos (ver `panelSection`).
+ * Alta y detalle son pantallas del apartado *Torneos*, no apartados nuevos: el riel siguen
+ * siendo el mismo y marca *Torneos* como actual en las dos (ver `panelSection`).
  *
  * `/torneos/nuevo` es un segmento fijo y gana sobre `$slug` en el ranking del router; un torneo
  * que se llame *Nuevo* recibe el slug `nuevo` en la base y su detalle queda en la ruta del alta.
@@ -134,7 +134,7 @@ const panelSettingsRoute = createRoute({
 })
 
 /**
- * Mis equipos y la página de un equipo: el otro lado del panel, donde la persona participa como
+ * Equipos y la página de un equipo: el otro lado del panel, donde la persona participa como
  * delegada, capitana, vice o jugadora. El equipo es una pantalla propia y no una ventana porque
  * lleva banner, foto y plantel.
  */

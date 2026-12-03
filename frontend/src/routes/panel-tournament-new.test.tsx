@@ -106,7 +106,7 @@ describe('/panel/torneos/nuevo', () => {
     await renderForm()
 
     expect(screen.getByRole('heading', { name: 'Nuevo torneo' })).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Mis torneos' })).toHaveAttribute(
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Torneos' })).toHaveAttribute(
       'href',
       '/panel',
     )
@@ -324,7 +324,7 @@ describe('/panel/torneos/nuevo', () => {
     })
 
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
-    expect(within(nav).getByRole('link', { name: 'Mis torneos' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Torneos' })).toHaveAttribute(
       'aria-current',
       'page',
     )

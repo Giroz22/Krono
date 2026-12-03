@@ -5,7 +5,7 @@ import { CreateTournamentLink } from '@/features/panel/CreateTournamentLink'
 import { myTournamentsQuery } from '@/features/panel/data'
 
 /**
- * Mis torneos: el primer apartado del panel (`/panel`).
+ * Torneos: el primer apartado del panel (`/panel`).
  *
  * Los torneos salen de `public.my_tournaments`, que ya filtra por RLS. Acá solo se presenta: la
  * tabla, su vacío y su error. El resto de la cuenta vive en `/panel/ajustes`.
@@ -33,9 +33,7 @@ function PanelTournaments({ profileId }: { profileId: string }) {
         {/* El contador se lee junto al titular, en los dos anchos: es el tamaño de la lista, no
             una pieza del encabezado. La acción, cuando existe, ocupa el borde derecho. */}
         <div className="flex w-full items-end justify-between gap-4 sm:w-auto sm:justify-start sm:gap-6">
-          <h1 className="screen-title rise">
-            Mis <span className="accent">torneos</span>
-          </h1>
+          <h1 className="screen-title rise">Torneos</h1>
           <TournamentCounter profileId={profileId} />
         </div>
         {hasTournaments ? <CreateTournamentLink /> : null}

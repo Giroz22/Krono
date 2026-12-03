@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { AdminPage } from '@/routes/admin'
 import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
@@ -70,10 +70,12 @@ describe('/admin', () => {
     expect(screen.getByRole('heading', { name: 'Auditoría' })).toBeInTheDocument()
     expect(screen.queryByText('Página no encontrada')).not.toBeInTheDocument()
 
-    // Los tres bloques conservan su navegación en página...
-    expect(screen.getByRole('link', { name: 'Torneos' })).toHaveAttribute('href', '#torneos')
-    expect(screen.getByRole('link', { name: 'Cuentas' })).toHaveAttribute('href', '#cuentas')
-    expect(screen.getByRole('link', { name: 'Auditoría' })).toHaveAttribute('href', '#auditoria')
+    // Los tres bloques conservan su navegación en página... (el riel también tiene un destino
+    // «Torneos», así que se busca dentro del contenido).
+    const main = within(screen.getByRole('main'))
+    expect(main.getByRole('link', { name: 'Torneos' })).toHaveAttribute('href', '#torneos')
+    expect(main.getByRole('link', { name: 'Cuentas' })).toHaveAttribute('href', '#cuentas')
+    expect(main.getByRole('link', { name: 'Auditoría' })).toHaveAttribute('href', '#auditoria')
 
     // ...y la administración es un apartado más de la barra del área privada, marcado como actual.
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })

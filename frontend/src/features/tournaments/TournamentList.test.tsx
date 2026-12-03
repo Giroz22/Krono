@@ -5,6 +5,17 @@ import { TournamentList } from '@/features/tournaments/TournamentList'
 import { renderRoute } from '@/test/renderRoute'
 import type { PublicTournament } from '@/lib/labels'
 
+// La imagen pública depende de la base configurada; acá se resuelve con una URL de mentira para
+// poder afirmar que el banner se dibuja cuando existe.
+vi.mock('@/lib/media', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/media')>()
+  return {
+    ...actual,
+    mediaUrl: (_bucket: string, path: string | null | undefined) =>
+      path ? `https://media.test/${path}` : null,
+  }
+})
+
 const sample: PublicTournament = {
   id: '11111111-1111-1111-1111-111111111111',
   slug: 'copa-test',
@@ -14,6 +25,7 @@ const sample: PublicTournament = {
   starts_on: '2026-03-14',
   ends_on: '2026-03-15',
   venue: 'Pileta Municipal',
+  banner_path: null,
 }
 
 describe('TournamentList', () => {
@@ -21,6 +33,25 @@ describe('TournamentList', () => {
     renderRoute({ home: <TournamentList state={{ kind: 'ready', tournaments: [] }} /> }, '/')
 
     expect(await screen.findByText('Todavía no hay torneos publicados.')).toBeInTheDocument()
+  })
+
+  it('usa el banner del torneo como portada de la tarjeta', async () => {
+    const { container } = renderRoute(
+      {
+        home: (
+          <TournamentList
+            state={{ kind: 'ready', tournaments: [{ ...sample, banner_path: 't1/portada.webp' }] }}
+          />
+        ),
+      },
+      '/',
+    )
+
+    await screen.findByRole('heading', { name: 'Copa de Prueba' })
+    const image = container.querySelector('article img')
+    expect(image).toHaveAttribute('src', 'https://media.test/t1/portada.webp')
+    // Decorativa: el nombre del torneo ya está en texto, abajo de la imagen.
+    expect(image).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('lista los torneos con su categoría, fechas y sede', async () => {

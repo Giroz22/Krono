@@ -96,7 +96,7 @@ describe('SiteHeader', () => {
     await userEvent.click(trigger)
 
     expect(trigger).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Torneos' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute('href', '/panel/ajustes')
     expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
     // Y no queda ningún enlace suelto: el menú es la única navegación de cuenta.
@@ -112,7 +112,7 @@ describe('SiteHeader', () => {
     await userEvent.click(accountTrigger())
 
     await waitFor(() => {
-      expect(screen.getByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Torneos' })).toBeInTheDocument()
     })
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
@@ -144,7 +144,7 @@ describe('SiteHeader', () => {
 
     await userEvent.keyboard('{Escape}')
 
-    expect(screen.queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Torneos' })).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
@@ -154,11 +154,11 @@ describe('SiteHeader', () => {
     await mountHeader()
 
     await userEvent.click(accountTrigger())
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Torneos' })).toBeInTheDocument()
 
     await userEvent.click(document.body)
 
-    expect(screen.queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Torneos' })).not.toBeInTheDocument()
   })
 
   it('al tabular fuera del menú, el menú se cierra', async () => {
@@ -170,14 +170,14 @@ describe('SiteHeader', () => {
       expect(screen.getByRole('button', { name: 'Noche' })).toHaveFocus()
     })
 
-    // Noche → Día → Ajustes → Mis torneos → Salir → sale del componente.
+    // Noche → Día → Ajustes → Torneos → Salir → sale del componente.
     await userEvent.tab()
     await userEvent.tab()
     await userEvent.tab()
     await userEvent.tab()
     await userEvent.tab()
 
-    expect(screen.queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Torneos' })).not.toBeInTheDocument()
   })
 
   it('Escape cierra aunque el foco siga en el disparador', async () => {
@@ -195,11 +195,11 @@ describe('SiteHeader', () => {
     // Se vuelve al disparador sin cerrar y Escape sigue cerrando desde cualquier lado.
     await userEvent.tab({ shift: true })
     expect(trigger).toHaveFocus()
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Torneos' })).toBeInTheDocument()
 
     await userEvent.keyboard('{Escape}')
 
-    expect(screen.queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Torneos' })).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
   })
 

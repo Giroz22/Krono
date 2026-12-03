@@ -5,7 +5,7 @@ import { getSupabase } from '@/lib/supabase'
 /**
  * Equipos de la persona y la página de un equipo.
  *
- * `my_teams` es la vista que abre el apartado *Mis equipos*: los equipos donde la persona
+ * `my_teams` es la vista que abre el apartado *Equipos*: los equipos donde la persona
  * participa —como organizadora, delegada, capitana, vice o jugadora— con su rol. La vista corre
  * con `security_invoker`, así que la RLS de `teams` es la que decide qué filas existen; acá no se
  * filtra nada.

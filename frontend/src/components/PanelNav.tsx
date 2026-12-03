@@ -13,7 +13,7 @@ import { panelSection } from '@/lib/panelNav'
  * es y el riel tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se muestra.
  *
  * Hay dos mitades del mismo panel: los torneos que alguien organiza o donde trabaja como staff
- * (*Mis torneos*) y los equipos donde participa (*Mis equipos*), más la bandeja de invitaciones,
+ * (*Torneos*) y los equipos donde participa (*Equipos*), más la bandeja de invitaciones,
  * que es la puerta por la que se entra a un equipo. Son destinos de trabajo, no un menú de cuenta.
  *
  * Acá solo hay destinos de trabajo. *Ajustes* no está: es configuración de la persona y vive en su
@@ -27,7 +27,7 @@ import { panelSection } from '@/lib/panelNav'
  * El `id` es el que el botón del riel apunta con `aria-controls`; el `nav` sigue en el DOM
  * aunque el riel se achique o se cierre en pantalla angosta, para que esa referencia no se rompa.
  *
- * El apartado actual se calcula con `panelSection` sobre la ruta: *Mis torneos* también es el
+ * El apartado actual se calcula con `panelSection` sobre la ruta: *Torneos* también es el
  * apartado del alta y del detalle de un torneo (`/panel/torneos/*`). Por eso no se usa el prefijo
  * de `activeOptions` de `Link`, que marcaría de más.
  */
@@ -54,7 +54,7 @@ export function PanelNav({
             <Link
               to="/panel"
               className="panel-nav__link"
-              title={compact ? 'Mis torneos' : undefined}
+              title={compact ? 'Torneos' : undefined}
               /* `exact` frena la marca automática del router: `/panel` por prefijo también
                  marcaría `/panel/ajustes`, que es otro apartado. Las rutas del apartado
                  (`/panel/torneos/*`) las resuelve `panelSection`, que es la única regla. */
@@ -62,18 +62,18 @@ export function PanelNav({
               aria-current={section === 'tournaments' ? 'page' : undefined}
             >
               <Trophy aria-hidden className="icon" size={16} />
-              {text('Mis torneos')}
+              {text('Torneos')}
             </Link>
           </li>
           <li>
             <Link
               to="/panel/equipos"
               className="panel-nav__link"
-              title={compact ? 'Mis equipos' : undefined}
+              title={compact ? 'Equipos' : undefined}
               aria-current={section === 'teams' ? 'page' : undefined}
             >
               <Users aria-hidden className="icon" size={16} />
-              {text('Mis equipos')}
+              {text('Equipos')}
             </Link>
           </li>
           <li>

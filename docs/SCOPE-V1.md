@@ -170,6 +170,9 @@ persona también, con reglas acotadas y verificadas en la base.
   perfil para el equipo. El banner es la cabecera de la pantalla (ver `DESIGN.md`).
 - **Página del equipo**: propia pantalla en el panel para quien participa de él, y pública de
   solo lectura cuando el torneo es público.
+- **Una sola lista de torneos**: el apartado *Torneos* del panel reúne los que la persona organiza,
+  los que opera como staff y **aquellos en los que participa** (delegada, capitana, vice o
+  jugadora), con su rol. Ver un equipo y no su torneo era una incoherencia del panel, no una regla.
 
 ### 11. Fixture personalizado
 

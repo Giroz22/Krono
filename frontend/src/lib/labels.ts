@@ -2,7 +2,7 @@ import type { Database } from './database.types'
 
 export type PublicTournament = Pick<
   Database['public']['Tables']['tournaments']['Row'],
-  'id' | 'slug' | 'name' | 'category' | 'status' | 'starts_on' | 'ends_on' | 'venue'
+  'id' | 'slug' | 'name' | 'category' | 'status' | 'starts_on' | 'ends_on' | 'venue' | 'banner_path'
 >
 
 const categoryLabels: Record<
@@ -52,8 +52,11 @@ const statusLabels: Record<Database['public']['Enums']['tournament_status'], str
 }
 
 /**
- * `my_tournaments.my_role`: `owner` o el `staff_role` (`admin` | `scorer` | `registrar`).
- * Se escribe completo: "staff" a secas no le dice a nadie qué puede hacer en la mesa.
+ * `my_tournaments.my_role`: `owner`, el `staff_role` (`admin` | `scorer` | `registrar`) o el rol de
+ * participación (delegado, capitán, vicecapitán, jugador).
+ *
+ * Se escribe completo: "staff" a secas no le dice a nadie qué puede hacer en la mesa, y un torneo se
+ * puede jugar sin administrarlo.
  */
 const staffRoleLabels: Record<string, string> = {
   admin: 'Administración',
@@ -73,8 +76,9 @@ export function statusLabel(status: Database['public']['Enums']['tournament_stat
 export function myRoleLabel(role: string | null): string {
   if (!role) return 'Sin rol asignado'
   if (role === 'owner') return 'Organizador'
-  // Una sola fuente para las palabras del rol: acá se compone con el prefijo que aclara el alcance.
-  return `Staff · ${staffRoleLabel(role).toLowerCase()}`
+  // Los roles de la mesa se aclaran con el prefijo «Staff»; los de participación se dicen solos.
+  if (role in staffRoleLabels) return `Staff · ${staffRoleLabel(role).toLowerCase()}`
+  return teamRoleLabel(role)
 }
 
 /**

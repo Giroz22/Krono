@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 
 /**
- * La acción dominante de *Mis torneos*: crear un torneo.
+ * La acción dominante de *Torneos*: crear un torneo.
  *
  * Vive en un solo componente porque aparece en dos estados de la misma pantalla —la cabecera
  * cuando ya hay torneos, el vacío cuando no hay ninguno— y nunca en los dos a la vez. Copiar el

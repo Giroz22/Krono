@@ -76,7 +76,7 @@ describe('riel del área privada', () => {
     expect(scrim()).toBeNull()
 
     // El foco no entra solo: minimizar no interrumpe lo que la persona estaba haciendo.
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Torneos' })).not.toHaveFocus()
 
     toggle.focus()
     await userEvent.keyboard('{Escape}')
@@ -98,8 +98,8 @@ describe('riel del área privada', () => {
     const expand = await screen.findByRole('button', { name: 'Expandir navegación' })
     expect(rail()).toHaveAttribute('data-compact', 'true')
     // El texto no se borra: se oculta visualmente, así el nombre del enlace no cambia de estado.
-    const destination = screen.getByRole('link', { name: 'Mis torneos' })
-    expect(destination).toHaveAttribute('title', 'Mis torneos')
+    const destination = screen.getByRole('link', { name: 'Torneos' })
+    expect(destination).toHaveAttribute('title', 'Torneos')
     // El riel solo tiene destinos de trabajo: Ajustes vive en el menú de la cuenta.
     expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
 
@@ -111,7 +111,7 @@ describe('riel del área privada', () => {
       'true',
     )
     expect(window.localStorage.getItem('krono-panel-nav')).toBe('expanded')
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('title')
+    expect(screen.getByRole('link', { name: 'Torneos' })).not.toHaveAttribute('title')
   })
 
   it('a 390 arranca cerrado y no toca la preferencia de escritorio', async () => {
@@ -144,7 +144,7 @@ describe('riel del área privada', () => {
     // El fondo no scrollea mientras el overlay está abierto.
     expect(document.body.style.overflow).toBe('hidden')
     // El foco empieza en el primer destino.
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: 'Torneos' })).toHaveFocus()
 
     // Tab en el último elemento no escapa: vuelve al primero del diálogo, que ahora es la marca
     // del renglón superior (el foco inicial entra en el primer destino de la navegación). Sin
@@ -201,7 +201,7 @@ describe('riel del área privada', () => {
     expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     // Sin rótulo visible: el nombre del landmark lo resuelve el `aria-label` del `nav`.
     expect(screen.queryByText('Navegación')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Torneos' })).toHaveAttribute('aria-current', 'page')
     // El riel es solo navegación de trabajo: Ajustes, apariencia y salida viven en el menú de
     // cuenta, así que no quedan controles sueltos en la columna.
     expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()

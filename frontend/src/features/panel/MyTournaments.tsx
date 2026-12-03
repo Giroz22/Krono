@@ -8,7 +8,8 @@ import { CreateTournamentLink } from './CreateTournamentLink'
 import { myTournamentsQuery } from './data'
 
 /**
- * Mis torneos: los que organizo y los que opero como staff.
+ * Torneos: los que organizo, los que opero como staff y **aquellos en los que participo** (delegado,
+ * capitán, vice o jugador).
  *
  * Es una tabla, no una grilla de tarjetas: son datos que se comparan (estado, fechas, rol) y una
  * tarjeta por torneo obliga a leer de a uno. En el teléfono la tabla se apila con sus rótulos.
@@ -60,7 +61,9 @@ export function MyTournaments({ profileId }: { profileId: string }) {
   return (
     <div className="panel overflow-hidden">
       <table className="data-table data-table--stack">
-        <caption className="sr-only">Torneos que organizás o donde trabajás como staff</caption>
+        <caption className="sr-only">
+          Torneos que organizás, donde trabajás como staff o en los que participás
+        </caption>
         <thead>
           <tr>
             <th scope="col">Torneo</th>

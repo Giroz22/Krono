@@ -14,7 +14,7 @@ export const publicTournamentsQuery = queryOptions({
   queryFn: async (): Promise<PublicTournament[]> => {
     const { data, error } = await getSupabase()
       .from('tournaments')
-      .select('id, slug, name, category, status, starts_on, ends_on, venue')
+      .select('id, slug, name, category, status, starts_on, ends_on, venue, banner_path')
       .eq('is_public', true)
       .neq('status', 'draft')
       .order('starts_on', { ascending: true, nullsFirst: false })

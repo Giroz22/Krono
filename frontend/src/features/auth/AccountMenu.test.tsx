@@ -112,7 +112,7 @@ describe('menú de cuenta del riel', () => {
 
     // Los destinos de trabajo ya están en el riel: el menú no los duplica. *Ajustes* sí está,
     // porque no es un apartado del riel sino configuración de la persona.
-    expect(within(menu).queryByRole('link', { name: 'Mis torneos' })).not.toBeInTheDocument()
+    expect(within(menu).queryByRole('link', { name: 'Torneos' })).not.toBeInTheDocument()
     expect(within(menu).queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
     // Y el riel ya no tiene una salida suelta: la cuenta es la única puerta.
     expect(screen.getAllByRole('button', { name: 'Salir' })).toHaveLength(1)
@@ -166,7 +166,7 @@ describe('menú de cuenta del encabezado', () => {
     // ninguna fila queda marcada.
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(0)
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Torneos' })).not.toHaveAttribute('aria-current')
     // El menú se cerró al navegar: no queda abierto sobre la pantalla nueva.
     expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
   })
@@ -176,7 +176,7 @@ describe('menú de cuenta del encabezado', () => {
     renderSiteMenu()
 
     await userEvent.click(await waitFor(() => accountTrigger()))
-    expect(await screen.findByRole('link', { name: 'Mis torneos' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: 'Torneos' })).toBeInTheDocument()
     // El rol llegó vacío: el destino no se anuncia ni en el menú ni en el riel.
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })

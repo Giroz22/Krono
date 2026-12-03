@@ -8,7 +8,7 @@ import { createFakeSupabase, type FakeSupabase, type TableResponse } from '@/tes
 import { renderRoute } from '@/test/renderRoute'
 
 /**
- * `/panel` (Mis torneos) dentro de su layout: la tabla, su vacío y su error, más la navegación
+ * `/panel` (Torneos) dentro de su layout: la tabla, su vacío y su error, más la navegación
  * del área privada —guard de sesión, apartado activo y el destino de administración—.
  */
 
@@ -123,7 +123,7 @@ describe('/panel', () => {
     const creates = screen.getAllByRole('link', { name: 'Crear torneo' })
     expect(creates).toHaveLength(1)
     // Está en la cabecera del apartado, junto al titular, y no en un vacío que ya no aplica.
-    const heading = screen.getByRole('heading', { name: 'Mis torneos' })
+    const heading = screen.getByRole('heading', { name: 'Torneos' })
     expect(heading.parentElement?.parentElement).toContainElement(creates[0]!)
     // El contador acompaña al titular y concuerda en número.
     expect(heading.parentElement).toContainElement(screen.getByLabelText('1 torneo en tu panel'))
@@ -182,7 +182,7 @@ describe('/panel', () => {
     await waitFor(() => {
       expect(screen.getByText('Copa Primavera')).toBeInTheDocument()
     })
-    expect(screen.getByRole('heading', { name: 'Mis torneos' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Torneos' })).toBeInTheDocument()
     expect(screen.getByText('Copa Otoño')).toBeInTheDocument()
     expect(screen.getByText('Publicado')).toBeInTheDocument()
     expect(screen.getByText('Borrador')).toBeInTheDocument()
@@ -227,7 +227,7 @@ describe('/panel', () => {
 
     const current = nav.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
-    expect(current[0]).toHaveTextContent('Mis torneos')
+    expect(current[0]).toHaveTextContent('Torneos')
     // El riel solo tiene destinos de trabajo: Ajustes vive en el menú de la cuenta, no acá.
     expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
     // Y la persona vive debajo de la regla, en una sola entrada de cuenta.
@@ -237,7 +237,7 @@ describe('/panel', () => {
   })
 
   it.each(['/panel/torneos/nuevo', '/panel/torneos/copa-primavera'])(
-    'en %s el riel marca Mis torneos',
+    'en %s el riel marca Torneos',
     async (path) => {
       mocks.client = panelClient([])
 
@@ -246,7 +246,7 @@ describe('/panel', () => {
       const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
       const current = nav.querySelectorAll('[aria-current="page"]')
       expect(current).toHaveLength(1)
-      expect(current[0]).toHaveTextContent('Mis torneos')
+      expect(current[0]).toHaveTextContent('Torneos')
     },
   )
 
@@ -257,7 +257,7 @@ describe('/panel', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
     await waitFor(() => {
-      // Tres destinos de trabajo (Mis torneos, Mis equipos, Invitaciones) y nada de cuenta:
+      // Tres destinos de trabajo (Torneos, Equipos, Invitaciones) y nada de cuenta:
       // Ajustes vive en el menú de la cuenta.
       expect(nav.querySelectorAll('a')).toHaveLength(3)
     })
@@ -296,7 +296,7 @@ describe('/panel', () => {
       screen.getByRole('navigation', { name: 'Secciones de tu cuenta' }),
     ).toBeInTheDocument()
     // El texto de los destinos se oculta visualmente, no se borra: el nombre no cambia.
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).toHaveAttribute('title', 'Mis torneos')
+    expect(screen.getByRole('link', { name: 'Torneos' })).toHaveAttribute('title', 'Torneos')
     expect(window.localStorage.getItem('krono-panel-nav')).toBe('compact')
     // El contenido no repite la marca ni la salida: las dos viven en el riel.
     const main = document.querySelector('.panel-main') as HTMLElement
@@ -305,7 +305,7 @@ describe('/panel', () => {
     await userEvent.click(expand)
 
     expect(document.querySelector('.panel-rail')).toHaveAttribute('data-compact', 'false')
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('title')
+    expect(screen.getByRole('link', { name: 'Torneos' })).not.toHaveAttribute('title')
     expect(window.localStorage.getItem('krono-panel-nav')).toBe('expanded')
   })
 

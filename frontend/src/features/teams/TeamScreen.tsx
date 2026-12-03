@@ -110,7 +110,7 @@ export function TeamScreen({
       className="link-quiet inline-flex items-center gap-1.5 text-sm"
     >
       <ChevronLeft aria-hidden className="icon" size={14} />
-      {scope === 'panel' ? 'Volver a mis equipos' : 'Volver al inicio'}
+      {scope === 'panel' ? 'Volver a equipos' : 'Volver al inicio'}
     </Link>
   )
 

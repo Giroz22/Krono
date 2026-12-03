@@ -102,7 +102,7 @@ describe('/panel/ajustes', () => {
     // que esta pantalla no marca ningún apartado.
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(0)
-    expect(screen.getByRole('link', { name: 'Mis torneos' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: 'Torneos' })).not.toHaveAttribute('aria-current')
   })
 
   it('guarda el perfil contra profiles', async () => {
