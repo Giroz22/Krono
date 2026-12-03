@@ -10,6 +10,11 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
  * Se usa cuando el detalle de una fila no cabe —o no debe caber— en la lista: el equipo con su
  * plantel, el deportista con sus datos. Bloquea el scroll del fondo, atrapa el foco y lo devuelve
  * a quien la abrió al cerrarse; el teclado nunca queda detrás del overlay.
+ *
+ * **El fondo no cierra.** Cerrar es la X o `Escape`, las dos salidas que se eligen. El clic en el
+ * fondo se fue porque también llegaba sin querer: si se selecciona texto —o se arrastra el
+ * puntero— dentro de un campo y el botón se suelta afuera, el navegador emite el `click` en el
+ * ancestro común, que era este overlay: el formulario a medio llenar desaparecía de golpe.
  */
 export function Dialog({
   title,
@@ -76,7 +81,16 @@ export function Dialog({
   }, [])
 
   return createPortal(
-    <div className="dialog-overlay" onClick={onClose}>
+    <div
+      className="dialog-overlay"
+      // El fondo tampoco se lleva el foco: sin cerrar, un clic afuera dejaría el tabulador sin
+      // punto de partida. `target !== currentTarget` deja pasar el arrastre que nace en el panel.
+      onMouseDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        event.preventDefault()
+        panelRef.current?.focus()
+      }}
+    >
       <div
         ref={panelRef}
         role="dialog"
@@ -84,7 +98,6 @@ export function Dialog({
         aria-label={title}
         tabIndex={-1}
         className={size === 'lg' ? 'dialog dialog--lg' : 'dialog'}
-        onClick={(event) => event.stopPropagation()}
       >
         <div className="dialog__head">
           <h2 className="dialog__title">{title}</h2>
