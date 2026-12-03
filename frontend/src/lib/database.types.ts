@@ -479,14 +479,14 @@ isOneToOne: false
                   ]
                 },"teams": {
                   Row: {
-                    "banner_path": string | null,"club": string | null,"created_at": string,"created_by": string | null,"delegate_id": string | null,"id": string,"name": string,"photo_path": string | null,"tournament_id": string,"updated_at": string
+                    "banner_path": string | null,"created_at": string,"created_by": string | null,"delegate_id": string | null,"id": string,"name": string,"photo_path": string | null,"tournament_id": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "banner_path"?: string | null,"club"?: string | null,"created_at"?: string,"created_by"?: string | null,"delegate_id"?: string | null,"id"?: string,"name": string,"photo_path"?: string | null,"tournament_id": string,"updated_at"?: string
+                    "banner_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"delegate_id"?: string | null,"id"?: string,"name": string,"photo_path"?: string | null,"tournament_id": string,"updated_at"?: string
                   }
                   Update: {
-                    "banner_path"?: string | null,"club"?: string | null,"created_at"?: string,"created_by"?: string | null,"delegate_id"?: string | null,"id"?: string,"name"?: string,"photo_path"?: string | null,"tournament_id"?: string,"updated_at"?: string
+                    "banner_path"?: string | null,"created_at"?: string,"created_by"?: string | null,"delegate_id"?: string | null,"id"?: string,"name"?: string,"photo_path"?: string | null,"tournament_id"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -1042,9 +1042,8 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "create_team":
-{ Args: { "p_club"?: string,"p_delegate_id"?: string,"p_name": string,"p_tournament_id": string }; Returns: {
+{ Args: { "p_delegate_id"?: string,"p_name": string,"p_tournament_id": string }; Returns: {
               "banner_path": string | null,
-"club": string | null,
 "created_at": string,
 "created_by": string | null,
 "delegate_id": string | null,
@@ -1465,9 +1464,8 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "register_team_with_token":
-{ Args: { "p_club"?: string,"p_name": string,"p_token": string }; Returns: {
+{ Args: { "p_name": string,"p_token": string }; Returns: {
               "banner_path": string | null,
-"club": string | null,
 "created_at": string,
 "created_by": string | null,
 "delegate_id": string | null,
@@ -1807,9 +1805,8 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "update_team":
-{ Args: { "p_club"?: string,"p_name": string,"p_team_id": string }; Returns: {
+{ Args: { "p_name": string,"p_team_id": string }; Returns: {
               "banner_path": string | null,
-"club": string | null,
 "created_at": string,
 "created_by": string | null,
 "delegate_id": string | null,

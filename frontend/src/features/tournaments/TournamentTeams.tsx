@@ -10,7 +10,7 @@ import { playersQuery, updateTeam } from './players'
 /**
  * Equipos del torneo: una fila por equipo con su nombre y nada más.
  *
- * Todo lo del equipo vive en una **ventana centrada** que se abre al tocar la fila: el club, el
+ * Todo lo del equipo vive en una **ventana centrada** que se abre al tocar la fila: el plantel, el
  * plantel y las acciones de editar o eliminar. La lista queda limpia y el detalle aparece cuando se
  * pide, que es el orden correcto para leer un torneo con dieciséis equipos.
  */
@@ -171,7 +171,7 @@ function TeamDialog({
   squad: { name: string; cap: number }[]
   canManage: boolean
   busy: boolean
-  onSave: (next: { name: string; club: string }) => void
+  onSave: (next: { name: string }) => void
   onDelete: () => void
   onClose: () => void
 }) {
@@ -181,10 +181,6 @@ function TeamDialog({
   return (
     <Dialog title={team.name} onClose={onClose}>
       <dl className="flex flex-col gap-2 text-sm">
-        <div className="flex justify-between gap-4">
-          <dt className="text-frost-dim">Club</dt>
-          <dd className="text-frost">{team.club ?? 'Sin club'}</dd>
-        </div>
         <div className="flex justify-between gap-4">
           <dt className="text-frost-dim">Deportistas</dt>
           <dd className="text-frost">{squad.length}</dd>
@@ -282,7 +278,7 @@ function TeamForm({
   onCancel: () => void
   nameRef: React.RefObject<HTMLInputElement | null>
 }) {
-  const [draft, setDraft] = useState<CreateTeamInput>({ name: '', club: '' })
+  const [draft, setDraft] = useState<CreateTeamInput>({ name: '' })
   const [error, setError] = useState<string | null>(null)
 
   const mutation = useMutation({
@@ -317,13 +313,6 @@ function TeamForm({
           disabled={busy}
           inputRef={nameRef}
         />
-        <TextField
-          label="Club"
-          value={draft.club}
-          onChange={(value) => setDraft((current) => ({ ...current, club: value }))}
-          placeholder="Club Náutico"
-          disabled={busy}
-        />
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <button type="submit" className="control-primary" disabled={busy} aria-busy={busy}>
@@ -337,7 +326,7 @@ function TeamForm({
   )
 }
 
-/** Corrección de nombre y club, dentro de la ventana del equipo. */
+/** Corrección del nombre, dentro de la ventana del equipo. */
 function TeamRename({
   team,
   busy,
@@ -346,11 +335,10 @@ function TeamRename({
 }: {
   team: Team
   busy: boolean
-  onSave: (next: { name: string; club: string }) => void
+  onSave: (next: { name: string }) => void
   onCancel: () => void
 }) {
   const [name, setName] = useState(team.name)
-  const [club, setClub] = useState(team.club ?? '')
 
   return (
     <form
@@ -358,12 +346,11 @@ function TeamRename({
       onSubmit={(event) => {
         event.preventDefault()
         if (name.trim().length < 2) return
-        onSave({ name, club })
+        onSave({ name })
       }}
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="Equipo" value={name} onChange={setName} disabled={busy} />
-        <TextField label="Club" value={club} onChange={setClub} disabled={busy} />
       </div>
       <div className="flex items-center gap-3">
         <button type="submit" className="control-primary" disabled={busy}>
@@ -382,7 +369,6 @@ function teamErrorMessage(failure: unknown): string {
   const code = (failure as { code?: string })?.code
   if (code === 'KR022') return 'Ya hay un equipo con ese nombre en este torneo.'
   if (code === 'KR020') return 'El nombre del equipo necesita entre 2 y 60 caracteres.'
-  if (code === 'KR021') return 'El club admite hasta 60 caracteres.'
   if (code === 'KR013') return 'Solo quien administra el torneo puede agregar equipos.'
   return 'No pudimos crear el equipo. Probá de nuevo.'
 }

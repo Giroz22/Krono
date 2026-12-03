@@ -31,7 +31,7 @@ export function InvitePage() {
   const session = useSession()
   const notice = useFeedback()
   const [done, setDone] = useState<'staff' | 'team' | null>(null)
-  const [draft, setDraft] = useState({ name: '', club: '' })
+  const [draft, setDraft] = useState({ name: '' })
 
   const query = useQuery({
     queryKey: ['invite', token],
@@ -145,13 +145,6 @@ export function InvitePage() {
               value={draft.name}
               onChange={(value) => setDraft((current) => ({ ...current, name: value }))}
               placeholder="Tiburones"
-              disabled={register.isPending}
-            />
-            <TextField
-              label="Club"
-              value={draft.club}
-              onChange={(value) => setDraft((current) => ({ ...current, club: value }))}
-              placeholder="Club Náutico"
               disabled={register.isPending}
             />
             <button

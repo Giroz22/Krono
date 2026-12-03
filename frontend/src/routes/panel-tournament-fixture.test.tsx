@@ -74,10 +74,10 @@ const tournament: MyTournament = {
 }
 
 const teams = [
-  { id: 'team-1', tournament_id: 't1', name: 'Tiburones', club: null, delegate_id: null, created_by: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
-  { id: 'team-2', tournament_id: 't1', name: 'Delfines', club: null, delegate_id: null, created_by: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
-  { id: 'team-3', tournament_id: 't1', name: 'Orcas', club: null, delegate_id: null, created_by: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
-  { id: 'team-4', tournament_id: 't1', name: 'Focas', club: null, delegate_id: null, created_by: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+  { id: 'team-1', tournament_id: 't1', name: 'Tiburones', delegate_id: null, created_by: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+  { id: 'team-2', tournament_id: 't1', name: 'Delfines', delegate_id: null, created_by: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+  { id: 'team-3', tournament_id: 't1', name: 'Orcas', delegate_id: null, created_by: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+  { id: 'team-4', tournament_id: 't1', name: 'Focas', delegate_id: null, created_by: null, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
 ]
 
 function match(overrides: Record<string, unknown>) {

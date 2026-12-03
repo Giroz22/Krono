@@ -10,7 +10,7 @@
 
 begin;
 
-select plan(26);
+select plan(23);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -50,7 +50,7 @@ insert into public.tournaments (
 select has_table('public', 'teams', 'existe la tabla public.teams');
 
 select has_function(
-  'public', 'create_team', array['uuid', 'text', 'text', 'uuid'],
+  'public', 'create_team', array['uuid', 'text', 'uuid'],
   'existe public.create_team con la firma acordada'
 );
 
@@ -85,7 +85,7 @@ select set_config(
 );
 
 select lives_ok(
-  $$ select public.create_team('11111111-1111-1111-1111-111111111111', '  Tiburones  ', '  Club Náutico  ') $$,
+  $$ select public.create_team('11111111-1111-1111-1111-111111111111', '  Tiburones  ') $$,
   'la organizadora crea un equipo'
 );
 
@@ -95,27 +95,15 @@ select is(
   'el nombre del equipo se guarda recortado'
 );
 
-select is(
-  (select club from public.teams where name = 'Tiburones'),
-  'Club Náutico',
-  'el club se guarda recortado'
+select lives_ok(
+  $$ select public.create_team('11111111-1111-1111-1111-111111111111', 'Delfines') $$,
+  'un equipo se crea sólo con su nombre'
 );
 
 select is(
   (select created_by from public.teams where name = 'Tiburones'),
   'aaaaaaaa-1111-1111-1111-111111111111'::uuid,
   'el alta registra quién cargó el equipo'
-);
-
-select lives_ok(
-  $$ select public.create_team('11111111-1111-1111-1111-111111111111', 'Delfines', '') $$,
-  'un equipo puede ir sin club'
-);
-
-select is(
-  (select club from public.teams where name = 'Delfines'),
-  null,
-  'el club vacío se guarda como NULL'
 );
 
 -- El nombre es único por torneo y sin distinguir mayúsculas.
@@ -143,13 +131,6 @@ select throws_ok(
   'KR020',
   'team_name_invalid',
   'un nombre de más de 60 caracteres se rechaza'
-);
-
-select throws_ok(
-  $$ select public.create_team('11111111-1111-1111-1111-111111111111', 'Orcas', repeat('c', 61)) $$,
-  'KR021',
-  'team_club_invalid',
-  'un club de más de 60 caracteres se rechaza'
 );
 
 select throws_ok(

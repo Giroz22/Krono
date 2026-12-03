@@ -102,7 +102,6 @@ const tigres = {
   id: 'team-1',
   tournament_id: 't1',
   name: 'Tiburones',
-  club: 'Club Náutico',
   delegate_id: null,
   created_by: 'user-ana',
   created_at: '2026-01-01T00:00:00Z',
@@ -124,12 +123,10 @@ describe('equipos del torneo', () => {
     renderDetail()
 
     const row = await screen.findByRole('button', { name: 'Tiburones' })
-    expect(screen.queryByText(/Club Náutico/)).not.toBeInTheDocument()
 
     await userEvent.click(row)
 
     const dialog = await screen.findByRole('dialog', { name: 'Tiburones' })
-    expect(within(dialog).getByText('Club Náutico')).toBeInTheDocument()
     expect(within(dialog).getByText('Plantel')).toBeInTheDocument()
     expect(within(dialog).getByText('Editar equipo')).toBeInTheDocument()
     expect(within(dialog).getByText('Eliminar equipo')).toBeInTheDocument()
@@ -146,7 +143,7 @@ describe('equipos del torneo', () => {
 
   it('agrega un equipo desde el detalle y lo llama por la RPC', async () => {
     const client = teamsClient([], {
-      create_team: { data: { ...tigres, name: 'Orcas', club: null } },
+      create_team: { data: { ...tigres, name: 'Orcas' } },
     })
     mocks.client = client
 

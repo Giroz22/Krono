@@ -57,7 +57,7 @@ select has_function('public', 'unpublish_tournament', array['uuid'], 'existe unp
 select has_function('public', 'create_invite', array['uuid', 'public.invite_kind', 'public.staff_role', 'date'], 'existe create_invite');
 select has_function('public', 'resolve_invite', array['text'], 'existe resolve_invite');
 select has_function('public', 'join_staff_with_token', array['text'], 'existe join_staff_with_token');
-select has_function('public', 'register_team_with_token', array['text', 'text', 'text'], 'existe register_team_with_token');
+select has_function('public', 'register_team_with_token', array['text', 'text'], 'existe register_team_with_token');
 
 -- ---------------------------------------------------------------------------
 -- La dueña publica y despublica
@@ -327,7 +327,7 @@ select set_config(
 );
 
 select lives_ok(
-  format('select public.register_team_with_token(%L, %L, %L)', :'team_token', 'Tiburones', 'Club Náutico'),
+  format('select public.register_team_with_token(%L, %L)', :'team_token', 'Tiburones'),
   'la delegada inscribe su equipo con el link'
 );
 

@@ -28,7 +28,7 @@ select is((select relrowsecurity from pg_class where oid = 'public.players'::reg
 
 select has_function('public','create_player',array['uuid','uuid','text','text','integer','boolean','boolean'],'existe create_player');
 select has_function('public','update_player',array['uuid','uuid','text','text','integer','boolean','boolean','public.player_status'],'existe update_player');
-select has_function('public','update_team',array['uuid','text','text'],'existe update_team');
+select has_function('public','update_team',array['uuid','text'],'existe update_team');
 
 select lives_ok(
   $$ select public.create_player('11111111-1111-1111-1111-111111111111','d0000000-0000-4000-8000-000000000001','  Ana  ','Gómez',7,true,false) $$,
@@ -154,10 +154,10 @@ select throws_ok(
 
 select lives_ok(
   format(
-    'select public.update_team(%L::uuid, %L, %L)',
-    'd0000000-0000-4000-8000-000000000001', 'Alfa Renombrado', 'Club Nuevo'
+    'select public.update_team(%L::uuid, %L)',
+    'd0000000-0000-4000-8000-000000000001', 'Alfa Renombrado'
   ),
-  'el organizador corrige el nombre y el club del equipo'
+  'el organizador corrige el nombre del equipo'
 );
 
 select is(

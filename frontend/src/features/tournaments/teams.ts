@@ -30,18 +30,15 @@ export const teamsQuery = (tournamentId: string) =>
     },
   })
 
-export type CreateTeamInput = { name: string; club: string }
+export type CreateTeamInput = { name: string }
 
 export async function createTeam(
   tournamentId: string,
   input: CreateTeamInput,
 ): Promise<Team> {
-  const club = input.club.trim()
-
   const { data, error } = await getSupabase().rpc('create_team', {
     p_tournament_id: tournamentId,
     p_name: input.name.trim(),
-    p_club: club === '' ? undefined : club,
   })
 
   if (error) throw error

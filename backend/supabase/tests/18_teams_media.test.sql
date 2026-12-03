@@ -27,10 +27,10 @@ values
 insert into public.tournaments (id, slug, name, category, format, status, is_public, owner_id)
 values ('11111111-1111-4111-8111-111111111111','equipos','Torneo de equipos','mixed','round_robin','draft',false,'a0000000-0000-4000-8000-000000000001');
 
-insert into public.teams (id, tournament_id, name, club, delegate_id, created_by)
+insert into public.teams (id, tournament_id, name, delegate_id, created_by)
 values
-  ('22222222-2222-4222-8222-222222222221','11111111-1111-4111-8111-111111111111','Tiburones','Club Azul','b0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001'),
-  ('22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','Orcas',null,null,'a0000000-0000-4000-8000-000000000001');
+  ('22222222-2222-4222-8222-222222222221','11111111-1111-4111-8111-111111111111','Tiburones','b0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000001'),
+  ('22222222-2222-4222-8222-222222222222','11111111-1111-4111-8111-111111111111','Orcas',null,'a0000000-0000-4000-8000-000000000001');
 
 -- La capitana ya tiene su cuenta; el jugador 7 está libre para invitarlo.
 insert into public.players (id, tournament_id, team_id, first_name, cap_number, is_captain, user_id)

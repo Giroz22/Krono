@@ -103,11 +103,9 @@ export async function joinStaffWithToken(token: string): Promise<string> {
 }
 
 export async function registerTeamWithToken(token: string, input: CreateTeamInput) {
-  const club = input.club.trim()
   const { data, error } = await getSupabase().rpc('register_team_with_token', {
     p_token: token,
     p_name: input.name.trim(),
-    p_club: club === '' ? undefined : club,
   })
   if (error) throw error
   return data

@@ -119,7 +119,6 @@ describe('link de invitación', () => {
     renderInvite()
 
     await userEvent.type(await screen.findByLabelText('Equipo'), 'Tiburones')
-    await userEvent.type(screen.getByLabelText('Club'), 'Club Náutico')
     await userEvent.click(screen.getByRole('button', { name: 'Inscribir equipo' }))
 
     await waitFor(() => {
@@ -127,7 +126,7 @@ describe('link de invitación', () => {
     })
     expect(
       client.rpcCalls.find((call) => call.name === 'register_team_with_token')?.args,
-    ).toMatchObject({ p_name: 'Tiburones', p_club: 'Club Náutico' })
+    ).toMatchObject({ p_name: 'Tiburones' })
     expect(await screen.findByText('Equipo inscripto.')).toBeInTheDocument()
   })
 

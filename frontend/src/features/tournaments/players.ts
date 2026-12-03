@@ -78,15 +78,10 @@ export async function deletePlayer(playerId: string): Promise<void> {
   if (error) throw error
 }
 
-export async function updateTeam(input: {
-  teamId: string
-  name: string
-  club: string
-}): Promise<void> {
+export async function updateTeam(input: { teamId: string; name: string }): Promise<void> {
   const { error } = await getSupabase().rpc('update_team', {
     p_team_id: input.teamId,
     p_name: input.name.trim(),
-    p_club: input.club.trim(),
   })
   if (error) throw error
 }

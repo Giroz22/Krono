@@ -46,8 +46,8 @@ const tournament = {
 }
 
 const teams = [
-  { id: 'team-1', tournament_id: 't1', name: 'Barracudas', club: 'Club', delegate_id: null },
-  { id: 'team-2', tournament_id: 't1', name: 'Sirenas', club: null, delegate_id: null },
+  { id: 'team-1', tournament_id: 't1', name: 'Barracudas', delegate_id: null },
+  { id: 'team-2', tournament_id: 't1', name: 'Sirenas', delegate_id: null },
 ]
 
 function runningMatch() {
