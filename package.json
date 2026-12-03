@@ -14,6 +14,7 @@
     "db:types": "pnpm --filter @krono/backend db:types",
     "dev": "pnpm --filter @krono/frontend dev",
     "lint": "pnpm -r lint",
+    "schema:check": "node scripts/check-schema-contract.mjs",
     "setup": "pnpm install && pnpm db:start && pnpm db:reset && pnpm db:types",
     "test": "pnpm -r test"
   },

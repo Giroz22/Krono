@@ -173,12 +173,18 @@ El contrato no es un documento aparte: es el **esquema** y la **firma de las fun
 ```text
 push a main
   └─ GitHub Actions (.github/workflows/deploy-frontend.yml)
+       ├─ node scripts/check-schema-contract.mjs   (guardia de esquema: frena si la base está atrás)
        ├─ pnpm install --frozen-lockfile
        ├─ tests del frontend
        ├─ vite build con VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, VITE_BASE_PATH
        ├─ copia dist/index.html a dist/404.html   (fallback de SPA en Pages)
        └─ deploy a GitHub Pages
 ```
+
+- **El guardia de esquema corre antes de compilar.** Lee los `.from('…')` y `.rpc('…')` del
+  frontend, pide el inventario a la base hospedada con `public.schema_contract()` y falla el deploy
+  si falta una tabla, una vista o una RPC. Publicar el frontend no aplica migraciones, así que este
+  paso es lo que evita publicar un sitio que carga y falla al leer (`404 PGRST205`).
 
 - El base path se inyecta en build con `VITE_BASE_PATH=/<repo>/`, no se hardcodea en el código.
 - `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` son **secretos del repositorio** en GitHub (ya

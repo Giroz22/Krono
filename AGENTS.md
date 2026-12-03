@@ -53,6 +53,7 @@ y se vincula con `pnpm --filter`.
 | `pnpm db:types` | Regenera `frontend/src/lib/database.types.ts` |
 | `pnpm db:test` | Corre los tests pgTAP del backend |
 | `pnpm db:push` | Aplica las migraciones pendientes al Supabase **hospedado** (producción) |
+| `pnpm schema:check` | Compara lo que el frontend usa contra el Supabase hospedado; falla si falta algo |
 | `pnpm db:demo` | Carga cuentas, torneos y equipos sintéticos para mirar la plataforma con datos |
 | `pnpm dev` | SPA en <http://localhost:5173> |
 | `pnpm build` | Build de producción |
@@ -69,6 +70,11 @@ y se vincula con `pnpm --filter`.
   hospedada: después de cada migración nueva va `pnpm db:push`. Si la base queda atrás, el sitio
   publicado carga y igual falla al leer perfil, torneos y equipos (`PGRST205` de tablas que no
   existen).
+- **El guardia de esquema frena el deploy.** `.github/workflows/deploy-frontend.yml` corre
+  `scripts/check-schema-contract.mjs` antes de compilar: el frontend declara lo que necesita con
+  sus `.from('…')` y `.rpc('…')`, la base contesta su inventario con `public.schema_contract()` y
+  el deploy falla si falta un objeto. Si el guardia se queja, la respuesta es `pnpm db:push`, no
+  desactivar el paso.
 
 ## Equipo de agentes
 

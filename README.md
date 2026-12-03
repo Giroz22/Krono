@@ -78,6 +78,7 @@ pnpm db:start     # Supabase local: Postgres, Auth y Studio
 pnpm db:reset     # migraciones + seed
 pnpm db:types     # tipos TypeScript del esquema
 pnpm db:push      # migraciones pendientes al Supabase hospedado (requiere `supabase link`)
+pnpm schema:check # ¿la base hospedada tiene todo lo que el frontend usa?
 pnpm dev          # http://localhost:5173
 ```
 
@@ -106,6 +107,12 @@ El proyecto Supabase en la nube está vinculado con `supabase link` y los secret
 viajan con el deploy de Pages**: hay que aplicarlas a mano con `pnpm db:push` después de cada
 migración nueva. Si la base hospedada queda atrás, el frontend publicado carga pero falla al leer
 perfil, torneos y equipos (404 `PGRST205` de tablas que todavía no existen).
+
+Antes de compilar, el workflow corre **el guardia de esquema**
+(`scripts/check-schema-contract.mjs`): lee los `.from('…')` y `.rpc('…')` del frontend, pide el
+inventario de objetos a la base hospedada (`public.schema_contract()`) y **falla el deploy** si
+falta una tabla, una vista o una RPC. Local apunta al Supabase de desarrollo si se le pasan
+`SUPABASE_URL`/`SUPABASE_ANON_KEY` o si encuentra `frontend/.env.local`.
 ## Equipo de agentes
 
 Tres roles con autoridad separada. El orquestador es dueño del alcance y del contrato; los otros

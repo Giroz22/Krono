@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'frontend/**'
+      - 'backend/supabase/migrations/**'
+      - 'scripts/check-schema-contract.mjs'
       - 'pnpm-lock.yaml'
       - '.github/workflows/deploy-frontend.yml'
   workflow_dispatch:
@@ -23,6 +25,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # El deploy de Pages **no aplica migraciones**: publicar el frontend contra una base atrasada
+      # deja el sitio cargando y fallando al leer (`404 PGRST205`). Este paso compara lo que el
+      # frontend usa contra el inventario del Supabase hospedado y frena antes de publicar.
+      # No necesita instalar dependencias: falla en segundos si falta `pnpm db:push`.
+      - name: Guardia de esquema
+        run: node scripts/check-schema-contract.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       - uses: pnpm/action-setup@v4
 
