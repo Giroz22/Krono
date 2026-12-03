@@ -279,11 +279,13 @@ el panel, por debajo del riel— y el alto que deja la información: `padding-bl
 clamp(140px, 22vh, 340px)` (`clamp(120px, 20vh, 240px)` en 390) con `object-fit: cover`. Arranca
 en el borde de arriba: se descuenta el aire que la página ya puso (`--page-block-start`). La
 información —nombre, chip de estado, línea de datos— se apoya en el borde de abajo, alineada a la
-grilla de 24 px; la vuelta va en el **borde superior** de la foto, sobre la imagen y con el texto
-en blanco para que se lea. El degradado arranca **5 rem antes del bloque de datos** y muere en el
+grilla de 24 px, con **el estado y la visibilidad a la derecha del nombre**; la vuelta va en el
+**borde superior** de la foto, con el control de la imagen en el extremo opuesto, y los dos sobre
+un velo corto de 7 rem que los hace legibles sobre cualquier foto. El degradado arranca **5 rem antes del bloque de datos** y muere en el
 fondo de la página, con `--banner-tail` (36 px) de aire debajo: el velo es largo a propósito, para
 que el texto se lea sobre cualquier foto, y lleva una sombra suave de refuerzo. La barra de
-secciones del torneo **no vive sobre la imagen**: va debajo, centrada y sobre la página. Sin banner
+secciones del torneo **no vive sobre la imagen**: va debajo, centrada y sobre la página. La línea
+de datos no lleva el rol de quien mira: en su lugar va la acción **Ajustar** (quien administra). Sin banner
 cargado no hay hueco ni recuadro gris: la pantalla es la de siempre, con su titular y su línea de
 datos, y el banner aparece cuando alguien lo sube. **El banner es una foto, no una pieza gráfica**:
 el nombre del torneo lo escribe la interfaz encima, así que una imagen con su propio texto se

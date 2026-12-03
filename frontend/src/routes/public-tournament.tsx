@@ -214,15 +214,18 @@ function PublicTournamentHeader({
         top={back}
       >
         <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
-        <h1 className="screen-title rise mt-1">{tournament.name}</h1>
+        {/* El estado, al lado derecho del nombre: lo que el torneo es. */}
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+          <h1 className="screen-title rise">{tournament.name}</h1>
+          <span className="ms-auto">
+            <StatusChip status={tournament.status} />
+          </span>
+        </div>
         <ul className="rise mt-4 flex flex-wrap items-center gap-x-6 gap-y-2" style={{ animationDelay: '90ms' }}>
           <Fact icon={CalendarRange} text={dateRangeLabel(tournament.starts_on, tournament.ends_on)} />
           <Fact icon={Network} text={formatLabel(tournament.format)} />
           {tournament.venue ? <Fact icon={MapPin} text={tournament.venue} /> : null}
           <ScheduleFacts tournamentId={tournament.id} />
-          <li className="flex items-center gap-2 text-sm text-frost-dim">
-            <StatusChip status={tournament.status} />
-          </li>
         </ul>
       </BannerHeader>
     </header>

@@ -93,7 +93,7 @@ async function renderEdit() {
     },
     '/panel/torneos/copa-primavera',
   )
-  await userEvent.click(await screen.findByRole('button', { name: 'Editar torneo' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Cambiar la imagen del torneo' }))
   return screen.findByRole('dialog', { name: 'Editar torneo' })
 }
 
@@ -169,7 +169,7 @@ describe('edición de un torneo', () => {
     )
 
     await screen.findByRole('heading', { name: 'Copa Primavera' })
-    expect(screen.queryByRole('button', { name: 'Editar torneo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cambiar la imagen del torneo' })).not.toBeInTheDocument()
   })
 
   it('traduce el rechazo del servidor sin mostrar el código', async () => {
@@ -199,7 +199,7 @@ describe('edición de un torneo', () => {
       '/panel/torneos/copa-primavera',
     )
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Editar torneo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cambiar la imagen del torneo' }))
     const dialog = await screen.findByRole('dialog', { name: 'Editar torneo' })
     // La ventana se abre sobre el detalle: el titular sigue detrás y no hay navegación.
     expect(dialog).toHaveAttribute('aria-modal', 'true')
@@ -218,6 +218,6 @@ describe('edición de un torneo', () => {
     )
 
     await screen.findByRole('heading', { name: 'Copa Primavera' })
-    expect(screen.queryByRole('button', { name: 'Editar torneo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cambiar la imagen del torneo' })).not.toBeInTheDocument()
   })
 })

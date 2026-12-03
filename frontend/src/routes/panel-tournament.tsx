@@ -10,9 +10,9 @@ import {
   MapPin,
   Network,
   Pencil,
+  SlidersHorizontal,
   TriangleAlert,
   Trophy,
-  UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import { ActionFeedback } from '@/components/ActionFeedback'
@@ -34,7 +34,7 @@ import {
   type TournamentTab,
 } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
-import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/labels'
+import { categoryLabel, dateRangeLabel, formatLabel } from '@/lib/labels'
 
 /**
  * `?created=true` es la confirmación del alta: la pantalla de destino la anuncia en vez de que el
@@ -158,12 +158,13 @@ export function PanelTournamentPage() {
    * icono y su valor. Lo que no está definido se dice con la misma pieza (`Sin sede`), sin
    * huecos que parezcan un error de carga.
    */
+  // Los datos del torneo, sin el rol: el rol es de quien mira, no del torneo, y su lugar lo ocupa
+  // la acción de ajuste cuando corresponde.
   const facts: { icon: LucideIcon; text: string }[] = [
     { icon: Trophy, text: categoryLabel(tournament.category) },
     { icon: Network, text: formatLabel(tournament.format) },
     { icon: CalendarRange, text: dateRangeLabel(tournament.starts_on, tournament.ends_on) },
     { icon: MapPin, text: tournament.venue ?? 'Sin sede' },
-    { icon: UserRound, text: myRoleLabel(tournament.my_role) },
   ]
 
   // Editar es de quien administra: dueño o staff con rol admin. La base lo vuelve a decidir.
@@ -240,6 +241,19 @@ export function PanelTournamentPage() {
         bucket={MEDIA_BUCKETS.tournamentBanner}
         path={tournament.banner_path}
         top={back}
+        topEnd={
+          canEdit ? (
+            <button
+              type="button"
+              className="icon-action"
+              aria-label="Cambiar la imagen del torneo"
+              title="Cambiar la imagen del torneo"
+              onClick={() => setEditing(true)}
+            >
+              <Pencil aria-hidden className="icon" size={16} />
+            </button>
+          ) : null
+        }
       >
       {created || updated ? (
         <div className="mt-4">
@@ -260,22 +274,29 @@ export function PanelTournamentPage() {
         >
           {tournament.name}
         </h1>
-        <span className="rise flex items-center gap-3" style={{ animationDelay: '90ms' }}>
-          {canEdit ? (
-            <button
-              type="button"
-              className="icon-action"
-              aria-label="Editar torneo"
-              title="Editar torneo"
-              onClick={() => setEditing(true)}
-            >
-              <Pencil aria-hidden className="icon" size={16} />
-            </button>
-          ) : null}
+        {/* Estado y visibilidad, al lado derecho del nombre: lo que el torneo es, no una acción. */}
+        <span
+          className="rise ms-auto flex items-center gap-3"
+          style={{ animationDelay: '90ms' }}
+          title={visibilityLabel}
+        >
+          <span
+            className="inline-flex items-center"
+            title={visibilityLabel}
+            aria-label={visibilityLabel}
+            role="img"
+          >
+            <VisibilityIcon
+              aria-hidden
+              className={isPublic ? 'icon text-emerald' : 'icon text-frost-dim'}
+              size={16}
+            />
+          </span>
+          <StatusChip status={tournament.status} />
         </span>
       </div>
 
-      {/* Estado y visibilidad con los demás datos del torneo: es información, no una acción. */}
+      {/* Línea de datos del torneo y, al final, la puerta de ajuste para quien administra. */}
       <ul className="rise mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
         {facts.map(({ icon: Icon, text }) => (
           <li key={text} className="flex items-center gap-2 text-sm text-frost-dim">
@@ -283,21 +304,18 @@ export function PanelTournamentPage() {
             {text}
           </li>
         ))}
-        <li className="flex items-center gap-2 text-sm text-frost-dim">
-            <span
-              className="inline-flex items-center"
-              title={visibilityLabel}
-              aria-label={visibilityLabel}
-              role="img"
+        {canEdit ? (
+          <li>
+            <button
+              type="button"
+              className="control-quiet inline-flex items-center gap-1.5 text-sm"
+              onClick={() => setEditing(true)}
             >
-              <VisibilityIcon
-                aria-hidden
-                className={isPublic ? 'icon text-emerald' : 'icon text-frost-dim'}
-                size={16}
-              />
-            </span>
-          <StatusChip status={tournament.status} />
-        </li>
+              <SlidersHorizontal aria-hidden className="icon" size={14} />
+              Ajustar
+            </button>
+          </li>
+        ) : null}
       </ul>
       </BannerHeader>
 

@@ -15,6 +15,7 @@ export function BannerHeader({
   bucket,
   path,
   top,
+  topEnd,
   children,
 }: {
   bucket: MediaBucket
@@ -24,6 +25,8 @@ export function BannerHeader({
    * delante de los hijos, como cualquier encabezado de pantalla.
    */
   top?: ReactNode
+  /** Extremo opuesto del borde superior: la acción de la imagen, del lado del título. */
+  topEnd?: ReactNode
   children: ReactNode
 }) {
   const url = mediaUrl(bucket, path)
@@ -31,7 +34,12 @@ export function BannerHeader({
   if (!url) {
     return (
       <>
-        {top}
+        {top || topEnd ? (
+          <div className="banner-header__top">
+            {top}
+            {topEnd}
+          </div>
+        ) : null}
         {children}
       </>
     )
@@ -43,7 +51,12 @@ export function BannerHeader({
         {/* Decorativa: el nombre y los datos vienen abajo, en texto real. */}
         <img className="banner-header__image" src={url} alt="" aria-hidden />
       </div>
-      {top ? <div className="banner-header__top">{top}</div> : null}
+      {top || topEnd ? (
+        <div className="banner-header__top">
+          {top}
+          {topEnd}
+        </div>
+      ) : null}
       <div className="banner-header__content">{children}</div>
     </div>
   )
