@@ -1552,6 +1552,16 @@
   .app-shell__body {
     min-width: 0;
     transition: padding-inline-start 200ms ease;
+    /* Una pieza `.bleed` mide 100vw; con barra de scroll de escritorio eso sobra unos píxeles a la
+       derecha. `clip` corta el excedente sin crear una caja de scroll. */
+    overflow-x: clip;
+  }
+
+  /* Sale del ancho de contenido y llega a los bordes de la ventana: la portada del torneo en la
+     portada del sitio. El texto de al lado sigue en la grilla (24 px). */
+  .bleed {
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
   }
 
   /* Utilidad de accesibilidad: el contenido sigue en el árbol para lectores de pantalla, pero

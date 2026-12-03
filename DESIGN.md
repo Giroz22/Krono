@@ -282,6 +282,13 @@ hueco ni recuadro gris: la pantalla es la de siempre, con su titular y su línea
 banner aparece cuando alguien lo sube. El degradado se dibuja sobre la imagen, no como caja
 aparte, así el corte no se ve como una banda.
 
+**Portada de un torneo en la portada del sitio.** La lista pública no es una grilla de tarjetas:
+cada torneo es un bloque con su banner **a todo el ancho de la ventana** (sale del ancho de
+contenido: `.bleed`, `100vw`), alto `clamp(220px, 34vh, 420px)`, `object-fit: cover` y el mismo
+degradado de cierre. Categoría, nombre y fechas van **debajo**, alineados a la grilla de 24 px y
+nunca encima de la foto; sin banner el bloque es solo el texto. Un torneo por renglón: la imagen
+es la que presenta y el texto la que informa.
+
 **Línea de datos.** La forma corta de la ficha: una fila de pares icono + valor —categoría,
 formato, fechas, sede, rol— separados por aire y no por hairlines. El icono dice qué es el dato y
 la palabra queda para el valor; sin rótulos repetidos, sin tarjetas y sin una lista que ocupe
