@@ -77,6 +77,7 @@ pnpm install
 pnpm db:start     # Supabase local: Postgres, Auth y Studio
 pnpm db:reset     # migraciones + seed
 pnpm db:types     # tipos TypeScript del esquema
+pnpm db:push      # migraciones pendientes al Supabase hospedado (requiere `supabase link`)
 pnpm dev          # http://localhost:5173
 ```
 
@@ -100,9 +101,11 @@ lugar de romperse.
 publica en GitHub Pages. El sitio vive en <https://giroz22.github.io/Krono/> y el base path
 `/Krono/` se inyecta en build (`VITE_BASE_PATH`), también en el router.
 
-Para que muestre datos reales faltan dos pasos: vincular el proyecto Supabase en la nube
-(`supabase link` + `db push`) y cargar `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` como
-secretos del repositorio.
+El proyecto Supabase en la nube está vinculado con `supabase link` y los secretos
+`VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` del repositorio ya están cargados. Las **migraciones no
+viajan con el deploy de Pages**: hay que aplicarlas a mano con `pnpm db:push` después de cada
+migración nueva. Si la base hospedada queda atrás, el frontend publicado carga pero falla al leer
+perfil, torneos y equipos (404 `PGRST205` de tablas que todavía no existen).
 ## Equipo de agentes
 
 Tres roles con autoridad separada. El orquestador es dueño del alcance y del contrato; los otros

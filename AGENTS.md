@@ -52,6 +52,7 @@ y se vincula con `pnpm --filter`.
 | `pnpm db:reset` | Aplica migraciones + seed desde cero |
 | `pnpm db:types` | Regenera `frontend/src/lib/database.types.ts` |
 | `pnpm db:test` | Corre los tests pgTAP del backend |
+| `pnpm db:push` | Aplica las migraciones pendientes al Supabase **hospedado** (producción) |
 | `pnpm db:demo` | Carga cuentas, torneos y equipos sintéticos para mirar la plataforma con datos |
 | `pnpm dev` | SPA en <http://localhost:5173> |
 | `pnpm build` | Build de producción |
@@ -64,6 +65,10 @@ y se vincula con `pnpm --filter`.
   seguridad**: una tabla nueva sin políticas es un defecto bloqueante, no una tarea pendiente.
 - La `service_role` y cualquier secreto viven en Edge Functions o en el entorno local. Nunca en el
   repo, nunca en el build de Pages.
+- **Las migraciones no viajan con el deploy de Pages.** Publicar el frontend no toca la base
+  hospedada: después de cada migración nueva va `pnpm db:push`. Si la base queda atrás, el sitio
+  publicado carga y igual falla al leer perfil, torneos y equipos (`PGRST205` de tablas que no
+  existen).
 
 ## Equipo de agentes
 
