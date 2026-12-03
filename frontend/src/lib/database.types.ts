@@ -1303,6 +1303,11 @@ isOneToOne: false
 "schedule_matches":
 { Args: { "p_tournament_id": string }; Returns: number
                            },
+"schema_contract":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "kind": string,"name": string
+            }[]
+                           },
 "set_player_photo":
 { Args: { "p_path": string,"p_player_id": string }; Returns: {
               "cap_number": number,
