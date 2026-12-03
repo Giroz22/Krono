@@ -302,7 +302,7 @@ export function PanelTournamentPage() {
       </BannerHeader>
 
       {/* La barra va debajo de la foto, sobre la página: centrada y sin pisar el degradado. */}
-      <div className="mt-8">
+      <div className="mt-4">
         <TournamentTabList
           tabs={tabs}
           active={active}

@@ -2610,14 +2610,14 @@
      desnuda. La franja se sale del ancho de contenido con `100vw`; en el área privada se descuenta
      el riel (`--rail-offset`) para que quede centrada en la ventana y no corrida. */
   .banner-header {
-    --banner-tail: 2.25rem;
+    --banner-tail: 1.25rem;
     position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     /* El alto de la foto es el aire que queda arriba de la información y de la barra de secciones:
        la franja crece con la pantalla y nunca tapa los datos. */
-    padding-block-start: clamp(180px, 26vh, 400px);
+    padding-block-start: clamp(220px, 30vh, 440px);
     padding-block-end: var(--banner-tail);
     /* La franja arranca en el borde de arriba: se descuenta el aire que la página ya puso. */
     margin-block-start: calc(-1 * var(--page-block-start, 2.5rem));
@@ -2677,8 +2677,8 @@
 
   @media (max-width: 639px) {
     .banner-header {
-      --banner-tail: 1.75rem;
-      padding-block-start: clamp(150px, 24vh, 280px);
+      --banner-tail: 1rem;
+      padding-block-start: clamp(180px, 26vh, 320px);
     }
 
     .banner-header__content::before {
