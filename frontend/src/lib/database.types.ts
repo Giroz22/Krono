@@ -1506,6 +1506,29 @@ isOneToOne: false
               "kind": string,"name": string
             }[]
                            },
+"set_player_banner":
+{ Args: { "p_path": string,"p_player_id": string }; Returns: {
+              "banner_path": string | null,
+"cap_number": number,
+"created_at": string,
+"first_name": string,
+"id": string,
+"is_captain": boolean,
+"is_vice_captain": boolean,
+"last_name": string | null,
+"photo_path": string | null,
+"status": Database["public"]['Enums']["player_status"],
+"team_id": string,
+"tournament_id": string,
+"updated_at": string,
+"user_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "players"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "set_player_photo":
 { Args: { "p_path": string,"p_player_id": string }; Returns: {
               "banner_path": string | null,
@@ -1526,6 +1549,42 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "players"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_team_banner":
+{ Args: { "p_path": string,"p_team_id": string }; Returns: {
+              "banner_path": string | null,
+"created_at": string,
+"created_by": string | null,
+"delegate_id": string | null,
+"id": string,
+"name": string,
+"photo_path": string | null,
+"tournament_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "teams"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_team_photo":
+{ Args: { "p_path": string,"p_team_id": string }; Returns: {
+              "banner_path": string | null,
+"created_at": string,
+"created_by": string | null,
+"delegate_id": string | null,
+"id": string,
+"name": string,
+"photo_path": string | null,
+"tournament_id": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "teams"
         isOneToOne: true
         isSetofReturn: false
       } },
