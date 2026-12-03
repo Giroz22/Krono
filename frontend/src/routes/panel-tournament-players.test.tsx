@@ -212,6 +212,9 @@ describe('deportistas del torneo', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Editar Ana' }))
     const dialog = await screen.findByRole('dialog', { name: 'Ana Gómez' })
+    // La ventana mueve el foco a su primer control en el cuadro siguiente al montaje: si se
+    // empieza a tipear antes, el foco se lo lleva y el texto queda a medias (falla en CI).
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true))
     // La fila todavía no tiene cuenta: la ventana ofrece vincularla por correo.
     expect(within(dialog).getByText('Invitado, sin cuenta')).toBeInTheDocument()
 
