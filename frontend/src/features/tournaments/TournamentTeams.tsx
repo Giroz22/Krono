@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, Pencil, Plus, Trash2, Users } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
+import { ImageUpload } from '@/components/ImageUpload'
+import { mediaUrl, MEDIA_BUCKETS } from '@/lib/media'
+import { setTeamBanner, setTeamPhoto } from './media'
 import { TextField } from '@/components/FormField'
 import { createTeam, deleteTeam, teamsQuery, type CreateTeamInput, type Team } from './teams'
 import { playersQuery, updateTeam } from './players'
@@ -149,6 +152,8 @@ export function TournamentTeams({
           onSave={(next) => rename.mutate({ teamId: openTeam.id, ...next })}
           onDelete={() => remove.mutate(openTeam.id)}
           onClose={() => setOpenTeamId(null)}
+          onImagesChanged={invalidate}
+          onImagesFailed={(message) => notice.announce({ tone: 'error', message })}
         />
       ) : null}
 
@@ -166,6 +171,8 @@ function TeamDialog({
   onSave,
   onDelete,
   onClose,
+  onImagesChanged,
+  onImagesFailed,
 }: {
   team: Team
   squad: { name: string; cap: number }[]
@@ -174,12 +181,52 @@ function TeamDialog({
   onSave: (next: { name: string }) => void
   onDelete: () => void
   onClose: () => void
+  onImagesChanged: () => void
+  onImagesFailed: (message: string) => void
 }) {
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   return (
     <Dialog title={team.name} onClose={onClose}>
+      {canManage ? (
+        <div className="mb-4 flex flex-col gap-3">
+          {team.photo_path ? (
+            <img
+              src={mediaUrl(MEDIA_BUCKETS.teamPhoto, team.photo_path) ?? undefined}
+              alt=""
+              aria-hidden
+              className="h-20 w-20 rounded-2xl object-cover"
+            />
+          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <ImageUpload
+              bucket={MEDIA_BUCKETS.teamPhoto}
+              ownerId={team.id}
+              label="Foto del equipo"
+              actionLabel={team.photo_path ? 'Cambiar foto' : 'Agregar foto'}
+              maxBytes={2 * 1024 * 1024}
+              onUploaded={async (path) => {
+                await setTeamPhoto(team.id, path)
+                onImagesChanged()
+              }}
+              onError={onImagesFailed}
+            />
+            <ImageUpload
+              bucket={MEDIA_BUCKETS.teamBanner}
+              ownerId={team.id}
+              label="Banner del equipo"
+              actionLabel={team.banner_path ? 'Cambiar banner' : 'Agregar banner'}
+              onUploaded={async (path) => {
+                await setTeamBanner(team.id, path)
+                onImagesChanged()
+              }}
+              onError={onImagesFailed}
+            />
+          </div>
+        </div>
+      ) : null}
+
       <dl className="flex flex-col gap-2 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-frost-dim">Deportistas</dt>
