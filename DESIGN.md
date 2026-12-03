@@ -275,13 +275,13 @@ estados. Un panel dentro de otro panel nunca es correcto.
 **Cabecera con banner.** La parte de arriba de una pantalla de torneo, equipo, deportista o
 perfil cuando hay imagen: la foto ocupa **todo el ancho de la ventana** —sale del ancho de
 contenido con `100vw` y descuenta el riel (`--rail-offset`), así llega a los dos bordes también en
-el panel, por debajo del riel— y toda la franja superior, con alto `clamp(260px, 34vh, 460px)`
-(`clamp(200px, 32vh, 320px)` en 390) y `object-fit: cover`. Arranca en el borde de arriba: se
-descuenta el aire que la página ya puso (`--page-block-start`). **Termina en un degradado hacia el
-fondo de la página** (transparente arriba del corte, `--void` / `--page` abajo, 120px de alto,
-80px en 390). La información —vuelta, nombre, chip de estado, línea de datos— va **debajo de la
-foto**, alineada a la grilla de 24 px y nunca encima de la imagen: sobre una foto el texto pierde
-contraste y la marca se vuelve ilegible. Sin banner cargado no hay hueco ni recuadro gris: la
+el panel, por debajo del riel— y el alto que deja la información: `padding-block-start:
+clamp(140px, 22vh, 340px)` (`clamp(120px, 20vh, 240px)` en 390) con `object-fit: cover`. Arranca
+en el borde de arriba: se descuenta el aire que la página ya puso (`--page-block-start`). La
+información —vuelta, nombre, chip de estado, línea de datos— se apoya en el borde de abajo,
+alineada a la grilla de 24 px, y **el degradado arranca con ella**: el velo mide exactamente lo
+que mide el bloque de datos y muere en el fondo de la página, así el texto nunca queda sobre la
+foto desnuda, donde el contraste se pierde. Sin banner cargado no hay hueco ni recuadro gris: la
 pantalla es la de siempre, con su titular y su línea de datos, y el banner aparece cuando alguien
 lo sube.
 

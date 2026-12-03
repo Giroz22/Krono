@@ -2603,21 +2603,31 @@
 }
 
   /* Cabecera con banner (DESIGN.md § Cabecera con banner).
-     La imagen es una franja a **todo el ancho de la ventana** y el alto de la parte superior; el
-     degradado la funde con el fondo y la información va debajo, en la grilla, nunca encima de la
-     foto. La franja sale del ancho de contenido con `100vw`; en el área privada se descuenta el
-     riel (`--rail-offset`) para que quede centrada en la ventana y no corrida. */
+     La foto es una franja a **todo el ancho de la ventana** que ocupa el alto de la parte superior
+     y la información se apoya en el borde de abajo. El degradado arranca **con la información**
+     —su misma altura— y termina en el fondo de la página, así el texto nunca queda sobre la foto
+     desnuda. La franja se sale del ancho de contenido con `100vw`; en el área privada se descuenta
+     el riel (`--rail-offset`) para que quede centrada en la ventana y no corrida. */
   .banner-header {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    /* El alto de la foto es el aire que queda arriba de la información: así el bloque de datos
+       siempre se apoya sobre imagen, con texto o sin él, y la franja crece con la pantalla. */
+    padding-block-start: clamp(140px, 22vh, 340px);
+    /* La franja arranca en el borde de arriba: se descuenta el aire que la página ya puso. */
+    margin-block-start: calc(-1 * var(--page-block-start, 2.5rem));
+    isolation: isolate;
   }
 
   .banner-header__band {
-    position: relative;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: -2;
     width: 100vw;
     margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
-    /* La franja arranca en el borde de arriba: se descuenta el aire que la página ya puso. */
-    margin-block-start: calc(-1 * var(--page-block-start, 2.5rem));
-    height: clamp(260px, 34vh, 460px);
     overflow: hidden;
   }
 
@@ -2629,27 +2639,28 @@
     object-fit: cover;
   }
 
-  .banner-header__fade {
+  .banner-header__content {
+    position: relative;
+    padding-block: 1.25rem 0.5rem;
+  }
+
+  /* El velo mide exactamente lo que mide la información y se sale a los bordes con la misma
+     cuenta que la franja: el degradado empieza donde empieza el texto. */
+  .banner-header__content::before {
+    content: "";
     position: absolute;
-    inset-inline: 0;
-    bottom: 0;
-    height: 120px;
-    background: linear-gradient(to bottom, transparent, var(--surface-base));
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: -1;
+    width: 100vw;
+    margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
+    background: linear-gradient(to bottom, transparent, var(--surface-base) 82%);
     pointer-events: none;
   }
 
-  .banner-header__content {
-    position: relative;
-    padding-block-start: 1.5rem;
-  }
-
   @media (max-width: 639px) {
-    .banner-header__band {
-      height: clamp(200px, 32vh, 320px);
-    }
-
-    .banner-header__fade {
-      height: 80px;
+    .banner-header {
+      padding-block-start: clamp(120px, 20vh, 240px);
     }
   }
 

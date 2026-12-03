@@ -7,9 +7,10 @@ import { mediaUrl, type MediaBucket } from '@/lib/media'
  *
  * `DESIGN.md` § Cabecera con banner. La franja (`.banner-header__band`) sale del ancho de
  * contenido con `100vw` y descuenta el riel con `--rail-offset`, así que llega a los bordes de la
- * ventana también en el panel; termina en un degradado hacia el fondo de la página, y **el texto
- * arranca después de la foto**, nunca encima, donde el contraste se pierde. Sin banner cargado no
- * hay hueco: el componente devuelve a sus hijos con el espaciado de siempre.
+ * ventana también en el panel. La información va abajo, alineada a la grilla, y **el degradado
+ * arranca justo con ella** y muere en el fondo de la página: el texto nunca queda sobre la foto
+ * desnuda, donde el contraste se pierde. Sin banner cargado no hay hueco: el componente devuelve a
+ * sus hijos con el espaciado de siempre.
  */
 export function BannerHeader({
   bucket,
@@ -29,7 +30,6 @@ export function BannerHeader({
       <div className="banner-header__band">
         {/* Decorativa: el nombre y los datos vienen abajo, en texto real. */}
         <img className="banner-header__image" src={url} alt="" aria-hidden />
-        <div className="banner-header__fade" aria-hidden />
       </div>
       <div className="banner-header__content">{children}</div>
     </div>
