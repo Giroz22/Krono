@@ -176,21 +176,21 @@ export function PublicTournamentPage() {
 
   return shell(
     <>
-      <PublicTournamentHeader
-        tournament={data}
-        back={back}
-        tabs={
-          <TournamentTabList
-            tabs={tabs}
-            active={active}
-            // Igual que en el panel: la pestaña vive en la URL, así volver de un partido devuelve
-            // a donde estaba y el link se puede compartir abierto en la sección que importa.
-            onSelect={(id) => void navigate({ search: { seccion: id }, replace: true })}
-            baseId={tabBaseId}
-          />
-        }
-      />
+      <PublicTournamentHeader tournament={data} back={back} />
       <PublicLiveNow tournamentId={data.id} slug={slug} />
+
+      {/* La barra va debajo de la foto, sobre la página: centrada y sin pisar el degradado. */}
+      <div className="mt-8">
+        <TournamentTabList
+          tabs={tabs}
+          active={active}
+          // Igual que en el panel: la pestaña vive en la URL, así volver de un partido devuelve
+          // a donde estaba y el link se puede compartir abierto en la sección que importa.
+          onSelect={(id) => void navigate({ search: { seccion: id }, replace: true })}
+          baseId={tabBaseId}
+        />
+      </div>
+
       <TournamentTabPanel tabs={tabs} active={active} baseId={tabBaseId} />
     </>,
     false,
@@ -200,12 +200,9 @@ export function PublicTournamentPage() {
 function PublicTournamentHeader({
   tournament,
   back,
-  tabs,
 }: {
   tournament: PublicTournament
   back: React.ReactNode
-  /** La barra de secciones: es el borde de abajo de la foto, donde arranca el degradado. */
-  tabs: React.ReactNode
 }) {
   return (
     <header>
@@ -214,9 +211,8 @@ function PublicTournamentHeader({
       <BannerHeader
         bucket={MEDIA_BUCKETS.tournamentBanner}
         path={tournament.banner_path}
-        veilFrom="tabs"
+        top={back}
       >
-        {back}
         <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
         <h1 className="screen-title rise mt-1">{tournament.name}</h1>
         <ul className="rise mt-4 flex flex-wrap items-center gap-x-6 gap-y-2" style={{ animationDelay: '90ms' }}>
@@ -228,8 +224,6 @@ function PublicTournamentHeader({
             <StatusChip status={tournament.status} />
           </li>
         </ul>
-
-        <div className="banner-tabs">{tabs}</div>
       </BannerHeader>
     </header>
   )

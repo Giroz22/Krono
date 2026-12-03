@@ -278,14 +278,16 @@ contenido con `100vw` y descuenta el riel (`--rail-offset`), así llega a los do
 el panel, por debajo del riel— y el alto que deja la información: `padding-block-start:
 clamp(140px, 22vh, 340px)` (`clamp(120px, 20vh, 240px)` en 390) con `object-fit: cover`. Arranca
 en el borde de arriba: se descuenta el aire que la página ya puso (`--page-block-start`). La
-información —vuelta, nombre, chip de estado, línea de datos— se apoya en el borde de abajo,
-alineada a la grilla de 24 px, y en el torneo **la barra de secciones es el borde de la foto**: el
-degradado arranca con ella —no antes— y muere en el fondo de la página, con `--banner-tail` (36 px)
-de aire debajo de la barra. En las demás pantallas el velo arranca con el bloque de datos. El
-texto lleva una sombra suave para sostenerse sobre fotos claras. Sin banner cargado no hay hueco
-ni recuadro gris: la pantalla es la de siempre, con su titular y su línea de datos, y el banner
-aparece cuando alguien lo sube. **El banner es una foto, no una pieza gráfica**: el nombre del
-torneo lo escribe la interfaz encima, así que una imagen con su propio texto se cruza con él.
+información —nombre, chip de estado, línea de datos— se apoya en el borde de abajo, alineada a la
+grilla de 24 px; la vuelta va en el **borde superior** de la foto, sobre la imagen y con el texto
+en blanco para que se lea. El degradado arranca **5 rem antes del bloque de datos** y muere en el
+fondo de la página, con `--banner-tail` (36 px) de aire debajo: el velo es largo a propósito, para
+que el texto se lea sobre cualquier foto, y lleva una sombra suave de refuerzo. La barra de
+secciones del torneo **no vive sobre la imagen**: va debajo, centrada y sobre la página. Sin banner
+cargado no hay hueco ni recuadro gris: la pantalla es la de siempre, con su titular y su línea de
+datos, y el banner aparece cuando alguien lo sube. **El banner es una foto, no una pieza gráfica**:
+el nombre del torneo lo escribe la interfaz encima, así que una imagen con su propio texto se
+cruza con él.
 
 **Portada de un torneo en la portada del sitio.** La lista pública sí es una grilla de cuadros:
 cada torneo es una tarjeta (`.panel`) con su banner arriba, dentro del marco y con las esquinas

@@ -234,15 +234,13 @@ export function PanelTournamentPage() {
 
   return (
     <div>
-      {/* La vuelta y el aviso van dentro de la cabecera: con banner quedan debajo de la foto
-          —arriba de la franja no hay nada—, y sin banner ocupan el lugar de siempre. */}
+      {/* Con banner, la vuelta va en el borde superior de la foto y el aviso sobre el degradado;
+          sin banner, todo ocupa el lugar de siempre. */}
       <BannerHeader
         bucket={MEDIA_BUCKETS.tournamentBanner}
         path={tournament.banner_path}
-        veilFrom="tabs"
+        top={back}
       >
-      {back}
-
       {created || updated ? (
         <div className="mt-4">
           <ActionFeedback
@@ -301,9 +299,10 @@ export function PanelTournamentPage() {
           <StatusChip status={tournament.status} />
         </li>
       </ul>
+      </BannerHeader>
 
-      {/* La barra es el borde de abajo de la foto: con banner, el degradado arranca acá. */}
-      <div className="banner-tabs">
+      {/* La barra va debajo de la foto, sobre la página: centrada y sin pisar el degradado. */}
+      <div className="mt-8">
         <TournamentTabList
           tabs={tabs}
           active={active}
@@ -311,7 +310,6 @@ export function PanelTournamentPage() {
           baseId={tabBaseId}
         />
       </div>
-      </BannerHeader>
 
       {editing ? (
         <TournamentEditDialog tournament={tournament} onClose={() => setEditing(false)} />

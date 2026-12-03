@@ -233,8 +233,7 @@ export function TeamScreen({
 
   return (
     <div>
-      <BannerHeader bucket={MEDIA_BUCKETS.teamBanner} path={data.banner_path}>
-      {back}
+      <BannerHeader bucket={MEDIA_BUCKETS.teamBanner} path={data.banner_path} top={back}>
       <div className="mt-4">
         <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
       </div>

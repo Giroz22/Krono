@@ -2,41 +2,48 @@ import type { ReactNode } from 'react'
 import { mediaUrl, type MediaBucket } from '@/lib/media'
 
 /**
- * Cabecera con banner: la imagen ocupa la franja de arriba, a todo el ancho de la ventana, y la
- * información va debajo, en la grilla.
+ * Cabecera con banner: la imagen ocupa la franja de arriba, a todo el ancho de la ventana, la
+ * vuelta va en el borde superior y la información se apoya abajo, sobre el degradado.
  *
  * `DESIGN.md` § Cabecera con banner. La franja (`.banner-header__band`) sale del ancho de
  * contenido con `100vw` y descuenta el riel con `--rail-offset`, así que llega a los bordes de la
- * ventana también en el panel. La información va abajo, alineada a la grilla, y **el degradado
- * arranca justo con ella** y muere en el fondo de la página: el texto nunca queda sobre la foto
- * desnuda, donde el contraste se pierde. Sin banner cargado no hay hueco: el componente devuelve a
- * sus hijos con el espaciado de siempre.
+ * ventana también en el panel. El velo arranca **antes** que el bloque de datos, para que el texto
+ * se lea sobre cualquier foto, y muere en el fondo de la página. Sin banner cargado no hay hueco:
+ * el componente devuelve la vuelta y sus hijos con el espaciado de siempre.
  */
 export function BannerHeader({
   bucket,
   path,
-  veilFrom = 'content',
+  top,
   children,
 }: {
   bucket: MediaBucket
   path: string | null | undefined
   /**
-   * Dónde arranca el degradado. `content` (por defecto) lo hace con la información; `tabs` lo
-   * baja hasta la barra de secciones del torneo, que es el borde de abajo de la foto.
+   * Contenido del borde superior (la vuelta). Con banner se dibuja sobre la foto; sin banner,
+   * delante de los hijos, como cualquier encabezado de pantalla.
    */
-  veilFrom?: 'content' | 'tabs'
+  top?: ReactNode
   children: ReactNode
 }) {
   const url = mediaUrl(bucket, path)
 
-  if (!url) return <>{children}</>
+  if (!url) {
+    return (
+      <>
+        {top}
+        {children}
+      </>
+    )
+  }
 
   return (
-    <div className="banner-header" data-veil={veilFrom}>
+    <div className="banner-header">
       <div className="banner-header__band">
         {/* Decorativa: el nombre y los datos vienen abajo, en texto real. */}
         <img className="banner-header__image" src={url} alt="" aria-hidden />
       </div>
+      {top ? <div className="banner-header__top">{top}</div> : null}
       <div className="banner-header__content">{children}</div>
     </div>
   )

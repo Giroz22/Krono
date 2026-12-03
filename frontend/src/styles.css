@@ -1929,6 +1929,7 @@
   .tournament-tabs {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.25rem;
     border-block-end: 1px solid var(--panel-border);
   }
@@ -2647,42 +2648,30 @@
     text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
   }
 
+  /* La vuelta vive en el borde de arriba de la foto, alineada con la grilla. Sobre la imagen el
+     enlace sube de tono: el gris apagado no se lee sobre una foto clara. */
+  .banner-header__top {
+    position: absolute;
+    inset-block-start: 1.25rem;
+    inset-inline: 0;
+    z-index: 1;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.65);
+  }
+
+  .banner-header__top .link-quiet {
+    color: var(--text-strong);
+  }
+
   /* El velo de la información: la foto se funde con la página desde donde arranca el texto. */
   .banner-header__content::before {
     content: "";
     position: absolute;
-    inset-block: 0 calc(-1 * var(--banner-tail));
+    inset-block: -5rem calc(-1 * var(--banner-tail));
     inset-inline-start: 0;
     z-index: -1;
     width: 100vw;
     margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
-    background: linear-gradient(to bottom, transparent, var(--surface-base) 82%);
-    pointer-events: none;
-  }
-
-  /* En el torneo el degradado arranca más abajo, con la barra de secciones. */
-  .banner-header[data-veil="tabs"] .banner-header__content::before {
-    display: none;
-  }
-
-  /* La barra de secciones es el borde de abajo de la foto: el velo arranca acá y muere en el fondo
-     de la página, así que el degradado empieza con la navegación. */
-  .banner-header .banner-tabs {
-    position: relative;
-    margin-block-start: 2rem;
-  }
-
-  .banner-header .banner-tabs::before {
-    content: "";
-    position: absolute;
-    /* Empieza un poco antes de la barra: las etiquetas se apoyan ya sobre el degradado. */
-    inset-block-start: -1.5rem;
-    inset-block-end: calc(-1 * var(--banner-tail));
-    inset-inline-start: 0;
-    z-index: -1;
-    width: 100vw;
-    margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
-    background: linear-gradient(to bottom, transparent, var(--surface-base) 45%);
+    background: linear-gradient(to bottom, transparent, var(--surface-base) 70%);
     pointer-events: none;
   }
 
@@ -2690,6 +2679,10 @@
     .banner-header {
       --banner-tail: 1.75rem;
       padding-block-start: clamp(150px, 24vh, 280px);
+    }
+
+    .banner-header__content::before {
+      inset-block-start: -3rem;
     }
   }
 

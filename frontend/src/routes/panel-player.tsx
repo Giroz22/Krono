@@ -132,8 +132,7 @@ export function PanelPlayerPage() {
 
   return (
     <div>
-      <BannerHeader bucket={MEDIA_BUCKETS.playerBanner} path={player.banner_path}>
-      {back}
+      <BannerHeader bucket={MEDIA_BUCKETS.playerBanner} path={player.banner_path} top={back}>
       <div className="mt-4">
         <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
       </div>
