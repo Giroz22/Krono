@@ -173,6 +173,9 @@ export function PanelTournamentPage() {
 
   return (
     <div>
+      {/* La vuelta y el aviso van dentro de la cabecera: con banner quedan debajo de la foto
+          —arriba de la franja no hay nada—, y sin banner ocupan el lugar de siempre. */}
+      <BannerHeader bucket={MEDIA_BUCKETS.tournamentBanner} path={tournament.banner_path}>
       {back}
 
       {created || updated ? (
@@ -186,8 +189,6 @@ export function PanelTournamentPage() {
         </div>
       ) : null}
 
-      {/* Con banner, el nombre y los datos arrancan donde empieza el degradado (DESIGN.md). */}
-      <BannerHeader bucket={MEDIA_BUCKETS.tournamentBanner} path={tournament.banner_path}>
       <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <h1
           ref={headingRef}

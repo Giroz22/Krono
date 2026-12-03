@@ -1552,17 +1552,11 @@
   .app-shell__body {
     min-width: 0;
     transition: padding-inline-start 200ms ease;
-    /* Una pieza `.bleed` mide 100vw; con barra de scroll de escritorio eso sobra unos píxeles a la
-       derecha. `clip` corta el excedente sin crear una caja de scroll. */
+    /* La franja del banner mide `100vw`: con barra de scroll de escritorio eso sobra unos píxeles
+       a la derecha. `clip` corta el excedente sin crear una caja de scroll. */
     overflow-x: clip;
   }
 
-  /* Sale del ancho de contenido y llega a los bordes de la ventana: la portada del torneo en la
-     portada del sitio. El texto de al lado sigue en la grilla (24 px). */
-  .bleed {
-    width: 100vw;
-    margin-inline: calc(50% - 50vw);
-  }
 
   /* Utilidad de accesibilidad: el contenido sigue en el árbol para lectores de pantalla, pero
      no ocupa lugar ni se ve. El texto de los destinos no se borra al minimizar el riel. */
@@ -1582,6 +1576,9 @@
     position: fixed;
     inset-block: 0;
     inset-inline-start: 0;
+    /* La franja del banner llega al borde de la ventana y pasa por debajo del riel: el riel es la
+       superficie que manda. Abajo de 1024 px el overlay sube a 50. */
+    z-index: 30;
     display: flex;
     flex-direction: column;
     width: var(--rail-width);
@@ -2514,10 +2511,20 @@
   .panel-main {
     min-width: 0;
     padding-block-start: 1.5rem;
+    /* El aire de arriba de cada página del panel; lo descuenta la franja del banner. */
+    --page-block-start: 1.5rem;
   }
 
   /* Con el riel abierto el encabezado y el contenido se corren: nada se apila, nada se tapa. */
   @media (min-width: 1024px) {
+    .app-shell[data-nav="expanded"] {
+      --rail-offset: var(--rail-width);
+    }
+
+    .app-shell[data-nav="compact"] {
+      --rail-offset: var(--rail-compact-width);
+    }
+
     .app-shell[data-nav="expanded"] .app-shell__body {
       padding-inline-start: var(--rail-width);
     }
@@ -2528,6 +2535,7 @@
 
     .panel-main {
       padding-block-start: 2.5rem;
+      --page-block-start: 2.5rem;
     }
   }
 
@@ -2595,23 +2603,27 @@
 }
 
   /* Cabecera con banner (DESIGN.md § Cabecera con banner).
-     La foto ocupa la franja de arriba y el degradado la funde con el fondo de la página: la
-     información empieza recién donde el degradado arranca, nunca sobre la imagen. */
+     La imagen es una franja a **todo el ancho de la ventana** y el alto de la parte superior; el
+     degradado la funde con el fondo y la información va debajo, en la grilla, nunca encima de la
+     foto. La franja sale del ancho de contenido con `100vw`; en el área privada se descuenta el
+     riel (`--rail-offset`) para que quede centrada en la ventana y no corrida. */
   .banner-header {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 240px;
-    border-radius: var(--radius-panel, 0.75rem);
+  }
+
+  .banner-header__band {
+    position: relative;
+    width: 100vw;
+    margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
+    /* La franja arranca en el borde de arriba: se descuenta el aire que la página ya puso. */
+    margin-block-start: calc(-1 * var(--page-block-start, 2.5rem));
+    height: clamp(260px, 34vh, 460px);
     overflow: hidden;
-    isolation: isolate;
   }
 
   .banner-header__image {
     position: absolute;
     inset: 0;
-    z-index: -2;
     width: 100%;
     height: 100%;
     object-fit: cover;
@@ -2621,8 +2633,7 @@
     position: absolute;
     inset-inline: 0;
     bottom: 0;
-    z-index: -1;
-    height: 96px;
+    height: 120px;
     background: linear-gradient(to bottom, transparent, var(--surface-base));
     pointer-events: none;
   }
@@ -2633,11 +2644,12 @@
   }
 
   @media (max-width: 639px) {
-    .banner-header {
-      min-height: 180px;
+    .banner-header__band {
+      height: clamp(200px, 32vh, 320px);
     }
 
     .banner-header__fade {
       height: 80px;
     }
   }
+

@@ -70,11 +70,15 @@ export function PublicTournamentPage() {
     </Link>
   )
 
-  const shell = (children: React.ReactNode) => (
+  /**
+   * `showBack` falso deja que la ficha dibuje la vuelta dentro de su cabecera: con banner, la foto
+   * arranca en el borde de arriba y el enlace queda debajo, sobre la página.
+   */
+  const shell = (children: React.ReactNode, showBack = true) => (
     <AppShell headerNav={<PublicTournamentsMenu />}>
       <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-        {back}
-        <div className="mt-4">{children}</div>
+        {showBack ? back : null}
+        <div className={showBack ? 'mt-4' : undefined}>{children}</div>
       </main>
     </AppShell>
   )
@@ -127,7 +131,7 @@ export function PublicTournamentPage() {
 
   return shell(
     <>
-      <PublicTournamentHeader tournament={data} />
+      <PublicTournamentHeader tournament={data} back={back} />
       <PublicLiveNow tournamentId={data.id} slug={slug} />
       <TournamentTabs
         initial="partidos"
@@ -184,14 +188,23 @@ export function PublicTournamentPage() {
         ]}
       />
     </>,
+    false,
   )
 }
 
-function PublicTournamentHeader({ tournament }: { tournament: PublicTournament }) {
+function PublicTournamentHeader({
+  tournament,
+  back,
+}: {
+  tournament: PublicTournament
+  back: React.ReactNode
+}) {
   return (
     <header>
-      {/* Con banner, el nombre y los datos arrancan donde empieza el degradado (DESIGN.md). */}
+      {/* Con banner, la foto abre la pantalla y la vuelta queda debajo; sin banner, la vuelta
+          arriba (DESIGN.md § Cabecera con banner). */}
       <BannerHeader bucket={MEDIA_BUCKETS.tournamentBanner} path={tournament.banner_path}>
+        {back}
         <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
         <h1 className="screen-title rise mt-1">{tournament.name}</h1>
         <ul className="rise mt-4 flex flex-wrap items-center gap-x-6 gap-y-2" style={{ animationDelay: '90ms' }}>

@@ -132,10 +132,12 @@ export function PanelPlayerPage() {
 
   return (
     <div>
-      {back}
-      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
-
       <BannerHeader bucket={MEDIA_BUCKETS.playerBanner} path={player.banner_path}>
+      {back}
+      <div className="mt-4">
+        <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+      </div>
+
       <header className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
         <div className="flex flex-col items-start gap-3">
           <Avatar

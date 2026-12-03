@@ -233,10 +233,12 @@ export function TeamScreen({
 
   return (
     <div>
-      {back}
-      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
-
       <BannerHeader bucket={MEDIA_BUCKETS.teamBanner} path={data.banner_path}>
+      {back}
+      <div className="mt-4">
+        <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
+      </div>
+
         <div className="mt-4">
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <div className="flex min-w-0 items-center gap-4">

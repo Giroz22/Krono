@@ -273,21 +273,23 @@ en SVG con un solo grosor de trazo; no se usan emojis ni glifos Unicode como ico
 estados. Un panel dentro de otro panel nunca es correcto.
 
 **Cabecera con banner.** La parte de arriba de una pantalla de torneo, equipo, deportista o
-perfil cuando hay imagen: el banner ocupa el ancho completo con alto fijo (240px en escritorio,
-180px en 390) y `object-fit: cover`, y **termina en un degradado hacia el fondo de la página**
-(transparente arriba del corte, `--void` / `--page` abajo, 96px de alto). La información —nombre,
-chip de estado, línea de datos— arranca **donde empieza el degradado**, nunca encima de la imagen:
-sobre una foto el texto pierde contraste y la marca se vuelve ilegible. Sin banner cargado no hay
-hueco ni recuadro gris: la pantalla es la de siempre, con su titular y su línea de datos, y el
-banner aparece cuando alguien lo sube. El degradado se dibuja sobre la imagen, no como caja
-aparte, así el corte no se ve como una banda.
+perfil cuando hay imagen: la foto ocupa **todo el ancho de la ventana** —sale del ancho de
+contenido con `100vw` y descuenta el riel (`--rail-offset`), así llega a los dos bordes también en
+el panel, por debajo del riel— y toda la franja superior, con alto `clamp(260px, 34vh, 460px)`
+(`clamp(200px, 32vh, 320px)` en 390) y `object-fit: cover`. Arranca en el borde de arriba: se
+descuenta el aire que la página ya puso (`--page-block-start`). **Termina en un degradado hacia el
+fondo de la página** (transparente arriba del corte, `--void` / `--page` abajo, 120px de alto,
+80px en 390). La información —vuelta, nombre, chip de estado, línea de datos— va **debajo de la
+foto**, alineada a la grilla de 24 px y nunca encima de la imagen: sobre una foto el texto pierde
+contraste y la marca se vuelve ilegible. Sin banner cargado no hay hueco ni recuadro gris: la
+pantalla es la de siempre, con su titular y su línea de datos, y el banner aparece cuando alguien
+lo sube.
 
-**Portada de un torneo en la portada del sitio.** La lista pública no es una grilla de tarjetas:
-cada torneo es un bloque con su banner **a todo el ancho de la ventana** (sale del ancho de
-contenido: `.bleed`, `100vw`), alto `clamp(220px, 34vh, 420px)`, `object-fit: cover` y el mismo
-degradado de cierre. Categoría, nombre y fechas van **debajo**, alineados a la grilla de 24 px y
-nunca encima de la foto; sin banner el bloque es solo el texto. Un torneo por renglón: la imagen
-es la que presenta y el texto la que informa.
+**Portada de un torneo en la portada del sitio.** La lista pública sí es una grilla de cuadros:
+cada torneo es una tarjeta (`.panel`) con su banner arriba, dentro del marco y con las esquinas
+redondeadas —176px de alto, `object-fit: cover`— y debajo categoría, nombre y fechas con sede. La
+foto nunca lleva texto encima. Sin banner la tarjeta es solo el texto: el cuadro no se estira ni
+queda un hueco gris.
 
 **Línea de datos.** La forma corta de la ficha: una fila de pares icono + valor —categoría,
 formato, fechas, sede, rol— separados por aire y no por hairlines. El icono dice qué es el dato y

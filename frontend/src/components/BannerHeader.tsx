@@ -2,12 +2,14 @@ import type { ReactNode } from 'react'
 import { mediaUrl, type MediaBucket } from '@/lib/media'
 
 /**
- * Cabecera con banner: la imagen de fondo de arriba, el degradado y la información abajo.
+ * Cabecera con banner: la imagen ocupa la franja de arriba, a todo el ancho de la ventana, y la
+ * información va debajo, en la grilla.
  *
- * `DESIGN.md` § Cabecera con banner: el banner ocupa el ancho, alto fijo y `object-fit: cover`;
- * termina en un degradado hacia el fondo de la página, y **la información arranca donde empieza el
- * degradado** —nunca encima de la foto, donde el contraste se pierde—. Sin banner cargado no hay
- * hueco: el componente devuelve a sus hijos con el espaciado de siempre.
+ * `DESIGN.md` § Cabecera con banner. La franja (`.banner-header__band`) sale del ancho de
+ * contenido con `100vw` y descuenta el riel con `--rail-offset`, así que llega a los bordes de la
+ * ventana también en el panel; termina en un degradado hacia el fondo de la página, y **el texto
+ * arranca después de la foto**, nunca encima, donde el contraste se pierde. Sin banner cargado no
+ * hay hueco: el componente devuelve a sus hijos con el espaciado de siempre.
  */
 export function BannerHeader({
   bucket,
@@ -24,9 +26,11 @@ export function BannerHeader({
 
   return (
     <div className="banner-header">
-      {/* Decorativa: el nombre y los datos vienen abajo, en texto real. */}
-      <img className="banner-header__image" src={url} alt="" aria-hidden />
-      <div className="banner-header__fade" aria-hidden />
+      <div className="banner-header__band">
+        {/* Decorativa: el nombre y los datos vienen abajo, en texto real. */}
+        <img className="banner-header__image" src={url} alt="" aria-hidden />
+        <div className="banner-header__fade" aria-hidden />
+      </div>
       <div className="banner-header__content">{children}</div>
     </div>
   )

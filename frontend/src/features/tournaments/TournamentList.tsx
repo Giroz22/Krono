@@ -61,11 +61,10 @@ export function TournamentList(props: { state: TournamentListState }) {
   }
 
   return (
-    <ul className="flex flex-col gap-10">
+    <ul className="grid gap-4 sm:grid-cols-2">
       {state.tournaments.map((tournament) => {
-        // El banner es la portada del torneo: ocupa el ancho completo de la ventana y el alto de la
-        // franja superior, y el texto queda debajo, en la grilla y nunca encima de la foto
-        // (DESIGN.md § Cabecera con banner). Sin banner, el bloque es el texto solo.
+        // El banner es la portada del torneo: la tarjeta lo muestra arriba, dentro de su marco, y
+        // el texto queda debajo. La foto nunca lleva texto encima (DESIGN.md § Cabecera con banner).
         const cover = mediaUrl(MEDIA_BUCKETS.tournamentBanner, tournament.banner_path)
 
         return (
@@ -73,30 +72,23 @@ export function TournamentList(props: { state: TournamentListState }) {
             <Link
               to="/torneos/$slug"
               params={{ slug: tournament.slug }}
-              className="group block"
+              className="block h-full"
             >
-              <article>
+              <article className="panel flex h-full flex-col overflow-hidden transition-colors duration-200 hover:border-neon/60">
                 {cover ? (
-                  <div className="bleed relative isolate">
-                    <img
-                      src={cover}
-                      alt=""
-                      aria-hidden
-                      className="relative -z-10 h-[clamp(220px,34vh,420px)] w-full object-cover"
-                    />
-                    {/* Mismo cierre que la cabecera con banner: la foto se funde con la página. */}
-                    <div className="banner-header__fade" aria-hidden />
-                  </div>
+                  <img
+                    src={cover}
+                    alt=""
+                    aria-hidden
+                    className="h-36 w-full object-cover sm:h-44"
+                  />
                 ) : null}
-
-                <div className="mt-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
-                  <div className="min-w-0">
-                    <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
-                    <h3 className="mt-1.5 font-display text-2xl font-semibold leading-tight text-frost underline-offset-4 group-hover:text-neon group-hover:underline">
-                      {tournament.name}
-                    </h3>
-                  </div>
-                  <p className="text-sm text-frost-dim">
+                <div className="px-5 py-5 sm:px-6">
+                  <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
+                  <h3 className="mt-2 font-display text-xl font-semibold leading-tight text-frost">
+                    {tournament.name}
+                  </h3>
+                  <p className="mt-3 text-sm text-frost-dim">
                     {dateRangeLabel(tournament.starts_on, tournament.ends_on)}
                     {tournament.venue ? ` · ${tournament.venue}` : null}
                   </p>
