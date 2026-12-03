@@ -55,6 +55,8 @@ export function PanelMatchPage() {
     <Link
       to="/panel/torneos/$slug"
       params={{ slug }}
+      // La mesa vuelve a la lista de partidos, que es de donde se entra al partido.
+      search={{ seccion: 'partidos' }}
       className="link-quiet inline-flex items-center gap-1.5 text-sm"
     >
       <ChevronLeft aria-hidden className="icon" size={14} />

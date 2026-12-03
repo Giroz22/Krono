@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { PanelLayout } from '@/routes/panel'
 import { PanelTournamentPage, parseTournamentDetailSearch } from '@/routes/panel-tournament'
 import type { MyTournament } from '@/features/panel/data'
@@ -107,6 +108,50 @@ describe('?created', () => {
     expect(parseTournamentDetailSearch({})).toEqual({})
     expect(parseTournamentDetailSearch({ created: 'no' })).toEqual({})
     expect(parseTournamentDetailSearch({ created: false })).toEqual({})
+  })
+})
+
+describe('?seccion', () => {
+  it('guarda la pestaña y descarta lo que no es una sección', () => {
+    expect(parseTournamentDetailSearch({ seccion: 'deportistas' })).toEqual({
+      seccion: 'deportistas',
+    })
+    expect(parseTournamentDetailSearch({ seccion: '' })).toEqual({})
+    expect(parseTournamentDetailSearch({ seccion: '   ' })).toEqual({})
+    expect(parseTournamentDetailSearch({ seccion: 7 })).toEqual({})
+  })
+
+  it('al volver con la pestaña en la URL, el torneo abre ahí', async () => {
+    mocks.session = session
+    mocks.client = detailClient([tournament])
+
+    // Es lo que deja el historial al retroceder desde la ficha de un deportista.
+    renderDetail('/panel/torneos/copa-primavera?seccion=deportistas')
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Copa Primavera' })).toBeInTheDocument()
+    })
+    expect(screen.getByRole('tab', { name: 'Deportistas' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByRole('tab', { name: 'Equipos' })).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('elegir una pestaña la escribe en la URL', async () => {
+    mocks.session = session
+    mocks.client = detailClient([tournament])
+
+    const { router } = renderDetail()
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Copa Primavera' })).toBeInTheDocument()
+    })
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Fixture' }))
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({ seccion: 'fixture' })
+    })
   })
 })
 

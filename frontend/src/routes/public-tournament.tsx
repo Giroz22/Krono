@@ -1,4 +1,4 @@
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
   CalendarDays,
@@ -57,6 +57,8 @@ import {
  */
 export function PublicTournamentPage() {
   const { slug } = useParams({ from: '/torneos/$slug' })
+  const { seccion } = useSearch({ from: '/torneos/$slug' })
+  const navigate = useNavigate({ from: '/torneos/$slug' })
   const tournament = useQuery(publicTournamentBySlugQuery(slug))
 
   const back = (
@@ -127,6 +129,10 @@ export function PublicTournamentPage() {
       <PublicLiveNow tournamentId={data.id} slug={slug} />
       <TournamentTabs
         initial="partidos"
+        value={seccion}
+        // Igual que en el panel: la pestaña vive en la URL, así volver de un partido devuelve
+        // a donde estaba y el link se puede compartir abierto en la sección que importa.
+        onChange={(id) => void navigate({ search: { seccion: id }, replace: true })}
         tabs={[
           {
             id: 'partidos',

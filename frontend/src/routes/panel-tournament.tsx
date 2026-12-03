@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useState } from 'react'
-import { Link, useParams, useSearch } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import {
   CalendarRange,
@@ -35,17 +35,26 @@ import { categoryLabel, dateRangeLabel, formatLabel, myRoleLabel } from '@/lib/l
  * formulario grite un mensaje que se desmonta al navegar. Cualquier otro valor se ignora, y el
  * parámetro se puede cerrar recargando sin él.
  *
+ * `?seccion=` es la pestaña abierta del torneo. Vive en la URL y no en el estado del componente
+ * porque es el único lugar donde sobrevive a irse y volver: abrir la ficha de un deportista y
+ * retroceder tenía que devolver a *Deportistas*, no al principio del torneo.
+ *
  * El router lee los valores como JSON: `?created=true` llega como booleano y un `?created=1`
  * escrito a mano llega como número. Las dos formas valen; cualquier otro valor se ignora.
  */
 export function parseTournamentDetailSearch(search: Record<string, unknown>): {
   created?: true
   updated?: true
+  seccion?: string
 } {
   const flag = (value: unknown) => value === true || value === 'true' || value === 1 || value === '1'
   return {
     created: flag(search.created) || undefined,
     updated: flag(search.updated) || undefined,
+    seccion:
+      typeof search.seccion === 'string' && search.seccion.trim() !== ''
+        ? search.seccion
+        : undefined,
   }
 }
 
@@ -62,7 +71,8 @@ export function parseTournamentDetailSearch(search: Record<string, unknown>): {
  */
 export function PanelTournamentPage() {
   const { slug } = useParams({ from: '/panel/torneos/$slug' })
-  const { created, updated } = useSearch({ from: '/panel/torneos/$slug' })
+  const { created, updated, seccion } = useSearch({ from: '/panel/torneos/$slug' })
+  const navigate = useNavigate({ from: '/panel/torneos/$slug' })
   const query = useQuery(tournamentBySlugQuery(slug))
   const headingRef = useRef<HTMLHeadingElement>(null)
   const [editing, setEditing] = useState(false)
@@ -229,6 +239,10 @@ export function PanelTournamentPage() {
       ) : null}
 
       <TournamentTabs
+        value={seccion}
+        // La pestaña viaja a la URL y reemplaza la entrada actual: retroceder desde una ficha o un
+        // partido vuelve al torneo en la sección donde estaba, no al principio.
+        onChange={(id) => void navigate({ search: { seccion: id }, replace: true })}
         tabs={[
           {
             id: 'equipos',

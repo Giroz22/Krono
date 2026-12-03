@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Outlet, notFound } from '@tanstack/react-router'
+import { ScrollMemory } from '@/components/ScrollMemory'
 import { parseRedirectSearch } from '@/features/auth/validation'
 import { resolvePlatformAdmin } from '@/features/platformAdmin/access'
 import { AdminPage } from '@/routes/admin'
@@ -21,9 +22,24 @@ import { PublicTournamentPage } from '@/routes/public-tournament'
 import { RegisterPage } from '@/routes/register'
 
 const rootRoute = createRootRoute({
-  component: Outlet,
+  component: RootLayout,
   notFoundComponent: NotFoundPage,
 })
+
+/**
+ * Raíz de la aplicación.
+ *
+ * No dibuja nada visible: monta la memoria de scroll, que devuelve a cada URL al punto donde se
+ * dejó (volver de una ficha no puede aterrizar al principio de la página) y deja pasar el router.
+ */
+function RootLayout() {
+  return (
+    <>
+      <ScrollMemory />
+      <Outlet />
+    </>
+  )
+}
 
 /**
  * `?redirect=` es una ruta interna a la que volver después de entrar. Se guarda cruda y
@@ -126,6 +142,7 @@ const panelSettingsRoute = createRoute({
 const publicTournamentRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/torneos/$slug',
+  validateSearch: parseTournamentDetailSearch,
   component: PublicTournamentPage,
 })
 

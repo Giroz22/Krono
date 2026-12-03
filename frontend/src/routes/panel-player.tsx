@@ -52,6 +52,8 @@ export function PanelPlayerPage() {
     <Link
       to="/panel/torneos/$slug"
       params={{ slug }}
+      // Volver de la ficha devuelve a la pestaña de donde se salió, no al principio del torneo.
+      search={{ seccion: 'deportistas' }}
       className="link-quiet inline-flex items-center gap-1.5 text-sm"
     >
       <ChevronLeft aria-hidden className="icon" size={14} />

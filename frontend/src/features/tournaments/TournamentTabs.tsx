@@ -12,14 +12,25 @@ export type TournamentTab = { id: string; label: string; content: ReactNode }
 export function TournamentTabs({
   tabs,
   initial,
+  value,
+  onChange,
 }: {
   tabs: TournamentTab[]
   /** Pestaña con la que se entra; por defecto, la primera. */
   initial?: string
+  /** Pestaña abierta cuando el estado vive afuera (en la URL). */
+  value?: string
+  onChange?: (id: string) => void
 }) {
-  const [active, setActive] = useState(initial ?? tabs[0]?.id ?? '')
+  const [own, setOwn] = useState(initial ?? tabs[0]?.id ?? '')
   const id = useId()
+  const active = value ?? own
   const current = tabs.find((tab) => tab.id === active) ?? tabs[0]
+
+  function select(next: string) {
+    setOwn(next)
+    onChange?.(next)
+  }
 
   return (
     <div className="mt-10">
@@ -33,7 +44,7 @@ export function TournamentTabs({
             aria-selected={tab.id === current?.id}
             aria-controls={`${id}-${tab.id}-panel`}
             className="tournament-tabs__tab"
-            onClick={() => setActive(tab.id)}
+            onClick={() => select(tab.id)}
           >
             {tab.label}
           </button>

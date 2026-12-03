@@ -121,6 +121,7 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     createRoute({
       getParentRoute: () => rootRoute,
       path: '/torneos/$slug',
+      validateSearch: parseTournamentDetailSearch,
       component: screen(screens.publicTournament ?? <p>torneo público</p>),
     }),
     createRoute({
@@ -142,6 +143,7 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     </QueryClientProvider>,
   )
 
-  // El cliente viaja con el resultado: un test puede espiar la invalidación de una consulta.
-  return { ...result, queryClient }
+  // El cliente viaja con el resultado: un test puede espiar la invalidación de una consulta. El
+  // router también, para afirmar dónde quedó la URL después de un clic que navega.
+  return { ...result, queryClient, router }
 }
