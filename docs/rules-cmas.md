@@ -56,6 +56,13 @@ son marcas del plantel, no cargos de escritorio, porque son convocados.
 | 15.1.6 | El juego se reanuda 30 s después de un gol, o antes si el equipo que convirtió está listo |
 | 15.3.3 | *"The clock is not stopped unless otherwise indicated by the Chief Referee"* — la detención es **discrecional del árbitro**, no automática |
 
+**Modelo:** el reloj es del servidor y su estado es función del tiempo, no de una secuencia de
+botones. El período se cierra solo al cumplirse `period_minutes` y el partido termina al cumplirse
+el segundo, con la **duración** sellada en ese instante (tiempo de pared desde el arranque, con
+entretiempo y pausas adentro). La detención discrecional del árbitro (15.3.3) se ejerce pausando:
+un partido pausado no avanza solo. El alargue y la muerte súbita (14.2.4–14.2.5) todavía no están
+implementados: hoy el reloj tiene techo de dos períodos regulares.
+
 ### 3.2 Empate y definición
 
 | Regla | Contenido |

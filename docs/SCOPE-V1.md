@@ -40,7 +40,11 @@ juega:
 
 - **Reloj autoritativo en la base**: el tiempo transcurrido se calcula con `running_since` +
   `elapsed_ms`; el cliente muestra, nunca decide. Si la persona que opera se cae, el reloj sigue.
-- **Control por período**: iniciar, pausar, reanudar y cerrar período; cerrar el partido.
+- **Control por período**: iniciar, pausar y reanudar. El fin de período, el entretiempo, el
+  período siguiente y el final del partido **no dependen de un botón ni de una pantalla abierta**:
+  cumplido el tiempo reglamentario (dos períodos, regla 14.2) el reloj se detiene y el partido
+  termina, con la duración sellada en ese instante. Pausar sigue siendo decisión del árbitro
+  (15.3.3): un partido pausado no avanza solo.
 - **Eventos durante el juego**: gol, penal (con su duración según 17.3) y expulsión, con jugador y
   equipo, sellados con el tiempo de partido del momento.
 - **Nada se edita en silencio**: los eventos son de solo agregado; corregir es **anular** con

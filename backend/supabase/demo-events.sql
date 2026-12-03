@@ -31,7 +31,7 @@ begin
     -- Marcadores distintos para que la tabla tenga algo que ordenar: un empate y dos victorias.
     for g in 1 .. (v_index - 1) loop
       insert into public.match_events (match_id, tournament_id, kind, team_id, player_id, period, clock_ms)
-      values (v_match.id, v_match.tournament_id, 'goal', v_match.home_team_id, v_home_player, 2, 600000 + g * 1000);
+      values (v_match.id, v_match.tournament_id, 'goal', v_match.home_team_id, v_home_player, 2, 1560000 + g * 1000);
     end loop;
 
     if v_away_player is not null then
@@ -42,7 +42,7 @@ begin
         match_id, tournament_id, kind, team_id, player_id, period, clock_ms,
         offense_code, is_expulsion, expulsion_minutes
       ) values (
-        v_match.id, v_match.tournament_id, 'foul', v_match.away_team_id, v_away_player, 2, 600000,
+        v_match.id, v_match.tournament_id, 'foul', v_match.away_team_id, v_away_player, 2, 1680000,
         '16.3.13', true, 2
       );
     end if;
@@ -52,8 +52,10 @@ begin
            period = 2,
            started_at = now() - interval '45 minutes',
            finished_at = now() - interval '5 minutes',
-           elapsed_ms = 15 * 60 * 1000,
-           period_started_ms = 5 * 60 * 1000
+           -- Dos períodos jugados completos: 30 minutos de juego en 40 de pared, con el entretiempo
+           -- y las pausas adentro.
+           elapsed_ms = 30 * 60 * 1000,
+           period_started_ms = 15 * 60 * 1000
      where m.id = v_match.id;
   end loop;
 end $$;
