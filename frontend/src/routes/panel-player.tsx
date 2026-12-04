@@ -42,7 +42,8 @@ export function PanelPlayerPage() {
   const canManage =
     tournament.data?.my_role === 'owner' ||
     tournament.data?.my_role === 'admin' ||
-    tournament.data?.my_role === 'delegate'
+    tournament.data?.my_role === 'delegate' ||
+    tournament.data?.my_role === 'platform_admin'
 
   const photo = useMutation({
     mutationFn: (file: File) => uploadPlayerPhoto(playerId, file),

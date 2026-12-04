@@ -136,15 +136,24 @@ candidatas a v2 y el orquestador decide si un pedido puntual reabre el alcance.
   opera como staff, con estado y fechas, y accede al alta de un torneo nuevo y a su perfil.
 - **Panel de plataforma** (`/admin`): exclusivo del rol de administrador de plataforma. La ruta no
   existe para quien no lo es (`404`), y no aparece en ningún menú.
-- Capacidades del administrador de plataforma en la v1, y ninguna más:
+- Capacidades del administrador de plataforma en la v1:
   - ver todos los torneos, incluidos borradores y privados;
   - despublicar un torneo (`status = draft`, `is_public = false`), sin borrarlo;
   - listar cuentas con nombre visible, email, estado de confirmación y fecha de alta;
   - otorgar y quitar el rol de administrador de plataforma;
   - borrar una cuenta, con la cuenta objetivo y el actor excluidos y con confirmación por email;
-  - leer el registro de auditoría de esas acciones.
-- Lo que el administrador **no** puede: impersonar usuarios, leer datos personales más allá del
-  email, borrar torneos ni editar resultados. Cada acción queda en `admin_audit_log`.
+  - leer el registro de auditoría de esas acciones;
+  - **administrar cualquier torneo como si fuera su dueño** (decisión del 4/12): datos, equipos,
+    planteles, fixture, mesa, staff, invitaciones e imágenes entran por la misma puerta que el
+    dueño (`app.can_manage_tournament`), y su lista de torneos muestra todos con el rol
+    *Administración de plataforma*;
+  - **editar el perfil de cualquier cuenta como la propia persona** (decisión del 4/12): nombre
+    visible, idioma, foto y banner.
+- Lo que el administrador **no** puede: impersonar usuarios (entrar como ellos), leer datos
+  personales más allá del email ni cambiar el email o la contraseña de una cuenta. Las acciones
+  del **panel de plataforma** quedan en `admin_audit_log`; las ediciones hechas **como dueño** no
+  dejan fila propia (la base guarda quién y cuándo en la fila: `updated_at`), y eso es una
+  consecuencia aceptada de la decisión del 4/12.
 - El primer administrador se siembra por SQL (local y cloud), nunca desde la interfaz.
 
 ### 10. Autoservicio del equipo y del deportista

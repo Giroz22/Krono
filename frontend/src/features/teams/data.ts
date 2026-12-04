@@ -94,6 +94,8 @@ export function canManageTeam(role: string | null | undefined): boolean {
     role === 'organizer' ||
     role === 'delegate' ||
     role === 'captain' ||
-    role === 'vice_captain'
+    role === 'vice_captain' ||
+    // El administrador de plataforma manda en cualquier equipo, como en el torneo.
+    role === 'platform_admin'
   )
 }

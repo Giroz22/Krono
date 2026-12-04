@@ -45,6 +45,10 @@ describe('rol en la lista de torneos', () => {
     expect(myRoleLabel('registrar')).toBe('Staff · registrador')
   })
 
+  it('nombra al administrador de plataforma', () => {
+    expect(myRoleLabel('platform_admin')).toBe('Administración de plataforma')
+  })
+
   it('nombra la participación sin el prefijo de la mesa', () => {
     expect(myRoleLabel('delegate')).toBe('Delegado')
     expect(myRoleLabel('captain')).toBe('Capitán')

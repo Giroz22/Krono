@@ -168,8 +168,12 @@ export function PanelTournamentPage() {
     { icon: MapPin, text: tournament.venue ?? 'Sin sede' },
   ]
 
-  // Editar es de quien administra: dueño o staff con rol admin. La base lo vuelve a decidir.
-  const canEdit = tournament.my_role === 'owner' || tournament.my_role === 'admin'
+  // Editar es de quien administra: dueño, staff con rol admin o administrador de plataforma (que
+  // manda sobre cualquier torneo). La base lo vuelve a decidir.
+  const canEdit =
+    tournament.my_role === 'owner' ||
+    tournament.my_role === 'admin' ||
+    tournament.my_role === 'platform_admin'
 
   // **Visibilidad y estado son dos cosas**: el ojo dice si el torneo se configura público o
   // privado —un borrador puede estar preparado para ser público— y el chip de estado vive con los

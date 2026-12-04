@@ -326,8 +326,8 @@ select is(
 
 select is(
   (select count(*)::int from public.my_tournaments),
-  0,
-  'my_tournaments: ser administrador no agrega torneos al panel propio'
+  3,
+  'my_tournaments: el administrador tiene todos los torneos en su panel'
 );
 
 -- Despublicar: draft + is_public = false, sin borrar.

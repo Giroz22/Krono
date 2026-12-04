@@ -39,7 +39,8 @@ export function PanelMatchPage() {
   const canScore =
     tournament.data?.my_role === 'owner' ||
     tournament.data?.my_role === 'admin' ||
-    tournament.data?.my_role === 'scorer'
+    tournament.data?.my_role === 'scorer' ||
+    tournament.data?.my_role === 'platform_admin'
 
   const save = useMutation({
     mutationFn: (value: string) => updateMatchSchedule(matchId, value),

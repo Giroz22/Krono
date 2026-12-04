@@ -76,6 +76,8 @@ export function statusLabel(status: Database['public']['Enums']['tournament_stat
 export function myRoleLabel(role: string | null): string {
   if (!role) return 'Sin rol asignado'
   if (role === 'owner') return 'Organizador'
+  // El administrador de plataforma no es dueño ni staff: manda sobre todos los torneos.
+  if (role === 'platform_admin') return 'Administración de plataforma'
   // Los roles de la mesa se aclaran con el prefijo «Staff»; los de participación se dicen solos.
   if (role in staffRoleLabels) return `Staff · ${staffRoleLabel(role).toLowerCase()}`
   return teamRoleLabel(role)
