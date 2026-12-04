@@ -18,13 +18,13 @@ import { getSupabase } from '@/lib/supabase'
 
 export type PersonProfile = Pick<
   Database['public']['Tables']['profiles']['Row'],
-  'id' | 'display_name' | 'avatar_path' | 'banner_path'
+  'id' | 'display_name' | 'avatar_path' | 'banner_path' | 'category'
 >
 
 export type PersonTournament = {
   /** Fila del plantel: es la que dice el gorro y el equipo de ese torneo. */
   playerId: string
-  capNumber: number
+  capNumber: number | null
   teamName: string | null
   tournamentId: string
   tournamentName: string | null
@@ -38,7 +38,7 @@ export const personQuery = (profileId: string) =>
     queryFn: async (): Promise<PersonProfile | null> => {
       const { data, error } = await getSupabase()
         .from('profiles')
-        .select('id, display_name, avatar_path, banner_path')
+        .select('id, display_name, avatar_path, banner_path, category')
         .eq('id', profileId)
         .maybeSingle()
 
@@ -64,7 +64,7 @@ export const personTournamentsQuery = (profileId: string) =>
       if (squad.length === 0) return []
 
       const tournamentIds = [...new Set(squad.map((row) => row.tournament_id))]
-      const teamIds = [...new Set(squad.map((row) => row.team_id))]
+      const teamIds = [...new Set(squad.map((row) => row.team_id).filter((id): id is string => id !== null))]
 
       const [tournaments, teams] = await Promise.all([
         supabase
@@ -94,7 +94,7 @@ export const personTournamentsQuery = (profileId: string) =>
           return {
             playerId: row.id,
             capNumber: row.cap_number,
-            teamName: teamById.get(row.team_id)?.name ?? null,
+            teamName: row.team_id ? (teamById.get(row.team_id)?.name ?? null) : null,
             tournamentId: row.tournament_id,
             tournamentName: tournament?.name ?? null,
             tournamentSlug: tournament?.slug ?? null,
@@ -121,7 +121,10 @@ export function personSummary(rows: PersonTournament[]): {
 } {
   const tournaments = new Set(rows.map((row) => row.tournamentId)).size
   const counts = new Map<number, number>()
-  for (const row of rows) counts.set(row.capNumber, (counts.get(row.capNumber) ?? 0) + 1)
+  for (const row of rows) {
+    if (row.capNumber === null) continue
+    counts.set(row.capNumber, (counts.get(row.capNumber) ?? 0) + 1)
+  }
 
   let best: { number: number; count: number } | null = null
   for (const [number, count] of counts) {

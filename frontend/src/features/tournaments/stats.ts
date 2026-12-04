@@ -61,7 +61,7 @@ export function rankPlayers(
       const row = stats.find((candidate) => candidate.player_id === player.id)
       return {
         player,
-        teamName: teamName.get(player.team_id) ?? 'Sin equipo',
+        teamName: player.team_id ? (teamName.get(player.team_id) ?? 'Sin equipo') : 'Sin equipo',
         value: row ? pick(row) : 0,
       }
     })
@@ -99,7 +99,7 @@ export function rankDiscipline(
       const row = stats.find((candidate) => candidate.player_id === player.id)
       return {
         player,
-        teamName: teamName.get(player.team_id) ?? 'Sin equipo',
+        teamName: player.team_id ? (teamName.get(player.team_id) ?? 'Sin equipo') : 'Sin equipo',
         fouls: row?.fouls ?? 0,
         expulsions: row?.expulsions ?? 0,
       }

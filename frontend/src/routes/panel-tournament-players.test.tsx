@@ -186,6 +186,8 @@ describe('deportistas del torneo', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Agregar deportista' }))
     await userEvent.type(screen.getByLabelText('Nombre'), 'Bruno')
+    await userEvent.selectOptions(screen.getByLabelText('Equipo'), 'team-1')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'Sub 19 Masculina')
     await userEvent.clear(screen.getByLabelText('Gorro'))
     await userEvent.type(screen.getByLabelText('Gorro'), '11')
     await userEvent.click(screen.getByRole('button', { name: 'Agregar' }))
@@ -198,6 +200,35 @@ describe('deportistas del torneo', () => {
       p_team_id: 'team-1',
       p_first_name: 'Bruno',
       p_cap_number: 11,
+      p_category: 'Sub 19 Masculina',
+    })
+  })
+
+  it('registra un deportista sin equipo: la categoría es lo único obligatorio', async () => {
+    const client = playersClient()
+    mocks.client = client
+
+    renderDetail()
+    await openPlayers()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Agregar deportista' }))
+    await userEvent.type(screen.getByLabelText('Nombre'), 'Sofía')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'Sub 19 Femenina')
+    // Sin equipo no hay gorro: el campo está apagado, no pidiendo un número que no existe.
+    expect(screen.getByLabelText('Gorro')).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_player')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'create_player')?.args).toMatchObject({
+      p_tournament_id: 't1',
+      p_team_id: null,
+      p_first_name: 'Sofía',
+      p_cap_number: null,
+      p_category: 'Sub 19 Femenina',
+      p_is_captain: false,
+      p_is_vice_captain: false,
     })
   })
 
@@ -211,6 +242,7 @@ describe('deportistas del torneo', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Agregar deportista' }))
     await userEvent.type(screen.getByLabelText('Nombre'), 'Bruno')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'Sub 19 Masculina')
     await userEvent.click(screen.getByRole('button', { name: 'Agregar' }))
 
     expect(

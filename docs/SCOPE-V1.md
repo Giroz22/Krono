@@ -47,6 +47,10 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
 ### 2. Equipos y planteles
 
 - Equipo con nombre y delegado de contacto. (El club se retiró del alcance: no se usa.)
+- **El deportista se registra en el torneo antes de que existan los equipos**: nombre y categoría.
+  El equipo y el gorro se asignan cuando se arman los equipos, a partir de esa lista; sin equipo no
+  hay gorro ni capitanía. La categoría es **obligatoria en el plantel del torneo** (Sub 19/24,
+  Elite, Hockey Adultos, Ascenso adultos…): es una división del torneo, no una regla CMAS.
 - Plantel con número de gorro único dentro del equipo, rol (jugador, capitán, vicecapitán) y
   estado (habilitado, suspendido, dado de baja).
 - Límites y requisitos de plantel según el reglamento; los valores viven en
@@ -209,6 +213,8 @@ persona también, con reglas acotadas y verificadas en la base.
   sistema busca la cuenta en la plataforma y la persona **decide en su bandeja** si quiere entrar
   al torneo. Nadie queda vinculado por decisión de otro.
 - **El deportista vinculado edita su propia fila**: gorro y foto, en ese torneo.
+- **La categoría del perfil es opcional**: el perfil de la persona puede declarar la categoría en
+  la que juega. Al aceptar una invitación, si el perfil no la tenía, se completa con la del torneo.
 - **Imágenes de identidad**: banner para torneo, equipo, deportista y perfil de usuario; foto de
   perfil para el equipo. El banner es la cabecera de la pantalla (ver `DESIGN.md`).
 - **Página del equipo**: propia pantalla en el panel para quien participa de él, y pública de

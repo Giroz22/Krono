@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Hash, ImagePlus, Pencil, TriangleAlert, Trophy, UserRound } from 'lucide-react'
+import { Hash, ImagePlus, Pencil, Tag, TriangleAlert, Trophy, UserRound } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
 import { BackButton } from '@/components/BackButton'
@@ -227,14 +227,22 @@ export function PanelPersonPage() {
               ) : null}
             </div>
 
-            {/* Línea de datos: el gorro con el que suele jugar. El total vive en el contador del
-                apartado, no repetido acá. */}
-            {summary.cap ? (
+            {/* Línea de datos: la categoría habitual y el gorro con el que suele jugar. El total
+                vive en el contador del apartado, no repetido acá. */}
+            {data.category || summary.cap ? (
               <ul className="rise mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-                <li className="flex items-center gap-2 text-sm text-frost-dim">
-                  <Hash aria-hidden className="icon shrink-0" size={16} />
-                  Gorro #{summary.cap.number}
-                </li>
+                {data.category ? (
+                  <li className="flex items-center gap-2 text-sm text-frost-dim">
+                    <Tag aria-hidden className="icon shrink-0" size={16} />
+                    {data.category}
+                  </li>
+                ) : null}
+                {summary.cap ? (
+                  <li className="flex items-center gap-2 text-sm text-frost-dim">
+                    <Hash aria-hidden className="icon shrink-0" size={16} />
+                    Gorro #{summary.cap.number}
+                  </li>
+                ) : null}
               </ul>
             ) : null}
           </div>
@@ -317,7 +325,7 @@ export function PanelPersonPage() {
                     </th>
                     <td data-label="Equipo">{row.teamName ?? '—'}</td>
                     <td data-label="Gorro" className="cell-num cell-end">
-                      {row.capNumber}
+                      {row.capNumber ?? '—'}
                     </td>
                     <td data-label="Estado">
                       {row.tournamentStatus ? (

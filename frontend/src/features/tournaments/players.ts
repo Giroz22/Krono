@@ -29,10 +29,13 @@ export const playersQuery = (tournamentId: string) =>
   })
 
 export type PlayerInput = {
-  teamId: string
+  /** Vacío = registrado en el torneo, todavía sin equipo: el gorro tampoco existe. */
+  teamId: string | null
   firstName: string
   lastName: string
-  capNumber: number
+  capNumber: number | null
+  /** Categoría del torneo. Obligatoria; el servidor la valida (KR037). */
+  category: string
   isCaptain: boolean
   isViceCaptain: boolean
 }
@@ -40,11 +43,13 @@ export type PlayerInput = {
 export async function createPlayer(tournamentId: string, input: PlayerInput): Promise<Player> {
   const { data, error } = await getSupabase().rpc('create_player', {
     p_tournament_id: tournamentId,
-    p_team_id: input.teamId,
+    // Los tipos generados no reflejan el null del argumento uuid; PostgREST lo envía igual.
+    p_team_id: input.teamId as string,
     p_first_name: input.firstName.trim(),
     // El vacío viaja como cadena vacía: el servidor la guarda como NULL.
     p_last_name: input.lastName.trim(),
-    p_cap_number: input.capNumber,
+    p_cap_number: input.capNumber as number,
+    p_category: input.category.trim(),
     p_is_captain: input.isCaptain,
     p_is_vice_captain: input.isViceCaptain,
   })
@@ -59,11 +64,13 @@ export async function updatePlayer(
 ): Promise<Player> {
   const { data, error } = await getSupabase().rpc('update_player', {
     p_player_id: playerId,
-    p_team_id: input.teamId,
+    // Los tipos generados no reflejan el null del argumento uuid; PostgREST lo envía igual.
+    p_team_id: input.teamId as string,
     p_first_name: input.firstName.trim(),
     // El vacío viaja como cadena vacía: el servidor la guarda como NULL.
     p_last_name: input.lastName.trim(),
-    p_cap_number: input.capNumber,
+    p_cap_number: input.capNumber as number,
+    p_category: input.category.trim(),
     p_is_captain: input.isCaptain,
     p_is_vice_captain: input.isViceCaptain,
     p_status: input.status,
@@ -96,7 +103,8 @@ export async function setPlayerCap(playerId: string, capNumber: number): Promise
 
 export async function updateTeam(input: { teamId: string; name: string }): Promise<void> {
   const { error } = await getSupabase().rpc('update_team', {
-    p_team_id: input.teamId,
+    // Los tipos generados no reflejan el null del argumento uuid; PostgREST lo envía igual.
+    p_team_id: input.teamId as string,
     p_name: input.name.trim(),
   })
   if (error) throw error
@@ -117,6 +125,8 @@ export function playerErrorMessage(failure: unknown): string {
   if (code === 'KR063') return 'El equipo ya llegó al máximo de jugadores del torneo.'
   if (code === 'KR064') return 'El equipo ya tiene capitán.'
   if (code === 'KR065') return 'El equipo ya tiene vicecapitán.'
+  if (code === 'KR037') return 'Elegí la categoría del deportista.'
+  if (code === 'KR038') return 'El gorro y la capitanía se asignan cuando el deportista tiene equipo.'
   if (code === 'KR067') return 'El equipo elegido no pertenece a este torneo.'
   if (code === 'KR068') return 'Ese nombre de equipo ya existe en el torneo.'
   if (code === 'KR013') return 'Solo quien administra el torneo puede cambiar el plantel.'

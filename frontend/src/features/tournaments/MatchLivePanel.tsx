@@ -569,7 +569,7 @@ function TeamActionDialog({
   onClose,
 }: {
   team: Team
-  players: { id: string; cap_number: number; first_name: string }[]
+  players: { id: string; cap_number: number | null; first_name: string }[]
   busy: boolean
   timeoutsLeft: number
   timeoutSeconds: number
@@ -631,7 +631,7 @@ function TeamActionDialog({
               <option value="">Sin jugador</option>
               {players.map((option) => (
                 <option key={option.id} value={option.id}>
-                  #{option.cap_number} {option.first_name}
+                  #{option.cap_number ?? '—'} {option.first_name}
                 </option>
               ))}
             </select>

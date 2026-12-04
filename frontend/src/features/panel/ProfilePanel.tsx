@@ -12,6 +12,7 @@ import { MEDIA_BUCKETS, mediaUrl } from '@/lib/media'
 import { getSupabase } from '@/lib/supabase'
 import { mediaErrorMessage, setProfileBanner } from '@/features/tournaments/media'
 import { clearAvatar, uploadAvatar } from './avatarActions'
+import { PLAYER_CATEGORIES } from '@/features/tournaments/playerCategories'
 import { PANEL_LOCALES, localeLabel, myProfileQuery, type PanelLocale } from './data'
 
 const MIN_DISPLAY_NAME_LENGTH = 2
@@ -44,12 +45,14 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
 
   const [displayName, setDisplayName] = useState('')
   const [locale, setLocale] = useState<PanelLocale>('es')
+  const [category, setCategory] = useState('')
   const [touched, setTouched] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
   const fileRef = useRef<HTMLInputElement>(null)
   const nameId = `profile-name-${useId()}`
   const localeId = `profile-locale-${useId()}`
+  const categoryId = `profile-category-${useId()}`
   const avatarInputId = `profile-avatar-${useId()}`
 
   const avatarPath = query.data?.avatar_path ?? null
@@ -67,10 +70,15 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
     if (!query.data) return
     setDisplayName(query.data.display_name)
     setLocale(query.data.locale === 'en' ? 'en' : 'es')
+    setCategory(query.data.category ?? '')
   }, [query.data])
 
   const save = useMutation({
-    mutationFn: async (patch: { display_name: string; locale: PanelLocale }) => {
+    mutationFn: async (patch: {
+      display_name: string
+      locale: PanelLocale
+      category: string | null
+    }) => {
       const { error } = await getSupabase()
         .from('profiles')
         .update(patch)
@@ -141,7 +149,7 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
     event.preventDefault()
     setSubmitted(true)
     if (nameError(displayName)) return
-    save.mutate({ display_name: displayName.trim(), locale })
+    save.mutate({ display_name: displayName.trim(), locale, category: category === '' ? null : category })
   }
 
   function handlePhoto(event: ChangeEvent<HTMLInputElement>) {
@@ -325,6 +333,30 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
             <p className="field-hint" id={`${localeId}-hint`}>
               Se guarda en tu perfil. Hoy la interfaz está en español; el idioma se aplica cuando
               la traducción al inglés esté publicada.
+            </p>
+          </div>
+
+          <div className="field">
+            <label htmlFor={categoryId} className="label">
+              Categoría
+            </label>
+            <select
+              id={categoryId}
+              className="field-input"
+              value={category}
+              onChange={(event) => setCategory(event.target.value)}
+              aria-describedby={`${categoryId}-hint`}
+              disabled={save.isPending}
+            >
+              <option value="">Sin categoría</option>
+              {PLAYER_CATEGORIES.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+            <p className="field-hint" id={`${categoryId}-hint`}>
+              Opcional: la categoría en la que solés jugar. La del torneo se define en cada plantel.
             </p>
           </div>
         </div>

@@ -43,6 +43,8 @@ export function TournamentTeams({
   const squadSize = new Map<string, number>()
   const captains = new Map<string, string>()
   for (const player of players.data ?? []) {
+    // La fila sin equipo todavía no suma al plantel de ningún equipo.
+    if (!player.team_id) continue
     squadSize.set(player.team_id, (squadSize.get(player.team_id) ?? 0) + 1)
     if (player.is_captain) {
       captains.set(

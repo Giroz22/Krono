@@ -114,12 +114,13 @@ describe('/panel/ajustes', () => {
     const nameInput = await screen.findByLabelText('Nombre visible')
     await userEvent.clear(nameInput)
     await userEvent.type(nameInput, 'Ana Gómez')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'Elite Masculina')
     await userEvent.click(screen.getByRole('button', { name: 'Guardar perfil' }))
 
     await waitFor(() => {
       expect(client.writes).toContainEqual({
         table: 'profiles',
-        patch: { display_name: 'Ana Gómez', locale: 'es' },
+        patch: { display_name: 'Ana Gómez', locale: 'es', category: 'Elite Masculina' },
       })
     })
     expect(await screen.findByRole('status')).toHaveTextContent('Guardamos tu perfil.')

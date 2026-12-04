@@ -14,8 +14,9 @@ import {
  * Bandeja de invitaciones: filas del plantel que esperan la decisión de esta persona.
  *
  * La invitación existe porque nadie queda vinculado por decisión de otro (`SCOPE-V1` §10). La
- * pantalla muestra lo justo para decidir —qué equipo, qué torneo y con qué gorro— y dos acciones:
- * aceptar o rechazar. Al aceptar, la cuenta pasa a ser la dueña de esa fila del plantel.
+ * pantalla muestra lo justo para decidir —qué torneo, qué equipo si ya lo tiene y con qué gorro si
+ * ya lo tiene— y dos acciones: aceptar o rechazar. Al aceptar, la cuenta pasa a ser la dueña de esa
+ * fila del plantel (y su categoría se completa si estaba vacía).
  */
 export function MyInvitations({ profileId }: { profileId: string }) {
   const queryClient = useQueryClient()
@@ -106,8 +107,14 @@ function InviteRow({
     <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-emerald/10 py-3 last:border-b-0">
       <div className="min-w-0">
         <p className="text-sm text-frost">
-          {invite.team_name} <span className="text-frost-dim">·</span> {invite.first_name}{' '}
-          <span className="text-frost-dim">#{invite.cap_number}</span>
+          {invite.team_name ?? 'Sin equipo'} <span className="text-frost-dim">·</span>{' '}
+          {invite.first_name}
+          {invite.cap_number !== null ? (
+            <>
+              {' '}
+              <span className="text-frost-dim">#{invite.cap_number}</span>
+            </>
+          ) : null}
         </p>
         <p className="note mt-0.5">{invite.tournament_name}</p>
       </div>

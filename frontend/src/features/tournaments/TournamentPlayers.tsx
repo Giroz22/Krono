@@ -18,6 +18,7 @@ import {
   type PlayerInput,
   type PlayerStatus,
 } from './players'
+import { PLAYER_CATEGORIES } from './playerCategories'
 import { teamsQuery, type Team } from './teams'
 import { inviteErrorMessage, invitePlayerByEmail } from '@/features/teams/invitations'
 
@@ -82,7 +83,7 @@ export function TournamentPlayers({
           Deportistas
           <span className="text-gold">{list.length}</span>
         </h2>
-        {canManage && !adding && teamList.length > 0 ? (
+        {canManage && !adding ? (
           <button
             type="button"
             className="control"
@@ -98,12 +99,6 @@ export function TournamentPlayers({
       </div>
 
       <hr className="rule mt-3" />
-
-      {teamList.length === 0 ? (
-        <p className="mt-4 text-sm text-frost-dim">
-          Primero cargá un equipo: el plantel se arma por equipo.
-        </p>
-      ) : null}
 
       {adding && canManage ? (
         <PlayerForm
@@ -123,7 +118,7 @@ export function TournamentPlayers({
         <div className="panel mt-3 overflow-hidden">
           <table className="data-table data-table--stack data-table--center">
             <caption className="sr-only">
-              Deportistas del torneo con su foto, equipo, gorro, rol y estado
+              Deportistas del torneo con su foto, categoría, equipo, gorro, rol y estado
             </caption>
             <thead>
               <tr>
@@ -133,6 +128,7 @@ export function TournamentPlayers({
                 <th scope="col" className="cell-lead">
                   Deportista
                 </th>
+                <th scope="col">Categoría</th>
                 <th scope="col">Equipo</th>
                 <th scope="col" className="cell-num cell-end">
                   Gorro
@@ -168,9 +164,12 @@ export function TournamentPlayers({
                       {playerName(player)}
                     </Link>
                   </th>
-                  <td data-label="Equipo">{teamName.get(player.team_id) ?? 'Sin equipo'}</td>
+                  <td data-label="Categoría">{player.category ?? '—'}</td>
+                  <td data-label="Equipo">
+                    {player.team_id ? (teamName.get(player.team_id) ?? 'Sin equipo') : 'Sin equipo'}
+                  </td>
                   <td data-label="Gorro" className="cell-num cell-end">
-                    {player.cap_number}
+                    {player.cap_number ?? '—'}
                   </td>
                   <td data-label="Rol">{roleLabel(player)}</td>
                   {/* El estado se dice con la palabra y, cuando no es el normal, con el tono: una
@@ -276,8 +275,12 @@ function PlayerDialog({
         <>
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between gap-4">
+              <dt className="text-frost-dim">Categoría</dt>
+              <dd className="text-frost">{player.category ?? 'Sin categoría'}</dd>
+            </div>
+            <div className="flex justify-between gap-4">
               <dt className="text-frost-dim">Gorro</dt>
-              <dd className="text-frost">{player.cap_number}</dd>
+              <dd className="text-frost">{player.cap_number ?? '—'}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-frost-dim">Equipo</dt>
@@ -437,10 +440,11 @@ function PlayerForm({
   onCancel: () => void
 }) {
   const [draft, setDraft] = useState<PlayerInput & { status: PlayerStatus }>({
-    teamId: player?.team_id ?? teams[0]?.id ?? '',
+    teamId: player?.team_id ?? '',
     firstName: player?.first_name ?? '',
     lastName: player?.last_name ?? '',
-    capNumber: player?.cap_number ?? 1,
+    capNumber: player?.cap_number ?? null,
+    category: player?.category ?? '',
     isCaptain: player?.is_captain ?? false,
     isViceCaptain: player?.is_vice_captain ?? false,
     status: player?.status ?? 'enabled',
@@ -449,10 +453,20 @@ function PlayerForm({
   const capRef = useRef<HTMLInputElement>(null)
 
   const mutation = useMutation({
-    mutationFn: () =>
-      player
-        ? updatePlayer(player.id, { ...draft, status: draft.status })
-        : createPlayer(tournamentId, draft),
+    mutationFn: () => {
+      const teamId = draft.teamId ? draft.teamId : null
+      // Sin equipo no hay gorro ni capitanía: se asignan cuando el equipo esté definido.
+      const input: PlayerInput = {
+        ...draft,
+        teamId,
+        capNumber: teamId ? draft.capNumber : null,
+        isCaptain: teamId ? draft.isCaptain : false,
+        isViceCaptain: teamId ? draft.isViceCaptain : false,
+      }
+      return player
+        ? updatePlayer(player.id, { ...input, status: draft.status })
+        : createPlayer(tournamentId, input)
+    },
     onSuccess: onDone,
     onError: (failure) => setError(playerErrorMessage(failure)),
   })
@@ -469,31 +483,54 @@ function PlayerForm({
           setError('El nombre necesita entre 2 y 40 caracteres.')
           return
         }
+        if (!draft.category.trim()) {
+          setError('Elegí la categoría del deportista.')
+          return
+        }
         mutation.mutate()
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
           label="Equipo"
-          value={draft.teamId}
-          onChange={(value) => setDraft((current) => ({ ...current, teamId: value }))}
+          value={draft.teamId ?? ''}
+          onChange={(value) =>
+            setDraft((current) => ({
+              ...current,
+              teamId: value,
+              // Al quedarse sin equipo, el gorro y las capitanías dejan de tener sentido.
+              capNumber: value ? current.capNumber : null,
+              isCaptain: value ? current.isCaptain : false,
+              isViceCaptain: value ? current.isViceCaptain : false,
+            }))
+          }
           options={teams.map((team) => ({ value: team.id, label: team.name }))}
-          placeholder="Elegí un equipo"
+          placeholder="Sin equipo"
+          hint="Se puede asignar más adelante, cuando los equipos estén definidos."
+          disabled={busy}
+        />
+        <SelectField
+          label="Categoría"
+          value={draft.category}
+          onChange={(value) => setDraft((current) => ({ ...current, category: value }))}
+          options={PLAYER_CATEGORIES.map((category) => ({ value: category, label: category }))}
+          placeholder="Elegí una categoría"
           disabled={busy}
         />
         <TextField
           label="Gorro"
           type="text"
-          value={String(draft.capNumber)}
+          value={draft.capNumber === null ? '' : String(draft.capNumber)}
           onChange={(value) =>
             setDraft((current) => ({
               ...current,
-              capNumber: Number(value.replace(/\D/g, '').slice(0, 2)) || 0,
+              capNumber: Number(value.replace(/\D/g, '').slice(0, 2)) || null,
             }))
           }
           error={error}
+          hint={draft.teamId ? undefined : 'Se asigna cuando el deportista tenga equipo.'}
           inputMode="numeric"
-          disabled={busy}
+          disabled={busy || !draft.teamId}
           inputRef={capRef}
         />
         <TextField
@@ -532,7 +569,7 @@ function PlayerForm({
           <input
             type="checkbox"
             checked={draft.isCaptain}
-            disabled={busy || draft.isViceCaptain}
+            disabled={busy || !draft.teamId || draft.isViceCaptain}
             onChange={(event) =>
               setDraft((current) => ({ ...current, isCaptain: event.target.checked }))
             }

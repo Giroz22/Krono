@@ -329,14 +329,14 @@ isOneToOne: true
                   ]
                 },"player_invites": {
                   Row: {
-                    "answered_at": string | null,"created_at": string,"id": string,"invited_by": string | null,"player_id": string,"profile_id": string,"status": Database["public"]['Enums']["invite_response"],"team_id": string,"tournament_id": string
+                    "answered_at": string | null,"created_at": string,"id": string,"invited_by": string | null,"player_id": string,"profile_id": string,"status": Database["public"]['Enums']["invite_response"],"team_id": string | null,"tournament_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answered_at"?: string | null,"created_at"?: string,"id"?: string,"invited_by"?: string | null,"player_id": string,"profile_id": string,"status"?: Database["public"]['Enums']["invite_response"],"team_id": string,"tournament_id": string
+                    "answered_at"?: string | null,"created_at"?: string,"id"?: string,"invited_by"?: string | null,"player_id": string,"profile_id": string,"status"?: Database["public"]['Enums']["invite_response"],"team_id"?: string | null,"tournament_id": string
                   }
                   Update: {
-                    "answered_at"?: string | null,"created_at"?: string,"id"?: string,"invited_by"?: string | null,"player_id"?: string,"profile_id"?: string,"status"?: Database["public"]['Enums']["invite_response"],"team_id"?: string,"tournament_id"?: string
+                    "answered_at"?: string | null,"created_at"?: string,"id"?: string,"invited_by"?: string | null,"player_id"?: string,"profile_id"?: string,"status"?: Database["public"]['Enums']["invite_response"],"team_id"?: string | null,"tournament_id"?: string
                   }
                   Relationships: [
                     {
@@ -409,14 +409,14 @@ isOneToOne: false
                   ]
                 },"players": {
                   Row: {
-                    "banner_path": string | null,"cap_number": number,"created_at": string,"first_name": string,"id": string,"is_captain": boolean,"is_vice_captain": boolean,"last_name": string | null,"photo_path": string | null,"status": Database["public"]['Enums']["player_status"],"team_id": string,"tournament_id": string,"updated_at": string,"user_id": string | null
+                    "banner_path": string | null,"cap_number": number | null,"category": string | null,"created_at": string,"first_name": string,"id": string,"is_captain": boolean,"is_vice_captain": boolean,"last_name": string | null,"photo_path": string | null,"status": Database["public"]['Enums']["player_status"],"team_id": string | null,"tournament_id": string,"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "banner_path"?: string | null,"cap_number": number,"created_at"?: string,"first_name": string,"id"?: string,"is_captain"?: boolean,"is_vice_captain"?: boolean,"last_name"?: string | null,"photo_path"?: string | null,"status"?: Database["public"]['Enums']["player_status"],"team_id": string,"tournament_id": string,"updated_at"?: string,"user_id"?: string | null
+                    "banner_path"?: string | null,"cap_number"?: number | null,"category"?: string | null,"created_at"?: string,"first_name": string,"id"?: string,"is_captain"?: boolean,"is_vice_captain"?: boolean,"last_name"?: string | null,"photo_path"?: string | null,"status"?: Database["public"]['Enums']["player_status"],"team_id"?: string | null,"tournament_id": string,"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "banner_path"?: string | null,"cap_number"?: number,"created_at"?: string,"first_name"?: string,"id"?: string,"is_captain"?: boolean,"is_vice_captain"?: boolean,"last_name"?: string | null,"photo_path"?: string | null,"status"?: Database["public"]['Enums']["player_status"],"team_id"?: string,"tournament_id"?: string,"updated_at"?: string,"user_id"?: string | null
+                    "banner_path"?: string | null,"cap_number"?: number | null,"category"?: string | null,"created_at"?: string,"first_name"?: string,"id"?: string,"is_captain"?: boolean,"is_vice_captain"?: boolean,"last_name"?: string | null,"photo_path"?: string | null,"status"?: Database["public"]['Enums']["player_status"],"team_id"?: string | null,"tournament_id"?: string,"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -465,14 +465,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_path": string | null,"banner_path": string | null,"created_at": string,"display_name": string,"id": string,"locale": string,"updated_at": string
+                    "avatar_path": string | null,"banner_path": string | null,"category": string | null,"created_at": string,"display_name": string,"id": string,"locale": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_path"?: string | null,"banner_path"?: string | null,"created_at"?: string,"display_name": string,"id": string,"locale"?: string,"updated_at"?: string
+                    "avatar_path"?: string | null,"banner_path"?: string | null,"category"?: string | null,"created_at"?: string,"display_name": string,"id": string,"locale"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "avatar_path"?: string | null,"banner_path"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"locale"?: string,"updated_at"?: string
+                    "avatar_path"?: string | null,"banner_path"?: string | null,"category"?: string | null,"created_at"?: string,"display_name"?: string,"id"?: string,"locale"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -874,7 +874,7 @@ isOneToOne: false
                   ]
                 },"player_tournament_stats": {
                   Row: {
-                    "expulsion_seconds": number | null,"expulsions": number | null,"fouls": number | null,"goals": number | null,"penalty_goals": number | null,"player_id": string,"team_id": string,"tournament_id": string
+                    "expulsion_seconds": number | null,"expulsions": number | null,"fouls": number | null,"goals": number | null,"penalty_goals": number | null,"player_id": string,"team_id": string | null,"tournament_id": string
                   }
                   ComputedFields: never
                   Insert: {
@@ -1019,9 +1019,10 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "create_player":
-{ Args: { "p_cap_number": number,"p_first_name": string,"p_is_captain"?: boolean,"p_is_vice_captain"?: boolean,"p_last_name": string,"p_team_id": string,"p_tournament_id": string }; Returns: {
+{ Args: { "p_cap_number": number,"p_category": string,"p_first_name": string,"p_is_captain"?: boolean,"p_is_vice_captain"?: boolean,"p_last_name": string,"p_team_id": string,"p_tournament_id": string }; Returns: {
               "banner_path": string | null,
-"cap_number": number,
+"cap_number": number | null,
+"category": string | null,
 "created_at": string,
 "first_name": string,
 "id": string,
@@ -1030,7 +1031,7 @@ isOneToOne: false
 "last_name": string | null,
 "photo_path": string | null,
 "status": Database["public"]['Enums']["player_status"],
-"team_id": string,
+"team_id": string | null,
 "tournament_id": string,
 "updated_at": string,
 "user_id": string | null
@@ -1207,7 +1208,7 @@ isOneToOne: false
 "player_id": string,
 "profile_id": string,
 "status": Database["public"]['Enums']["invite_response"],
-"team_id": string,
+"team_id": string | null,
 "tournament_id": string
             }
                           SetofOptions: {
@@ -1473,7 +1474,8 @@ isOneToOne: false
 "set_player_banner":
 { Args: { "p_path": string,"p_player_id": string }; Returns: {
               "banner_path": string | null,
-"cap_number": number,
+"cap_number": number | null,
+"category": string | null,
 "created_at": string,
 "first_name": string,
 "id": string,
@@ -1482,7 +1484,7 @@ isOneToOne: false
 "last_name": string | null,
 "photo_path": string | null,
 "status": Database["public"]['Enums']["player_status"],
-"team_id": string,
+"team_id": string | null,
 "tournament_id": string,
 "updated_at": string,
 "user_id": string | null
@@ -1496,7 +1498,8 @@ isOneToOne: false
 "set_player_cap":
 { Args: { "p_cap_number": number,"p_player_id": string }; Returns: {
               "banner_path": string | null,
-"cap_number": number,
+"cap_number": number | null,
+"category": string | null,
 "created_at": string,
 "first_name": string,
 "id": string,
@@ -1505,7 +1508,7 @@ isOneToOne: false
 "last_name": string | null,
 "photo_path": string | null,
 "status": Database["public"]['Enums']["player_status"],
-"team_id": string,
+"team_id": string | null,
 "tournament_id": string,
 "updated_at": string,
 "user_id": string | null
@@ -1519,7 +1522,8 @@ isOneToOne: false
 "set_player_photo":
 { Args: { "p_path": string,"p_player_id": string }; Returns: {
               "banner_path": string | null,
-"cap_number": number,
+"cap_number": number | null,
+"category": string | null,
 "created_at": string,
 "first_name": string,
 "id": string,
@@ -1528,7 +1532,7 @@ isOneToOne: false
 "last_name": string | null,
 "photo_path": string | null,
 "status": Database["public"]['Enums']["player_status"],
-"team_id": string,
+"team_id": string | null,
 "tournament_id": string,
 "updated_at": string,
 "user_id": string | null
@@ -1789,9 +1793,10 @@ isOneToOne: false
         isSetofReturn: false
       } },
 "update_player":
-{ Args: { "p_cap_number": number,"p_first_name": string,"p_is_captain"?: boolean,"p_is_vice_captain"?: boolean,"p_last_name": string,"p_player_id": string,"p_status"?: Database["public"]['Enums']["player_status"],"p_team_id": string }; Returns: {
+{ Args: { "p_cap_number": number,"p_category": string,"p_first_name": string,"p_is_captain"?: boolean,"p_is_vice_captain"?: boolean,"p_last_name": string,"p_player_id": string,"p_status"?: Database["public"]['Enums']["player_status"],"p_team_id": string }; Returns: {
               "banner_path": string | null,
-"cap_number": number,
+"cap_number": number | null,
+"category": string | null,
 "created_at": string,
 "first_name": string,
 "id": string,
@@ -1800,7 +1805,7 @@ isOneToOne: false
 "last_name": string | null,
 "photo_path": string | null,
 "status": Database["public"]['Enums']["player_status"],
-"team_id": string,
+"team_id": string | null,
 "tournament_id": string,
 "updated_at": string,
 "user_id": string | null

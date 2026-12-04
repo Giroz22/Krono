@@ -6,6 +6,7 @@ import {
   Pencil,
   Shield,
   Swords,
+  Tag,
   TriangleAlert,
   UserRound,
   Users,
@@ -304,13 +305,19 @@ export function PanelPlayerPage() {
           </div>
 
           <div className="min-w-0">
-            <p className="label text-frost-dim">Gorro #{player.cap_number}</p>
+            <p className="label text-frost-dim">
+              {player.cap_number ? `Gorro #${player.cap_number}` : 'Sin gorra todavía'}
+            </p>
             <h1 className="screen-title rise mt-1">{fullName}</h1>
 
             <ul className="rise mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
               <li className="flex items-center gap-2 text-sm text-frost-dim">
                 <Users aria-hidden className="icon shrink-0" size={16} />
                 {team?.name ?? 'Sin equipo'}
+              </li>
+              <li className="flex items-center gap-2 text-sm text-frost-dim">
+                <Tag aria-hidden className="icon shrink-0" size={16} />
+                {player.category ?? 'Sin categoría'}
               </li>
               {player.is_captain || player.is_vice_captain ? (
                 <li className="flex items-center gap-2 text-sm text-frost-dim">
