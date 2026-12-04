@@ -2,7 +2,10 @@ import { createRootRoute, createRoute, createRouter, Outlet, notFound } from '@t
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { parseRedirectSearch } from '@/features/auth/validation'
 import { resolvePlatformAdmin } from '@/features/platformAdmin/access'
-import { AdminPage } from '@/routes/admin'
+import { AdminLayout, redirectAdminIndex } from '@/routes/admin'
+import { AdminAccountsPage } from '@/routes/admin-accounts'
+import { AdminAuditPage } from '@/routes/admin-audit'
+import { AdminTournamentsPage } from '@/routes/admin-tournaments'
 import { HomePage } from '@/routes/home'
 import { InvitePage } from '@/routes/invite'
 import { LoginPage } from '@/routes/login'
@@ -19,6 +22,7 @@ import { PanelTournamentNewPage } from '@/routes/panel-tournament-new'
 import { PanelMatchPage } from '@/routes/panel-match'
 import { PanelTeamPage } from '@/routes/panel-team'
 import { PanelTeamsPage } from '@/routes/panel-teams'
+import { PanelPersonPage } from '@/routes/panel-person'
 import { PanelPlayerPage } from '@/routes/panel-player'
 import { PublicMatchPage } from '@/routes/public-match'
 import { PublicTeamPage } from '@/routes/public-team'
@@ -127,6 +131,13 @@ const panelPlayerRoute = createRoute({
   component: PanelPlayerPage,
 })
 
+/** Página de la persona (`/panel/personas/$profileId`): la cuenta detrás de una fila del plantel. */
+const panelPersonRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/personas/$profileId',
+  component: PanelPersonPage,
+})
+
 const panelSettingsRoute = createRoute({
   getParentRoute: () => panelLayoutRoute,
   path: '/ajustes',
@@ -157,12 +168,6 @@ const panelInvitationsRoute = createRoute({
   component: PanelInvitationsPage,
 })
 
-/**
- * `/admin` no existe para quien no es administrador de plataforma: el guard corta en la carga de
- * la ruta, antes de montar nada, y el router responde con su propio 404. `resolvePlatformAdmin`
- * devuelve `null` cuando no puede saberlo (build sin configurar, corte de red) y en ese caso la
- * pantalla muestra su estado en vez de un 404 mentiroso.
- */
 /**
  * Consulta pública: sin sesión y sin panel. La portada lleva acá y el link del partido se comparte
  * tal cual. La RLS decide qué existe; estas rutas no agregan permisos.
@@ -200,6 +205,18 @@ const inviteRoute = createRoute({
   component: InvitePage,
 })
 
+/**
+ * `/admin` es una ruta de **layout** con tres apartados, cada uno con su dirección.
+ *
+ * No existe para quien no es administrador de plataforma: el guard vive acá, en el layout, y
+ * corre antes de montar nada, así que el router responde con su propio 404 en `/admin` y en
+ * cualquiera de sus hijas. `resolvePlatformAdmin` devuelve `null` cuando no puede saberlo (build
+ * sin configurar, corte de red) y en ese caso la pantalla muestra su estado en vez de un 404
+ * mentiroso.
+ *
+ * El índice redirige a *Torneos*: `/admin` a secas no es un apartado y los links viejos —el riel,
+ * el menú de cuenta— tienen que seguir entrando por algún lado.
+ */
 const adminRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/admin',
@@ -207,7 +224,31 @@ const adminRoute = createRoute({
     const allowed = await resolvePlatformAdmin()
     if (allowed === false) throw notFound()
   },
-  component: AdminPage,
+  component: AdminLayout,
+})
+
+const adminIndexRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/',
+  beforeLoad: redirectAdminIndex,
+})
+
+const adminTournamentsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/torneos',
+  component: AdminTournamentsPage,
+})
+
+const adminAccountsRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/cuentas',
+  component: AdminAccountsPage,
+})
+
+const adminAuditRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/auditoria',
+  component: AdminAuditPage,
 })
 
 const routeTree = rootRoute.addChildren([
@@ -223,13 +264,19 @@ const routeTree = rootRoute.addChildren([
     panelSettingsRoute,
     panelMatchRoute,
     panelPlayerRoute,
+    panelPersonRoute,
     panelTeamsRoute,
     panelTeamRoute,
     panelInvitationsRoute,
     panelTournamentNewRoute,
     panelTournamentRoute,
   ]),
-  adminRoute,
+  adminRoute.addChildren([
+    adminIndexRoute,
+    adminTournamentsRoute,
+    adminAccountsRoute,
+    adminAuditRoute,
+  ]),
 ])
 
 // En GitHub Pages el sitio vive bajo /<repo>/. Vite lo expone como BASE_URL y el router
@@ -241,8 +288,8 @@ export const router = createRouter({
   basepath: basepath === '' ? '/' : basepath,
   defaultPreload: 'intent',
   // La restauración del router pelea con la regla del producto: cada pantalla nueva arranca
-  // arriba (`ScrollToTop`) y cambiar de sección deja la barra de secciones a la vista
-  // (`TournamentSections`). Una sola voz manda el scroll.
+  // arriba (`ScrollToTop`) y cambiar de sección dentro de un torneo no toca el scroll (ni el
+  // router ni `TournamentSections` lo mueven). Una sola voz manda el scroll.
   scrollRestoration: false,
 })
 

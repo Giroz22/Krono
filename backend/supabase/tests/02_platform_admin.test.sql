@@ -330,15 +330,15 @@ select is(
   'my_tournaments: el administrador tiene todos los torneos en su panel'
 );
 
--- Despublicar: draft + is_public = false, sin borrar.
+-- Despublicar: pasa a borrador y no decide la visibilidad por el organizador.
 select lives_ok(
   $$ select public.unpublish_tournament((select id from public.tournaments where slug = 'copa-c')) $$,
   'el administrador despublica un torneo ajeno'
 );
 select is(
   (select status::text || '/' || is_public::text from public.tournaments where slug = 'copa-c'),
-  'draft/false',
-  'el torneo despublicado queda draft y no público'
+  'draft/true',
+  'el torneo despublicado queda draft y conserva la visibilidad elegida'
 );
 select is(
   (select count(*)::int from public.admin_audit_log

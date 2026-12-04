@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Inbox, ShieldCheck, Trophy, Users } from 'lucide-react'
+import { ShieldCheck, Trophy, Users } from 'lucide-react'
 import { panelSection } from '@/lib/panelNav'
 
 /**
@@ -13,8 +13,12 @@ import { panelSection } from '@/lib/panelNav'
  * es y el riel tampoco anuncia la puerta. RLS decide de verdad; esto decide qué se muestra.
  *
  * Hay dos mitades del mismo panel: los torneos que alguien organiza o donde trabaja como staff
- * (*Torneos*) y los equipos donde participa (*Equipos*), más la bandeja de invitaciones,
- * que es la puerta por la que se entra a un equipo. Son destinos de trabajo, no un menú de cuenta.
+ * (*Torneos*) y los equipos donde participa (*Equipos*). Son destinos de trabajo, no un menú de
+ * cuenta.
+ *
+ * *Invitaciones* **no está acá**: es una bandeja, no una sección de trabajo con su propio cuerpo de
+ * datos, y vive en la barra de arriba, junto a la persona, donde se ve sin abrir el riel. En el
+ * riel competía con los destinos de navegación por el mismo renglón.
  *
  * Acá solo hay destinos de trabajo. *Ajustes* no está: es configuración de la persona y vive en su
  * menú, junto a la apariencia y la salida (`AccountMenu scope="panel"`). El regreso a la portada
@@ -74,17 +78,6 @@ export function PanelNav({
             >
               <Users aria-hidden className="icon" size={16} />
               {text('Equipos')}
-            </Link>
-          </li>
-          <li>
-            <Link
-              to="/panel/invitaciones"
-              className="panel-nav__link"
-              title={compact ? 'Invitaciones' : undefined}
-              aria-current={section === 'invites' ? 'page' : undefined}
-            >
-              <Inbox aria-hidden className="icon" size={16} />
-              {text('Invitaciones')}
             </Link>
           </li>
           {isAdmin ? (

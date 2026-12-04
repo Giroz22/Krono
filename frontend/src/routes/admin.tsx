@@ -1,29 +1,28 @@
-import { useQuery } from '@tanstack/react-query'
+import { Link, Outlet, redirect } from '@tanstack/react-router'
 import { PlugZap, TriangleAlert } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import { PanelFrame } from '@/components/PanelFrame'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { useSession } from '@/features/auth/session'
 import { usePlatformAdminFlag } from '@/features/platformAdmin/access'
-import { AdminAccounts } from '@/features/platformAdmin/AdminAccounts'
-import { AdminAudit } from '@/features/platformAdmin/AdminAudit'
-import { AdminTournaments } from '@/features/platformAdmin/AdminTournaments'
-import { platformAccountsQuery } from '@/features/platformAdmin/data'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { NotFoundPage } from './not-found'
 
 /**
- * Panel de plataforma (docs/SCOPE-V1.md §9).
+ * Panel de plataforma (docs/SCOPE-V1.md §9): el marco de sus tres apartados.
+ *
+ * *Torneos*, *Cuentas* y *Auditoría* son **páginas distintas** —cada una con su dirección— y esta
+ * ruta es el layout que comparten: el guard, el marco del área privada, el titular y la barra que
+ * las une. Cambiar de apartado no desmonta nada de eso: la barra se queda donde está y sólo cambia
+ * el contenido de abajo. Y como cada apartado es su propia página, recargar en `/admin/auditoria`
+ * deja la auditoría abierta.
  *
  * Para quien no es administrador **no existe**: se renderiza el mismo 404 del router y no queda
  * ningún rastro en la interfaz (ni enlace en el encabezado). Esconder no es proteger —cada acción
- * la autoriza la base—, pero tampoco se anuncia una puerta que no corresponde.
- *
- * Monta el mismo `PanelFrame` que `/panel`: la navegación del área privada es una sola, y pasar
- * de un apartado a otro no cambia el lugar de la barra. El 404 es del router y se dibuja fuera
- * del marco, sin barra: no es un cartel adentro de la navegación.
+ * la autoriza la base—, pero tampoco se anuncia una puerta que no corresponde. El 404 se dibuja
+ * fuera del marco, sin barra: no es un cartel adentro de la navegación.
  */
-export function AdminPage() {
+export function AdminLayout() {
   const session = useSession()
   const access = usePlatformAdminFlag(
     session.status === 'authenticated' ? session.user.id : null,
@@ -97,76 +96,50 @@ export function AdminPage() {
         style={{ animationDelay: '90ms' }}
       >
         Todo lo que este rol puede hacer está acá, y cada acción queda registrada en la
-        auditoría. No impersona cuentas, no borra torneos y no edita resultados.
+        auditoría. No impersona cuentas, no edita resultados y no cambia correos ni contraseñas.
       </p>
 
       <hr className="rule mt-8" />
 
-      <nav aria-label="Bloques del panel" className="mt-4 flex flex-wrap items-center gap-x-6">
-        <a href="#torneos" className="nav-link">
-          Torneos
-        </a>
-        <a href="#cuentas" className="nav-link">
-          Cuentas
-        </a>
-        <a href="#auditoria" className="nav-link">
-          Auditoría
-        </a>
-      </nav>
+      <AdminSectionNav />
 
-      <section id="torneos" aria-labelledby="torneos-titulo" className="mt-8 scroll-mt-6">
-        <div className="flex items-end justify-between gap-4 pb-3">
-          <h2 id="torneos-titulo" className="label">
-            Torneos
-          </h2>
-          <span className="note">Incluye borradores y privados</span>
-        </div>
-        <hr className="rule" />
-        <div className="mt-6">
-          <AdminTournaments />
-        </div>
-      </section>
-
-      <section id="cuentas" aria-labelledby="cuentas-titulo" className="mt-14 scroll-mt-6">
-        <div className="flex items-end justify-between gap-4 pb-3">
-          <h2 id="cuentas-titulo" className="label">
-            Cuentas
-          </h2>
-          <AccountCounter />
-        </div>
-        <hr className="rule" />
-        <div className="mt-6">
-          <AdminAccounts currentProfileId={session.user.id} />
-        </div>
-      </section>
-
-      <section id="auditoria" aria-labelledby="auditoria-titulo" className="mt-14 scroll-mt-6">
-        <div className="flex items-end justify-between gap-4 pb-3">
-          <h2 id="auditoria-titulo" className="label">
-            Auditoría
-          </h2>
-          <span className="note">Últimas 50 acciones</span>
-        </div>
-        <hr className="rule" />
-        <div className="mt-6">
-          <AdminAudit />
-        </div>
-      </section>
+      <Outlet />
     </PanelFrame>
   )
 }
 
-/** Único detalle en dorado de la pantalla: cuántas cuentas hay. */
-function AccountCounter() {
-  const query = useQuery(platformAccountsQuery)
-  const value = query.data ? String(query.data.length) : '—'
+/**
+ * `/admin` es el marco, no un apartado: su índice manda a *Torneos* con un reemplazo, así el
+ * botón atrás no vuelve a caer en el mismo redirect. Los links viejos a `/admin` —el riel y el
+ * menú de cuenta— siguen sirviendo sin cambiar de destino.
+ */
+export function redirectAdminIndex(): never {
+  throw redirect({ to: '/admin/torneos', replace: true })
+}
 
+/**
+ * Los tres apartados, como **links a páginas**, no como pestañas: cada uno tiene su dirección y
+ * entrar a uno es navegar, no cambiar de vista dentro de la misma pantalla. Por eso son `<Link>`
+ * con `aria-current` y no un `role="tablist"` —el patrón de pestañas del detalle del torneo es
+ * otro: ahí las vistas comparten página y viajan en `?seccion=`.
+ *
+ * La barra vive en el layout y no en cada apartado: al cambiar de sección no se vuelve a dibujar,
+ * el foco queda donde estaba y el lugar no se mueve.
+ */
+function AdminSectionNav() {
   return (
-    <span
-      className="font-display text-xs tabular-nums tracking-[0.2em] text-gold"
-      aria-label={`${value} cuentas registradas`}
-    >
-      {value}
-    </span>
+    <nav aria-label="Apartados del panel" className="mt-4 flex flex-wrap items-center gap-x-6">
+      {/* Sin `exact`: si un apartado gana una página propia más abajo, la barra sigue marcando el
+          apartado al que pertenece. */}
+      <Link to="/admin/torneos" className="nav-link">
+        Torneos
+      </Link>
+      <Link to="/admin/cuentas" className="nav-link">
+        Cuentas
+      </Link>
+      <Link to="/admin/auditoria" className="nav-link">
+        Auditoría
+      </Link>
+    </nav>
   )
 }

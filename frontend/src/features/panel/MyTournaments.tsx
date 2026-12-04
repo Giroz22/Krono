@@ -80,7 +80,7 @@ export function MyTournaments({ profileId }: { profileId: string }) {
                 <Link
                   to="/panel/torneos/$slug"
                   params={{ slug: tournament.slug }}
-                  className="inline-flex min-h-[44px] items-center font-display text-base font-semibold leading-tight text-frost underline-offset-4 hover:text-neon hover:underline"
+                  className="row-link inline-flex min-h-[44px] items-center font-display text-base font-semibold leading-tight text-frost underline-offset-4 hover:text-neon hover:underline"
                 >
                   {tournament.name}
                 </Link>

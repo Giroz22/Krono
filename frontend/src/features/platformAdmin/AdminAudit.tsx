@@ -36,7 +36,8 @@ export function AdminAudit() {
   if (query.data.length === 0) {
     return (
       <StatePanel icon={History} label="Sin actividad" title="Todavía no hay acciones registradas.">
-        Cada despublicación, alta o baja de administrador y borrado de cuenta deja una fila acá. El
+        Cada despublicación, cada cambio de rol de administrador y cada borrado —de cuenta o de
+        torneo— deja una fila acá. El
         alta inicial del primer administrador se hace por SQL y no tiene actor humano, así que no
         aparece.
       </StatePanel>

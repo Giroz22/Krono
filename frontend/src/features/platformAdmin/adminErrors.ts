@@ -62,6 +62,7 @@ const auditActionLabels: Record<string, string> = {
   revoke_platform_admin: 'Quitó el rol de administrador',
   unpublish_tournament: 'Despublicó un torneo',
   delete_platform_account: 'Borró una cuenta',
+  delete_tournament: 'Eliminó un torneo',
 }
 
 export function auditActionLabel(action: string): string {
@@ -76,6 +77,19 @@ function asRecord(detail: unknown): Record<string, unknown> {
 
 function asText(value: unknown): string | null {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : null
+}
+
+/** «4 equipos» / «1 equipo»; sin cifra no hay frase, en vez de un «0 equipos» que no dice nada. */
+function countPhrase(value: unknown, one: string, many: string): string | null {
+  const count = typeof value === 'number' ? value : Number.NaN
+  if (!Number.isFinite(count) || count <= 0) return null
+  return `${count} ${count === 1 ? one : many}`
+}
+
+/** Lista en castellano: `a`, `a y b`, `a, b y c`. */
+function joinList(parts: string[]): string {
+  if (parts.length <= 1) return parts.join('')
+  return `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`
 }
 
 /**
@@ -113,6 +127,22 @@ export function describeAuditDetail(action: string, detail: unknown): string | n
     // base después del borrado, que es el email.
     const email = asText(data.email)
     return email ? `Cuenta borrada · ${email}` : null
+  }
+
+  if (action === 'delete_tournament') {
+    // Lo que no se ve en ninguna otra columna ni en la base: el nombre del torneo que ya no existe
+    // y lo que se llevó la cascada. La instantánea se cuenta, no se adjetiva.
+    const name = asText(data.name)
+    const carried = joinList(
+      [
+        countPhrase(data.teams, 'equipo', 'equipos'),
+        countPhrase(data.matches, 'partido', 'partidos'),
+        countPhrase(data.players, 'jugador', 'jugadores'),
+      ].filter((part): part is string => part !== null),
+    )
+
+    if (name && carried) return `${name} · con ${carried}`
+    return name ?? (carried ? `Con ${carried}` : null)
   }
 
   return null

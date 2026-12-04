@@ -34,8 +34,10 @@ export function BannerHeader({
   if (!url) {
     return (
       <>
+        {/* Sin foto no hay velo ni franja: el borde superior es un renglón más de la página, en el
+            flujo. La fila absoluta de `.banner-header__top` solo tiene sentido sobre la imagen. */}
         {top || topEnd ? (
-          <div className="banner-header__top">
+          <div className="flex items-center justify-between gap-4">
             {top}
             {topEnd}
           </div>

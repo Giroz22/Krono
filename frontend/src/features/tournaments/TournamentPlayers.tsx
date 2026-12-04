@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
+import { Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { Avatar } from '@/components/Avatar'
 import { Dialog } from '@/components/Dialog'
 import { SelectField, TextField } from '@/components/FormField'
+import { MEDIA_BUCKETS } from '@/lib/media'
 import {
   PLAYER_STATUS_LABELS,
   createPlayer,
@@ -22,11 +24,13 @@ import { inviteErrorMessage, invitePlayerByEmail } from '@/features/teams/invita
 const STATUSES: PlayerStatus[] = ['enabled', 'suspended', 'inactive']
 
 /**
- * Deportistas del torneo: **una lista de todos**, con el equipo al lado.
+ * Deportistas del torneo: **una tabla de todos**, con el equipo al lado.
  *
- * La fila dice lo mínimo para reconocer a la persona —nombre y equipo—. Todo lo demás (gorro,
- * capitanías, estado, corrección y baja) vive en una **ventana centrada** que se abre al tocar la
- * fila. Así la lista se lee de corrido y el detalle aparece solo cuando se pide.
+ * Cada columna dice qué dato se está mirando —foto, deportista, equipo, gorro, rol y estado—: leer
+ * el plantel es comparar esos datos entre filas, no adivinar qué es cada cosa. El nombre es el
+ * enlace a la ficha (foto y cifras necesitan una pantalla) y todo lo demás —corrección y baja—
+ * vive en la **ventana centrada** que abre el lápiz de la fila. Así la tabla se lee de corrido y la
+ * edición aparece solo cuando se pide.
  */
 export function TournamentPlayers({
   tournamentId,
@@ -116,40 +120,89 @@ export function TournamentPlayers({
       {list.length === 0 && !adding ? (
         <p className="mt-4 text-sm text-frost-dim">Todavía no hay deportistas cargados.</p>
       ) : (
-        <ul className="mt-2">
-          {sorted.map((player) => (
-            <li key={player.id} className="border-b border-emerald/10 last:border-b-0">
-              <div className="flex items-center gap-1">
-                {/* La fila lleva a la ficha: foto y estadísticas necesitan una pantalla. */}
-                <Link
-                  to="/panel/torneos/$slug/jugadores/$playerId"
-                  params={{ slug, playerId: player.id }}
-                  className="row-button"
-                >
-                  <span className="truncate">
-                    {player.first_name}
-                    {player.last_name ? ` ${player.last_name}` : ''}
-                  </span>
-                  <span className="row-button__meta">
-                    {teamName.get(player.team_id) ?? 'Sin equipo'}
-                  </span>
-                  <ChevronRight aria-hidden className="icon row-button__chevron" size={16} />
-                </Link>
+        <div className="panel mt-3 overflow-hidden">
+          <table className="data-table data-table--stack data-table--center">
+            <caption className="sr-only">
+              Deportistas del torneo con su foto, equipo, gorro, rol y estado
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" className="w-14">
+                  Foto
+                </th>
+                <th scope="col" className="cell-lead">
+                  Deportista
+                </th>
+                <th scope="col">Equipo</th>
+                <th scope="col" className="cell-num cell-end">
+                  Gorro
+                </th>
+                <th scope="col">Rol</th>
+                <th scope="col">Estado</th>
                 {canManage ? (
-                  <button
-                    type="button"
-                    className="icon-action"
-                    aria-label={`Editar ${player.first_name}`}
-                    title="Editar"
-                    onClick={() => setOpenPlayerId(player.id)}
-                  >
-                    <Pencil aria-hidden className="icon" size={14} />
-                  </button>
+                  <th scope="col" className="cell-end">
+                    Editar
+                  </th>
                 ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
+              </tr>
+            </thead>
+            <tbody>
+              {sorted.map((player) => (
+                <tr key={player.id}>
+                  {/* La foto va en su columna: cae a las iniciales y no pide una pantalla. */}
+                  <td data-label="Foto">
+                    <Avatar
+                      name={playerName(player)}
+                      path={player.photo_path}
+                      bucket={MEDIA_BUCKETS.playerPhoto}
+                      alt=""
+                    />
+                  </td>
+                  <th scope="row" className="cell-lead">
+                    {/* La fila lleva a la ficha: foto y estadísticas necesitan una pantalla. */}
+                    <Link
+                      to="/panel/torneos/$slug/jugadores/$playerId"
+                      params={{ slug, playerId: player.id }}
+                      className="table-lead-link row-link"
+                    >
+                      {playerName(player)}
+                    </Link>
+                  </th>
+                  <td data-label="Equipo">{teamName.get(player.team_id) ?? 'Sin equipo'}</td>
+                  <td data-label="Gorro" className="cell-num cell-end">
+                    {player.cap_number}
+                  </td>
+                  <td data-label="Rol">{roleLabel(player)}</td>
+                  {/* El estado se dice con la palabra y, cuando no es el normal, con el tono: una
+                      lista larga no puede pedir que se lea «Habilitado» once veces para encontrar
+                      al suspendido. */}
+                  <td data-label="Estado">
+                    {player.status === 'enabled' ? (
+                      <span className="text-frost">Habilitado</span>
+                    ) : player.status === 'suspended' ? (
+                      <span className="text-danger">Suspendido</span>
+                    ) : (
+                      <span className="text-frost-dim">{PLAYER_STATUS_LABELS[player.status]}</span>
+                    )}
+                  </td>
+                  {canManage ? (
+                    <td data-label="Editar" className="cell-end">
+                      <button
+                        type="button"
+                        className="icon-action row-link-raise"
+                        aria-label={`Editar ${player.first_name}`}
+                        title="Editar"
+                        onClick={() => setOpenPlayerId(player.id)}
+                      >
+                        <Pencil aria-hidden className="icon" size={14} />
+                      </button>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {openPlayer ? (
@@ -171,6 +224,18 @@ export function TournamentPlayers({
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
   )
+}
+
+/** La tabla llama a la persona igual que la ventana: un solo formato del nombre completo. */
+function playerName(player: Player): string {
+  return `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`
+}
+
+/** Rol en una palabra: la capitanía se lee de un golpe y dice quién habla con la mesa. */
+function roleLabel(player: Player): string {
+  if (player.is_captain) return 'Capitán'
+  if (player.is_vice_captain) return 'Vicecapitán'
+  return 'Jugador'
 }
 
 /** Ventana del deportista: sus datos, la edición y la baja. */
@@ -195,7 +260,7 @@ function PlayerDialog({
 }) {
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
-  const name = `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`
+  const name = playerName(player)
 
   return (
     <Dialog title={name} onClose={onClose}>
@@ -222,13 +287,7 @@ function PlayerDialog({
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-frost-dim">Rol</dt>
-              <dd className="text-frost">
-                {player.is_captain
-                  ? 'Capitán'
-                  : player.is_vice_captain
-                    ? 'Vicecapitán'
-                    : 'Jugador'}
-              </dd>
+              <dd className="text-frost">{roleLabel(player)}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="text-frost-dim">Estado</dt>

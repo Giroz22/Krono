@@ -13,9 +13,12 @@ import { renderRoute } from '@/test/renderRoute'
  * minimiza, que es la salida rápida del teclado.
  *
  * Abajo de 1024 px no hay ancho que descontar, así que es un overlay: `role="dialog"`, scrim,
- * scroll del fondo bloqueado, foco atrapado dentro y devuelto al botón del encabezado al cerrar
+ * scroll del fondo bloqueado, foco atrapado dentro y devuelto al botón de la barra al cerrar
  * —cerrado no hay riel donde poner el control—. Se simula el ancho angosto con `matchMedia`; sin
  * él (jsdom no lo implementa) el hook devuelve escritorio.
+ *
+ * La persona **no** vive acá: su cuenta está en la barra de arriba (`PanelTopBar`). Al pie del
+ * riel queda una sola pieza, el atajo a los ajustes.
  */
 
 function stubViewport(narrow: boolean): void {
@@ -100,8 +103,10 @@ describe('riel del área privada', () => {
     // El texto no se borra: se oculta visualmente, así el nombre del enlace no cambia de estado.
     const destination = screen.getByRole('link', { name: 'Torneos' })
     expect(destination).toHaveAttribute('title', 'Torneos')
-    // El riel solo tiene destinos de trabajo: Ajustes vive en el menú de la cuenta.
-    expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
+    // Minimizado el pie sigue entrando: el engranaje es un cuadrado de 44 px con su nombre.
+    const settings = screen.getByRole('link', { name: 'Ajustes' })
+    expect(settings).toHaveAttribute('href', '/panel/ajustes')
+    expect(rail()).toContainElement(settings)
 
     await userEvent.click(expand)
 
@@ -147,9 +152,9 @@ describe('riel del área privada', () => {
     expect(screen.getByRole('link', { name: 'Torneos' })).toHaveFocus()
 
     // Tab en el último elemento no escapa: vuelve al primero del diálogo, que ahora es la marca
-    // del renglón superior (el foco inicial entra en el primer destino de la navegación). Sin
-    // sesión simulada, la última parada del pie es `Entrar`.
-    const last = screen.getByRole('button', { name: /Tu cuenta, menú de acceso/ })
+    // del renglón superior (el foco inicial entra en el primer destino de la navegación). La
+    // última parada del pie es el atajo a los ajustes.
+    const last = screen.getByRole('link', { name: 'Ajustes' })
     const first = rail().querySelector('.site-brand') as HTMLElement
     expect(screen.getByRole('button', { name: 'Cerrar navegación' })).toBeInTheDocument()
     last.focus()
@@ -191,27 +196,35 @@ describe('riel del área privada', () => {
     expect(document.body.style.overflow).toBe('')
   })
 
-  it('el riel muestra la marca, los destinos y la entrada de cuenta al pie', async () => {
+  it('el riel muestra la marca, los destinos y el atajo a los ajustes al pie', async () => {
     renderFrame()
 
     await screen.findByRole('button', { name: 'Minimizar navegación' })
 
-    // En escritorio la marca vive en el riel y **no hay encabezado**.
+    // En escritorio la marca vive en el riel y la barra de arriba no la repite.
     expect(rail()).toContainElement(screen.getByRole('link', { name: 'Krono, ir a la portada' }))
-    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
-    // Sin rótulo visible: el nombre del landmark lo resuelve el `aria-label` del `nav`.
     expect(screen.queryByText('Navegación')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Torneos' })).toHaveAttribute('aria-current', 'page')
-    // El riel es solo navegación de trabajo: Ajustes, apariencia y salida viven en el menú de
-    // cuenta, así que no quedan controles sueltos en la columna.
-    expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
-    const person = document.querySelector('.panel-rail__person') as HTMLElement
-    expect(person.querySelector('.rule')).not.toBeNull()
-    // Acá no hay sesión simulada: la entrada cae en `Entrar`. Con sesión es el menú de cuenta, y
-    // eso lo cubre `AccountMenu.test`.
-    expect(person).toContainElement(screen.getByRole('button', { name: /Tu cuenta, menú de acceso/ }))
+
+    // El pie es una sola pieza sobre la regla: el engranaje. La cuenta no está acá —su menú tiene
+    // la apariencia, *Ajustes* y la salida—, y la persona vive en la barra de arriba.
+    const foot = document.querySelector('.panel-rail__foot') as HTMLElement
+    expect(foot.querySelector('.rule')).not.toBeNull()
+    expect(foot.querySelectorAll('a, button')).toHaveLength(1)
+    const settings = screen.getByRole('link', { name: 'Ajustes' })
+    expect(foot).toContainElement(settings)
+    expect(settings).toHaveAttribute('href', '/panel/ajustes')
+    expect(settings.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    expect(document.querySelector('.panel-rail__person')).toBeNull()
     expect(screen.queryByRole('group', { name: 'Apariencia' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Salir' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
+    // La cuenta se fue al pie del riel y vive en la barra, que es la única entrada de cuenta.
+    expect(rail()).not.toContainElement(
+      screen.getByRole('button', { name: /Tu cuenta, menú de acceso/ }),
+    )
+    expect(document.querySelector('.panel-topbar')).toContainElement(
+      screen.getByRole('button', { name: /Tu cuenta, menú de acceso/ }),
+    )
   })
 })

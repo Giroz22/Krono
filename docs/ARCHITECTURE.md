@@ -140,7 +140,11 @@ seguridad es RLS, y una política faltante es una fuga de datos, no un detalle.
 - RLS activo en **todas** las tablas del esquema público, sin excepción. Una tabla nueva sin
   política se considera un defecto bloqueante.
 - El rol público (`anon`) lee solo torneos `is_public` y no `draft`: fixture, resultados, tabla,
-  equipos y planteles visibles.
+  equipos y planteles visibles. Un torneo privado no es invisible para quien participa: el staff,
+  la delegada y las jugadoras invitadas lo leen completo, con su fixture y sus planteles.
+- El estado del torneo y su visibilidad son ejes separados: el estado recorre el ciclo de vida
+  (`set_tournament_status`, con transiciones validadas) y la visibilidad es un interruptor
+  (`set_tournament_public`). Publicar no toca la visibilidad ni al revés.
 - El dueño del torneo administra su torneo; el staff escribe solo donde su rol lo permite
   (`scorer` resultados y sanciones, `registrar` equipos y planteles).
 - El delegado edita el plantel de su propio equipo, y solo mientras el torneo no esté cerrado.

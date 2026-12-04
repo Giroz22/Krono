@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelTeamPage } from '@/routes/panel-team'
+import { TeamScreen } from '@/features/teams/TeamScreen'
 import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
 
@@ -106,6 +107,14 @@ function renderTeam() {
   )
 }
 
+/** La misma pantalla en la consulta pública: `scope` es lo único que cambia. */
+function renderPublicTeam() {
+  return renderRoute(
+    { publicTeam: <TeamScreen teamId="team-1" scope="public" profileId={null} /> },
+    '/torneos/copa-primavera/equipos/team-1',
+  )
+}
+
 describe('página del equipo', () => {
   beforeEach(() => {
     mocks.session = session
@@ -126,7 +135,39 @@ describe('página del equipo', () => {
     expect(screen.getAllByText('Capitán').length).toBeGreaterThan(0)
     // El botón de editar espera el estado del torneo: con el torneo abierto, está.
     expect(await screen.findByText('Copa Primavera')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Editar equipo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Renombrar el equipo' })).toBeInTheDocument()
+  })
+
+  it('el plantel se lee como tabla, con el deportista, el gorro y su foto', async () => {
+    renderTeam()
+
+    const table = await screen.findByRole('table', {
+      name: /Plantel del equipo con el gorro/,
+    })
+    expect(table).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Deportista' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Gorro' })).toBeInTheDocument()
+    // La columna de la foto es una acción: aparece cuando el torneo ya dijo que se puede editar.
+    expect(await screen.findByRole('columnheader', { name: 'Foto' })).toBeInTheDocument()
+    // El nombre lleva a la ficha del deportista, que es donde están sus números.
+    expect(screen.getByRole('link', { name: 'Ana Gómez' })).toBeInTheDocument()
+    // Las dos imágenes del equipo se cambian desde la cabecera: el lápiz del banner y el broche
+    // sobre la foto, igual que en la ficha del deportista.
+    expect(screen.getByRole('button', { name: 'Cambiar la imagen del equipo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cambiar la foto del equipo' })).toBeInTheDocument()
+  })
+
+  it('el público no ve un solo control, y el plantel no ofrece columna de foto', async () => {
+    renderPublicTeam()
+
+    expect(await screen.findByRole('heading', { name: 'Tiburones' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Gorro' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Foto' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cambiar la foto del equipo' })).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Cambiar la imagen del equipo' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Ana Gómez' })).not.toBeInTheDocument()
   })
 
   it('el nombre del equipo se corrige desde su página', async () => {
@@ -135,7 +176,7 @@ describe('página del equipo', () => {
 
     renderTeam()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Editar equipo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Renombrar el equipo' }))
     const field = screen.getByLabelText('Nombre del equipo')
     await userEvent.clear(field)
     await userEvent.type(field, 'Tiburones Azules')
@@ -190,8 +231,10 @@ describe('página del equipo', () => {
     renderTeam()
 
     expect(await screen.findByRole('heading', { name: 'Tiburones' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Editar equipo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Renombrar el equipo' })).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Gorro de Ana Gómez')).not.toBeInTheDocument()
+    // Sin permiso de edición no hay broche: la foto se lee, no se cambia.
+    expect(screen.queryByRole('button', { name: 'Cambiar la foto del equipo' })).not.toBeInTheDocument()
   })
 
   it('un torneo terminado ya no se edita', async () => {
@@ -202,7 +245,12 @@ describe('página del equipo', () => {
     expect(await screen.findByRole('heading', { name: 'Tiburones' })).toBeInTheDocument()
     // El estado del torneo llega con su nombre en la línea de datos: recién ahí se sabe que cerró.
     expect(await screen.findByText('Copa Primavera')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Editar equipo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Renombrar el equipo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Eliminar equipo/ })).not.toBeInTheDocument()
+    // Un torneo cerrado ya no cambia imágenes: ni banner ni foto.
+    expect(
+      screen.queryByRole('button', { name: 'Cambiar la imagen del equipo' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cambiar la foto del equipo' })).not.toBeInTheDocument()
   })
 })

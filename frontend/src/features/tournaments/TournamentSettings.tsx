@@ -51,6 +51,7 @@ import {
   type TeamMode,
 } from './invites'
 import { statusLabel } from '@/lib/labels'
+import { canTransition, visibilityHint, visibilityWord } from './status'
 import type { TournamentDetail } from './tournamentDetail'
 
 /**
@@ -355,6 +356,8 @@ export function TournamentRegistrationSettings({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="field">
           <span className="label">Estado</span>
+          {/* Los cinco estados se ven, pero sólo se puede elegir un paso del ciclo de vida. La base
+              rechaza el resto: la pantalla no ofrece lo que el servidor va a negar. */}
           <select
             className="field-input"
             value={tournament.status}
@@ -364,20 +367,27 @@ export function TournamentRegistrationSettings({
             {(
               ['draft', 'published', 'in_progress', 'finished', 'cancelled'] as const
             ).map((value) => (
-              <option key={value} value={value}>
+              <option
+                key={value}
+                value={value}
+                disabled={!canTransition(tournament.status, value)}
+              >
                 {statusLabel(value)}
               </option>
             ))}
           </select>
         </label>
         <label className="flex items-center justify-between gap-3 sm:pt-6">
-          <span className="flex items-center gap-2 text-sm text-frost">
+          <span
+            className="flex items-center gap-2 text-sm text-frost"
+            title={visibilityHint(tournament.status, tournament.is_public)}
+          >
             {tournament.is_public ? (
               <Globe aria-hidden className="icon text-emerald" size={16} />
             ) : (
               <EyeOff aria-hidden className="icon text-frost-dim" size={16} />
             )}
-            {tournament.is_public ? 'Público' : 'Privado'}
+            {visibilityWord(tournament.status, tournament.is_public)}
           </span>
           <button
             type="button"

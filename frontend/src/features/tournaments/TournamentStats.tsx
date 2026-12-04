@@ -1,27 +1,37 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChartColumn } from 'lucide-react'
+import { ChartColumn, Goal, ShieldCheck, Whistle } from 'lucide-react'
+import { Avatar } from '@/components/Avatar'
 import { StatePanel } from '@/components/StatePanel'
-import { playersQuery } from './players'
+import { MEDIA_BUCKETS } from '@/lib/media'
+import { playersQuery, type Player } from './players'
 import { teamsQuery } from './teams'
 import {
   bestDefense,
   playerStatsQuery,
+  rankDiscipline,
   rankPlayers,
   teamStatsQuery,
-  type PlayerRankRow,
 } from './stats'
+import { TournamentTabList, TournamentTabPanel, type TournamentTab } from './TournamentTabs'
 
 /**
  * Estadísticas del torneo: los rankings que la mesa mira al final del día.
  *
- * Cuatro tablas cortas —goleadores, valla menos vencida, faltas y expulsiones— armadas en el
- * cliente a partir de las vistas de conteo. Nada se guarda: anular un evento mueve el ranking.
+ * Tres apartados —goleadores, faltas y expulsiones, valla menos vencida— armados en el cliente a
+ * partir de las vistas de conteo. Nada se guarda: anular un evento mueve el ranking.
+ *
+ * **Faltas y expulsiones comparten tabla** porque son el mismo hecho con distinta gravedad: dos
+ * rankings casi idénticos obligaban a comparar de memoria. La sub-barra dice en qué apartado estás
+ * —con icono y palabra— y la estadística abierta viaja en la URL
+ * (`?seccion=estadisticas&estadistica=disciplina`), igual que la pestaña del torneo.
  */
 export function TournamentStats({
   tournamentId,
   slug,
   scope = 'panel',
+  section,
+  onSection,
 }: {
   tournamentId: string
   slug: string
@@ -30,6 +40,9 @@ export function TournamentStats({
    * pública todavía, así que la fila se queda sin destino en vez de mandar a una ruta con sesión.
    */
   scope?: 'panel' | 'public'
+  /** Apartado abierto, tal como vino en la URL. Si no es uno de los tres, gana el primero. */
+  section?: string
+  onSection: (id: string) => void
 }) {
   const players = useQuery(playersQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
@@ -53,12 +66,12 @@ export function TournamentStats({
   }
 
   const teamList = teams.data ?? []
+  const teamPhoto = new Map(teamList.map((team) => [team.id, team.photo_path]))
   const stats = playerStats.data ?? []
   const hasPlayers = (players.data ?? []).length > 0
 
   const scorers = rankPlayers(players.data ?? [], stats, teamList, (row) => row.goals ?? 0)
-  const foulers = rankPlayers(players.data ?? [], stats, teamList, (row) => row.fouls ?? 0)
-  const expelled = rankPlayers(players.data ?? [], stats, teamList, (row) => row.expulsions ?? 0)
+  const discipline = rankDiscipline(players.data ?? [], stats, teamList)
   const defense = bestDefense(teamList, teamStats.data ?? [])
 
   const empty = !hasPlayers || (scorers.length === 0 && defense.length === 0)
@@ -79,108 +92,261 @@ export function TournamentStats({
     )
   }
 
-  return (
-    <div className="mt-4 flex flex-col gap-8">
-      <Ranking
-        title="Goleadores"
-        rows={scorers}
-        unit="goles"
-        slug={slug}
-        scope={scope}
-        format={(value) => String(value)}
-      />
-      <Ranking
-        title="Más faltas"
-        rows={foulers}
-        unit="faltas"
-        slug={slug}
-        scope={scope}
-        format={(value) => String(value)}
-      />
-      <Ranking
-        title="Más expulsiones"
-        rows={expelled}
-        unit="expulsiones"
-        slug={slug}
-        scope={scope}
-        format={(value) => String(value)}
-      />
+  const tabs: TournamentTab[] = [
+    {
+      id: 'goleadores',
+      label: 'Goleadores',
+      icon: Goal,
+      content: (
+        <PlayerTable
+          caption="Goleadores del torneo con su equipo, su gorro y sus goles"
+          emptyLabel="Sin goles registrados."
+          columns={['Goles']}
+          rows={scorers.map((row) => ({
+            player: row.player,
+            teamName: row.teamName,
+            values: [row.value],
+          }))}
+          slug={slug}
+          scope={scope}
+        />
+      ),
+    },
+    {
+      id: 'disciplina',
+      label: 'Faltas y expulsiones',
+      icon: Whistle,
+      content: (
+        <PlayerTable
+          caption="Faltas y expulsiones del torneo por deportista"
+          emptyLabel="Sin faltas ni expulsiones registradas."
+          columns={['Faltas', 'Expulsiones']}
+          rows={discipline.map((row) => ({
+            player: row.player,
+            teamName: row.teamName,
+            values: [row.fouls, row.expulsions],
+          }))}
+          slug={slug}
+          scope={scope}
+        />
+      ),
+    },
+    {
+      id: 'valla',
+      label: 'Valla menos vencida',
+      icon: ShieldCheck,
+      content: (
+        <DefenseTable rows={defense} teamPhoto={teamPhoto} slug={slug} scope={scope} />
+      ),
+    },
+  ]
 
-      <section aria-label="Valla menos vencida">
-        <h3 className="label text-frost-dim">Valla menos vencida</h3>
-        <ul className="mt-2">
-          {defense.map((row) => (
-            <li
-              key={row.name}
-              className="flex items-center justify-between gap-4 border-b border-emerald/10 py-2 text-sm last:border-b-0"
-            >
-              <span className="truncate text-frost">{row.name}</span>
-              <span className="flex items-center gap-4 tabular-nums">
-                <span className="text-frost-dim">{row.goalsFor} a favor</span>
-                <span className="font-semibold text-frost">{row.against} en contra</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+  const active = tabs.some((tab) => tab.id === section) ? section! : tabs[0]!.id
+  const baseId = `torneo-stats-${tournamentId}`
+
+  return (
+    <div>
+      <TournamentTabList
+        tabs={tabs}
+        active={active}
+        onSelect={onSection}
+        baseId={baseId}
+        label="Estadísticas del torneo"
+        variant="segmented"
+      />
+      <TournamentTabPanel tabs={tabs} active={active} baseId={baseId} />
     </div>
   )
 }
 
-/** Tabla de un ranking: nombre, equipo y número. La fila lleva a la página del deportista. */
-function Ranking({
-  title,
+/** Una fila de la tabla: el deportista y los números que la ordenan, uno por columna. */
+type PlayerValuesRow = { player: Player; teamName: string; values: number[] }
+
+/**
+ * Tabla de un ranking de deportistas: foto, nombre, equipo, gorro y los números.
+ *
+ * Es una sola pieza para goleadores y disciplina: lo único que cambia son las columnas del final.
+ * La fila no repite el orden —la tabla ya está ordenada— y el último número va en primer plano,
+ * que es el que se viene a ver.
+ */
+function PlayerTable({
+  caption,
+  columns,
   rows,
-  unit,
+  emptyLabel,
   slug,
   scope,
-  format,
 }: {
-  title: string
-  rows: PlayerRankRow[]
-  unit: string
+  caption: string
+  /** Encabezados de las columnas numéricas: `['Goles']` o `['Faltas', 'Expulsiones']`. */
+  columns: string[]
+  rows: PlayerValuesRow[]
+  emptyLabel: string
   slug: string
   scope: 'panel' | 'public'
-  format: (value: number) => string
 }) {
-  return (
-    <section aria-label={title}>
-      <h3 className="label text-frost-dim">{title}</h3>
-      {rows.length === 0 ? (
-        <p className="mt-2 text-sm text-frost-dim">Sin {unit} registradas.</p>
-      ) : (
-        <ul className="mt-2">
-          {rows.map((row) => {
-            const content = (
-              <>
-                <span className="truncate">
-                  <span className="tabular-nums text-frost-dim">#{row.player.cap_number}</span>{' '}
-                  {row.player.first_name}
-                  {row.player.last_name ? ` ${row.player.last_name}` : ''}
-                </span>
-                <span className="row-button__meta">{row.teamName}</span>
-                <span className="tabular-nums font-semibold text-frost">{format(row.value)}</span>
-              </>
-            )
+  if (rows.length === 0) return <p className="text-sm text-frost-dim">{emptyLabel}</p>
 
+  return (
+    <div className="panel overflow-hidden">
+      <table className="data-table data-table--stack data-table--center">
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="w-14">
+              Foto
+            </th>
+            <th scope="col" className="cell-lead">
+              Deportista
+            </th>
+            <th scope="col">Equipo</th>
+            <th scope="col" className="cell-num cell-end">
+              Gorro
+            </th>
+            {columns.map((column) => (
+              <th key={column} scope="col" className="cell-num cell-end">
+                {column}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const name = playerName(row.player)
             return (
-              <li key={row.player.id} className="border-b border-emerald/10 last:border-b-0">
-                {scope === 'public' ? (
-                  <div className="row-button row-button--static">{content}</div>
-                ) : (
-                  <Link
-                    to="/panel/torneos/$slug/jugadores/$playerId"
-                    params={{ slug, playerId: row.player.id }}
-                    className="row-button"
+              <tr key={row.player.id}>
+                <td data-label="Foto">
+                  <Avatar
+                    name={name}
+                    path={row.player.photo_path}
+                    bucket={MEDIA_BUCKETS.playerPhoto}
+                    alt=""
+                  />
+                </td>
+                <th scope="row" className="cell-lead">
+                  {scope === 'public' ? (
+                    <span className="table-lead-link table-lead-link--static">{name}</span>
+                  ) : (
+                    <Link
+                      to="/panel/torneos/$slug/jugadores/$playerId"
+                      params={{ slug, playerId: row.player.id }}
+                      className="table-lead-link row-link"
+                    >
+                      {name}
+                    </Link>
+                  )}
+                </th>
+                <td data-label="Equipo">{row.teamName}</td>
+                <td data-label="Gorro" className="cell-num cell-end">
+                  {row.player.cap_number}
+                </td>
+                {row.values.map((value, index) => (
+                  <td
+                    key={columns[index] ?? index}
+                    data-label={columns[index]}
+                    className="cell-num cell-end"
                   >
-                    {content}
-                  </Link>
-                )}
-              </li>
+                    {index === row.values.length - 1 ? (
+                      <span className="font-semibold text-frost">{value}</span>
+                    ) : (
+                      value
+                    )}
+                  </td>
+                ))}
+              </tr>
             )
           })}
-        </ul>
-      )}
-    </section>
+        </tbody>
+      </table>
+    </div>
   )
+}
+
+/** Valla menos vencida: los goles que recibió cada equipo y los que convirtió, en su orden. */
+function DefenseTable({
+  rows,
+  teamPhoto,
+  slug,
+  scope,
+}: {
+  rows: { id: string; name: string; against: number; goalsFor: number }[]
+  teamPhoto: Map<string, string | null>
+  slug: string
+  scope: 'panel' | 'public'
+}) {
+  if (rows.length === 0) {
+    return <p className="text-sm text-frost-dim">Todavía no hay equipos con resultados.</p>
+  }
+
+  return (
+    <div className="panel overflow-hidden">
+      <table className="data-table data-table--stack data-table--center">
+        <caption className="sr-only">
+          Valla menos vencida: goles a favor y en contra de cada equipo
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" className="w-14">
+              Foto
+            </th>
+            <th scope="col" className="cell-lead">
+              Equipo
+            </th>
+            <th scope="col" className="cell-num cell-end">
+              A favor
+            </th>
+            <th scope="col" className="cell-num cell-end">
+              En contra
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <td data-label="Foto">
+                <Avatar
+                  name={row.name}
+                  path={teamPhoto.get(row.id) ?? null}
+                  bucket={MEDIA_BUCKETS.teamPhoto}
+                  alt=""
+                  className="rounded-lg"
+                />
+              </td>
+              <th scope="row" className="cell-lead">
+                {/* La fila abre el equipo: es el mismo destino que en la tabla de Equipos. */}
+                {scope === 'panel' ? (
+                  <Link
+                    to="/panel/equipos/$teamId"
+                    params={{ teamId: row.id }}
+                    className="table-lead-link row-link"
+                  >
+                    {row.name}
+                  </Link>
+                ) : (
+                  <Link
+                    to="/torneos/$slug/equipos/$teamId"
+                    params={{ slug, teamId: row.id }}
+                    className="table-lead-link row-link"
+                  >
+                    {row.name}
+                  </Link>
+                )}
+              </th>
+              <td data-label="A favor" className="cell-num cell-end">
+                {row.goalsFor}
+              </td>
+              <td data-label="En contra" className="cell-num cell-end">
+                <span className="font-semibold text-frost">{row.against}</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** El nombre completo, igual que lo dicen las demás tablas del torneo. */
+function playerName(player: Player): string {
+  return `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`
 }

@@ -130,7 +130,16 @@ describe('equipos del torneo', () => {
     const { router } = renderDetail()
     await openTeams()
 
+    // La tabla rotula sus dos columnas y el nombre del equipo es la salida de la fila.
+    expect(await screen.findByRole('columnheader', { name: 'Foto' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Equipo' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Capitán' })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Plantel' })).toBeInTheDocument()
+
     const row = await screen.findByRole('link', { name: /Tiburones/ })
+    // Sin deportistas cargados, el plantel es cero y no una celda vacía.
+    expect(row.closest('tr')).toHaveTextContent('0')
+
     await userEvent.click(row)
 
     await waitFor(() => {

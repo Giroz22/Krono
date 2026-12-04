@@ -106,7 +106,8 @@ describe('/panel/torneos/nuevo', () => {
     await renderForm()
 
     expect(screen.getByRole('heading', { name: 'Nuevo torneo' })).toBeInTheDocument()
-    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Torneos' })).toHaveAttribute(
+    // La vuelta es un icono solo: el nombre accesible es «Volver», no el texto del destino.
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Volver' })).toHaveAttribute(
       'href',
       '/panel',
     )

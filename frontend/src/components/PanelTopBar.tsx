@@ -1,0 +1,61 @@
+import type { ReactNode } from 'react'
+import { Link, useRouterState } from '@tanstack/react-router'
+import { Inbox } from 'lucide-react'
+import { Brand } from '@/components/Brand'
+import { SessionEntry } from '@/features/auth/SessionEntry'
+import { panelSection } from '@/lib/panelNav'
+import { useWideViewport } from '@/lib/mediaQuery'
+
+/**
+ * Barra del área privada: **una sola fila** arriba del contenido, con la persona a la derecha.
+ *
+ * La persona dejó de vivir al pie del riel. La cuenta es lo que dice quién está adentro, y eso se
+ * pregunta desde cualquier pantalla: en el pie de una columna queda lejos del contenido y, cuando
+ * el riel se minimiza, se angosta hasta un círculo. Acá se lee de un vistazo, en el mismo lugar
+ * en todas las pantallas del panel.
+ *
+ * Es la fusión de dos barras en una. En escritorio la marca vive en el riel, así que la izquierda
+ * queda vacía y la fila es solo la persona. Abajo de 1024 px el riel está fuera de pantalla —lo
+ * único que puede abrirlo es el control del encabezado— y ahí la izquierda trae ese control y la
+ * marca: no hay dos barras apiladas, hay una sola que cumple las dos tareas.
+ *
+ * **Las invitaciones viven acá**, inmediatamente a la izquierda de la cuenta. No son una sección de
+ * trabajo más: son una bandeja, y en el riel competían por el mismo renglón que los destinos. Acá
+ * se ven sin abrir el riel —también en pantalla angosta, donde el riel es un overlay— y quedan al
+ * lado de la persona, que es quien las recibe. Es un icono solo, con nombre accesible, y se marca
+ * como actual cuando la ruta es la suya.
+ *
+ * Lo que **no** trae: el resto de los destinos. La navegación de trabajo es una sola y está en el
+ * riel; repetirla acá serían dos piezas para la misma función.
+ *
+ * La barra **no es fija**: scrollea con la página. La barra de secciones de un torneo se lleva al
+ * borde superior del viewport, y una barra fija la dejaría escondida detrás.
+ */
+export function PanelTopBar({ railToggle }: { railToggle?: ReactNode }) {
+  const wide = useWideViewport()
+  const section = useRouterState({ select: (state) => panelSection(state.location.pathname) })
+
+  return (
+    <header className="panel-topbar">
+      {wide ? null : (
+        <div className="panel-topbar__start">
+          {railToggle}
+          <Brand />
+        </div>
+      )}
+
+      <div className="panel-topbar__end">
+        <Link
+          to="/panel/invitaciones"
+          className="icon-action panel-topbar__invites"
+          aria-label="Invitaciones"
+          title="Invitaciones"
+          aria-current={section === 'invites' ? 'page' : undefined}
+        >
+          <Inbox aria-hidden className="icon" size={18} />
+        </Link>
+        <SessionEntry scope="panel" />
+      </div>
+    </header>
+  )
+}

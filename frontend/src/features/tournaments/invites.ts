@@ -32,18 +32,6 @@ export const invitesQuery = (tournamentId: string) =>
     },
   })
 
-export async function publishTournament(id: string) {
-  const { data, error } = await getSupabase().rpc('publish_tournament', { p_id: id })
-  if (error) throw error
-  return data
-}
-
-export async function withdrawTournament(id: string) {
-  const { data, error } = await getSupabase().rpc('withdraw_tournament', { p_id: id })
-  if (error) throw error
-  return data
-}
-
 export async function updateTournamentSettings(input: {
   id: string
   teamMode: TeamMode

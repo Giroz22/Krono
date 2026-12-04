@@ -60,7 +60,7 @@ import {
  */
 export function PublicTournamentPage() {
   const { slug } = useParams({ from: '/torneos/$slug' })
-  const { seccion } = useSearch({ from: '/torneos/$slug' })
+  const { seccion, estadistica } = useSearch({ from: '/torneos/$slug' })
   const navigate = useNavigate({ from: '/torneos/$slug' })
   const tournament = useQuery(publicTournamentBySlugQuery(slug))
 
@@ -153,7 +153,21 @@ export function PublicTournamentPage() {
     {
       id: 'estadisticas',
       label: 'Estadísticas',
-      content: <TournamentStats tournamentId={data.id} slug={slug} scope="public" />,
+      content: (
+        <TournamentStats
+          tournamentId={data.id}
+          slug={slug}
+          scope="public"
+          section={estadistica}
+          onSection={(id) =>
+            void navigate({
+              search: { seccion: 'estadisticas', estadistica: id },
+              replace: true,
+              resetScroll: false,
+            })
+          }
+        />
+      ),
     },
     {
       id: 'fixture',
@@ -182,7 +196,8 @@ export function PublicTournamentPage() {
         active={active}
         // Igual que en el panel: la pestaña vive en la URL, así el link se puede compartir
         // abierto en la sección que importa.
-        // `resetScroll: false`: el scroll lo manda la barra de secciones, no el router.
+        // `resetScroll: false`: cambiar de sección no toca el scroll —la vista se queda donde
+        // estaba—; sin esto el router sube la página al principio.
         onSelect={(id) =>
           void navigate({ search: { seccion: id }, replace: true, resetScroll: false })
         }

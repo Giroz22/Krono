@@ -119,8 +119,11 @@ dominante por pantalla, una sola navegación —el riel— y un solo lugar para 
 controles llevan al mismo destino, uno sobra.
 
 **4. El producto no se presenta a sí mismo.** Adentro del área privada no hay encabezado
-institucional ni pie de sitio: la marca vive en el riel y la pantalla termina en su contenido. El
-encabezado con marca y pie pertenece a la portada y al acceso.
+institucional ni pie de sitio. Hay **una barra** con la persona a la derecha y, en pantalla
+angosta, el control del riel y la marca a la izquierda; en escritorio esa izquierda no se dibuja,
+porque la marca vive en el riel. La barra no navega ni se presenta: la navegación es el riel, y la
+pantalla termina en su contenido. El encabezado con marca y la navegación de torneos pertenecen a
+la portada y al acceso.
 
 **5. El estado se dice con forma.** Chip, icono, tinte o línea; la prosa explica el porqué, no
 repite el qué. Nunca un párrafo para decir «esto está en borrador».
@@ -225,17 +228,19 @@ blanco de día— y una línea vertical de 1 px en `emerald` al 20 % con los ext
 separador. En escritorio mide 232 px **expandido** y 72 px **minimizado** (solo iconos); nunca
 desaparece, así que el control que alterna entre las dos formas vive dentro del propio riel, a la
 izquierda de la marca —KRONO con el punto dorado— que encabeza la columna y es el camino de vuelta
-a la portada. En pantalla angosta el control vuelve al encabezado, que ahí sí lleva la marca.
+a la portada. En pantalla angosta el control vuelve a la barra de arriba, que ahí sí lleva la
+marca.
 **No es una columna dentro del ancho de contenido**: el contenido se corre con
 `padding-inline-start` con el ancho de la forma actual, así el riel no lo tapa y no hace falta
 apilar con `z-index`; el cambio de ancho se anima en 200 ms `ease`, con la misma curva que el
-resto. En escritorio **no hay encabezado**: el riel es la única superficie de la persona, y por eso
-lleva también la apariencia y la cuenta al pie, debajo de la regla, con la salida de la cuenta como
-última pieza. Minimizado, la apariencia y la cuenta no entran en 72 px y vuelven al expandir.
+resto. Arriba del contenido va **una sola barra** —la cuenta a la derecha; el control del riel y la
+marca a la izquierda, solo en pantalla angosta—: la persona no vive al pie de la columna, porque
+ahí queda lejos del contenido y desaparece al minimizar. El riel conserva la navegación de trabajo
+y, al pie, el atajo a los ajustes.
 Abajo de 1024 px no hay ancho que descontar sin dejar el contenido sin sitio: el mismo riel
 pasa a **overlay** de `min(280px, 86vw)` sobre un scrim oscuro, con el scroll del fondo bloqueado,
 el foco atrapado y el cierre por scrim, botón o `Escape`; ahí sí se oculta del todo y el control
-está en el encabezado mínimo. Como el riel deja menos ancho, las tablas densas se apilan por el ancho de
+está en la barra, igual que la marca. Como el riel deja menos ancho, las tablas densas se apilan por el ancho de
 **su panel**, no por el de la ventana.
 
 ## Elevation & Depth
@@ -279,13 +284,19 @@ el panel, por debajo del riel— y el alto que deja la información: `padding-bl
 clamp(140px, 22vh, 340px)` (`clamp(120px, 20vh, 240px)` en 390) con `object-fit: cover`. Arranca
 en el borde de arriba: se descuenta el aire que la página ya puso (`--page-block-start`). La
 información —nombre, chip de estado, línea de datos— se apoya en el borde de abajo, alineada a la
-grilla de 24 px. **La visibilidad —el ojo y su palabra, Público o Privado— va a la derecha del
+grilla de 24 px. **La visibilidad —el ojo y su palabra— va a la derecha del
 nombre**, y el **estado** (borrador, publicado, en curso, finalizado, cancelado) va con la línea de
-datos como un dato más: icono y texto, sin chip. Son dos cosas distintas y no se mezclan —un
-borrador puede estar configurado público—. La línea entera usa la misma pieza —icono + texto, sin
+datos como un dato más: icono y texto, sin chip. Son dos cosas distintas y no se mezclan. La
+visibilidad se nombra según el estado: en borrador todavía no es efectiva y se dice *Será público*
+o *Será privado*; publicada, se dice *Público* o *Privado*. El selector de estado ofrece los cinco
+estados, pero sólo deja elegir un paso válido del ciclo de vida. La línea entera usa la misma pieza —icono + texto, sin
 cajas ni bordes—, incluida la acción **Ajustar**; el control sobre la foto es **solo la imagen**. La vuelta va en el
 **borde superior** de la foto, con el control de la imagen en el extremo opuesto, y los dos sobre
-un velo corto de 7 rem que los hace legibles sobre cualquier foto. El degradado arranca **5 rem antes del bloque de datos** y muere en el
+un velo corto de 7 rem que los hace legibles sobre cualquier foto. **La vuelta es una flecha sola**
+—44 px de objetivo, `aria-label` *Volver*, sin texto visible—: retrocede en el historial y, cuando
+no lo hay (enlace compartido, pestaña nueva), va al destino de respaldo que declara cada pantalla.
+Sin banner cargado no hay foto ni velo: la vuelta y el control de la imagen forman un renglón más
+de la página, en el flujo. El degradado arranca **5 rem antes del bloque de datos** y muere en el
 fondo de la página, con `--banner-tail` (36 px) de aire debajo: el velo es largo a propósito, para
 que el texto se lea sobre cualquier foto, y lleva una sombra suave de refuerzo. La barra de
 secciones del torneo **no vive sobre la imagen**: va debajo, centrada y sobre la página. La línea
@@ -302,9 +313,11 @@ foto nunca lleva texto encima. Sin banner la tarjeta es solo el texto: el cuadro
 queda un hueco gris.
 
 **Scroll.** Cada pantalla nueva arranca arriba: la posición no se recuerda entre navegaciones
-(no hay memoria por URL). Dentro de un torneo, cambiar de sección **sube la barra de secciones al
-borde superior** y deja la información debajo; el panel de la sección tiene alto mínimo de una
-pantalla, así la barra siempre puede llegar arriba aunque la sección tenga pocas filas.
+(no hay memoria por URL). Dentro de un torneo, cambiar de sección **no mueve la página**: la
+vista se queda donde estaba la persona —mirar el final de la tabla de un grupo y saltar a *Equipos*
+no devuelve la vista al encabezado—, y la barra de secciones se queda donde vive. El panel de la
+sección conserva el alto mínimo de una pantalla para que una sección corta no acorte la página y
+el navegador recorte el scroll de golpe.
 
 **Línea de datos.** La forma corta de la ficha: una fila de pares icono + valor —categoría,
 formato, fechas, sede, rol— separados por aire y no por hairlines. El icono dice qué es el dato y
@@ -373,6 +386,13 @@ cuando exista el plantel, *Jugadores*— y esta barra dice en qué capa estás s
 menú lateral. Misma tipografía de rótulo que el resto, con la línea `emerald` de 2 px bajo la
 pestaña activa. No son rutas: es la misma pantalla con otra vista.
 
+**Sub-barra de una sección (`.segmented` con `role="tablist"`).** Cuando una capa tiene apartados
+propios —hoy, *Estadísticas*: goleadores, faltas, expulsiones y valla menos vencida—, la segunda
+navegación usa el segmentado que ya existe en el producto: pastillas de 44 px con el fondo
+`--segment-active-bg` en la elegida. La forma cambia para que no se lea como una segunda cabecera;
+la pieza de código es la misma (`TournamentTabList` con `variant="segmented"`), así que el estado
+sigue viajando en la URL. Una sola tabla por apartado, en un `.panel`, como el resto del torneo.
+
 **Mapa del torneo (`.board`, `.node`, `.stage`).** El fixture es un espacio físico, no una tabla:
 sobre una grilla de puntos, los **grupos son una tarjeta** con su lista de partidos —una fila por
 cruce, con la fecha al costado— y el **playoff son nodos** con su cabecera y sus dos lados. De la
@@ -429,7 +449,18 @@ empujan la tabla: la celda corta la palabra antes que desbordar. Las celdas llev
 lateral y el rótulo de columna puede bajar a dos renglones: una tabla de seis columnas no puede
 permitirse rótulos que la desborden. El dato principal de la fila puede ser el enlace a su detalle:
 se subraya al pasar, sin cambiar de color ni de peso, y conserva el alto táctil de 44 px. Así cada
-fila tiene una sola salida y no una acción por columna.
+fila tiene una sola salida y no una acción por columna. **Esa salida ocupa la fila entera:** el
+enlace del dato principal se estira con un `::after` que cubre la fila (`.row-link`, sobre la fila
+en `position: relative`), de modo que se toca en cualquier parte y no solo en el nombre —en el
+teléfono es la diferencia entre acertar y no acertar—. Los controles propios de la fila —el lápiz
+del plantel, el botón de despublicar— suben por encima con `.row-link-raise`: si no, tocarlos
+abriría el detalle en vez de hacer lo que dicen. Una fila sin destino no se estira.
+
+**Tabla centrada (`.data-table--center`).** Variante de la tabla densa para las secciones del
+torneo —partidos, equipos y deportistas—: encabezados y celdas se centran en su columna porque
+ahí la tabla se lee como una ficha, no como una comparación alineada al ras. La versión apilada
+no cambia: conserva el rótulo a la izquierda y el valor a su lado, que es lo que la hace legible
+en el teléfono.
 
 **Tabla apilada (`.data-table--stack`).** Cuando el panel que la contiene baja de 820 px —el panel
 es el contenedor de la consulta, no la ventana— cada fila pasa a ser un bloque: el dato principal
@@ -462,20 +493,39 @@ abrirse y vuelve al disparador al cancelar.
 La confirmación se anuncia con `role="status"` y se va sola; el error usa `role="alert"` y se queda
 hasta la acción siguiente. Es el mismo bloque que `.auth-alert` usa en las pantallas de acceso.
 
-**Encabezado (`.site-header`).** Uno solo para el sitio público —portada, torneo y partido—, pero
-**no para el área privada**. Tres zonas: a la izquierda la marca (KRONO con el punto dorado, como
-enlace a la portada); en el medio la navegación de torneos publicados; a la derecha **una sola
-pieza**, la entrada de cuenta con o sin sesión. La apariencia no es un control suelto del
-encabezado: vive dentro de esa entrada, igual que en el riel. En el área privada de escritorio no
-hay encabezado: la marca, el control del riel, la apariencia y la cuenta viven en el riel, y el
-contenido arranca en el borde superior de la ventana. Abajo de 1024 px el riel está fuera de
-pantalla, así que vuelve un encabezado **mínimo** —control del riel (`.nav-toggle`) antes de la
-marca, y nada más—: la apariencia y la cuenta siguen en el pie del riel, adentro del overlay. Una
-sola fila de 72 px de alto: la marca no se comprime y el resto sí. La navegación del encabezado es
-**de sitios, no de secciones**: solo existe sin sesión o con ella, en las rutas públicas, y nunca
-aparece en el área privada —ahí el apartado activo se marca en el riel y en el contenido— ni lleva
-rótulos de disciplina. A 390 la fila entra con las dos píldoras apretadas (padding y gaps
-menores): la marca no se toca y ningún nombre se corta.
+**Encabezado (`.site-header`).** Uno solo para el sitio público —portada, torneo y partido—: el
+área privada no lo usa, trae su propia barra (`.panel-topbar`). Tres zonas: a la izquierda la marca
+(KRONO con el punto dorado, como enlace a la portada); en el medio la navegación de torneos
+publicados; a la derecha **una sola pieza**, la entrada de cuenta con o sin sesión. La apariencia
+no es un control suelto del encabezado: vive dentro de esa entrada. Una sola fila de 72 px de
+alto: la marca no se comprime y el resto sí. La navegación del encabezado es **de sitios, no de
+secciones**: solo existe sin sesión o con ella, en las rutas públicas, y nunca aparece en el área
+privada —ahí el apartado activo se marca en el riel y en el contenido— ni lleva rótulos de
+disciplina. A 390 la fila entra con las dos píldoras apretadas (padding y gaps menores): la marca
+no se toca y ningún nombre se corta.
+
+**Barra del área privada (`.panel-topbar`).** Una sola franja arriba del contenido, **más baja que
+el encabezado del sitio** —56 px contra 72—: adentro de Krono la barra no presenta nada y la persona
+no necesita el mismo aire que en la portada. Lleva **la superficie del riel** —fondo, brillo,
+desenfoque y luz interior, los mismos tokens— y su separador es **el hairline del riel girado**: 1 px
+`emerald` al 20 % que se apaga en los extremos, no el borde de un panel. Así la barra y la columna se
+leen como un solo marco y no como una fila de texto suelta. **Cruza todo el ancho disponible** —el
+del cuerpo, que ya descuenta el riel—, no el de la columna de contenido: la barra vive fuera de
+`.mx-auto.max-w-6xl` y el margen de la página (20 px, 32 px desde 640) lo lleva ella misma, así el
+fondo y el hairline llegan de borde a borde. A la derecha, **la persona**: la entrada de
+cuenta del panel, con la apariencia, *Ajustes* y la salida adentro; su disparador baja a 44 px
+dentro de la barra —el mínimo del sistema— para no fijar el alto. Inmediatamente a su izquierda va
+**la bandeja de invitaciones**: un icono solo (`Inbox`, 44 px, `aria-label` *Invitaciones*) que se
+tinta con `accent-line` al 13 % cuando la ruta es la suya. No es una sección de trabajo —no tiene
+cuerpo de datos propio, es una decisión de la persona— y por eso no compite con los destinos del
+riel: acá se ve sin abrir el riel, también en pantalla angosta, donde el riel es un overlay. A la
+izquierda, en pantalla
+angosta, el control del riel (`.nav-toggle`) antes de la marca, porque el riel está fuera de
+pantalla y es lo único que puede abrirlo; en escritorio **esa izquierda no se dibuja**, porque la
+marca vive en el riel. No lleva destinos de navegación —la navegación es una sola y está en el
+riel— ni texto propio. **No es fija**: scrollea con la página, porque la barra de secciones de un
+torneo se lleva al borde superior del viewport. A 390 queda el avatar y el nombre completo vive en
+el menú: tres piezas —control, marca y cuenta— no dejan sitio para un nombre recortado.
 
 **Navegación de torneos (`.site-nav`, `.site-nav__trigger`, `.site-nav__menu`).** La misma píldora
 que la entrada de cuenta —icono de copa, la palabra *Torneos*, chevron de 16 px— porque son las dos
@@ -501,20 +551,20 @@ sesión lleva un icono de persona, el texto *Tu cuenta* y el mismo chevron, y su
 bloque de identidad vacío —*Sin sesión* y la frase que explica para qué sirve una cuenta—. En los
 dos estados el menú arranca con la fila *Apariencia*.
 
-Con sesión, lo que sigue depende del lugar: en el **riel del área privada** el menú no repite
-destinos —el riel ya tiene *Mis torneos* a pocos px— y suma *Ajustes* (configuración de la persona,
-no un apartado de trabajo) y *Salir*; en el **encabezado** suma además los destinos que ahí no
-existen —*Mis torneos* y *Administración* si la sesión es administradora—, porque la portada no
-tiene riel y sin ellos no habría puerta al panel. Sin sesión, debajo de la regla van las dos
+Con sesión, lo que sigue depende del lugar: en la **barra del área privada** el menú no repite
+destinos —el riel ya los tiene a pocos px— y suma *Ajustes* (configuración de la persona, no un
+apartado de trabajo) y *Salir*; en el **encabezado** suma además los destinos que ahí no existen
+—*Mis torneos* y *Administración* si la sesión es administradora—, porque la portada no tiene riel
+y sin ellos no habría puerta al panel. Sin sesión, debajo de la regla van las dos
 puertas: *Entrar* y *Crear cuenta*. Duplicar un destino no es una comodidad: es una decisión que
 nadie tomó. `aria-haspopup` y `aria-expanded` en el disparador; el foco entra en el primer
 destino, vuelve al disparador con Escape y el menú se cierra al tabular afuera o al hacer clic en otra
 parte. La lista es un `ul` de enlaces y botones reales: sin `role="menu"` no se promete el patrón
 completo de menús. El nombre del disparador se trunca con elipsis —el completo vive en el `title` y en
-el menú— así un nombre largo nunca ensancha el encabezado. En el área privada de escritorio el
-disparador es un renglón del riel (44 px, sin caja) y el desplegable cuelga **hacia arriba** con el
-ancho de la columna: abajo del pie no habría lugar, y a 18 rem de ancho se saldría del riel. A 390,
-con el riel como overlay de 280 px, el nombre visible sí entra y no se oculta.
+el menú— así un nombre largo nunca ensancha la fila. En el área privada el disparador vive al
+extremo derecho de la barra, con la píldora de siempre y el desplegable colgando hacia abajo. A 390
+la barra lleva control, marca y cuenta: se queda el avatar y el nombre no se dibuja —el completo
+sigue en el menú y en el nombre accesible—, la misma decisión que toma el encabezado del sitio.
 
 **Avatar (`.avatar`).** Foto de perfil recortada en círculo, con borde `panel-border` y, cuando no hay
 foto, las iniciales del nombre visible sobre el petróleo del sistema: 32 px en el encabezado, 96 px en
@@ -543,12 +593,19 @@ icono encendido: en una columna el estado se marca como fila, no con la línea d
 una fila horizontal. El neón queda para el titular; el icono activo usa `--rail-active-ink`
 (`accent-line` de noche, el verde de tinta de día).
 
-El riel es **solo navegación de trabajo**: *Mis torneos* y, si la sesión es administradora,
-*Administración*. Nada más cuelga de la columna. Al pie, separada por la regla, va una sola pieza:
-la entrada de cuenta. *Ajustes*, la apariencia y la salida viven **dentro de su menú**: son de la
-persona y no de la pantalla, y el riel deja de competir con un tercer bloque de controles. Por eso
-`/panel/ajustes` no marca ningún destino del riel. El regreso a la portada no ocupa un renglón
-aparte: lo hace la marca.
+El riel es **solo navegación de trabajo**: *Torneos*, *Equipos* y, si la sesión es
+administradora, *Administración*. Nada más cuelga de la columna. *Invitaciones* **no está acá**
+—es una bandeja, no una sección con su propio cuerpo de datos—: vive en la barra de arriba, pegada
+a la cuenta (ver *Barra del área privada*). Al pie, separada por la regla, va
+una sola pieza: ***Ajustes***, con **el mismo tratamiento que los destinos** —`.panel-nav__link`,
+`Settings` de Lucide, 44 px, icono y palabra— porque es una fila de la columna, no un botón suelto:
+un engranaje solo al pie no se leía como un destino. Minimizado conserva la fila y el texto pasa a
+`sr-only`, igual que *Torneos* y *Equipos*, así el nombre accesible no depende del estado del riel.
+Es el atajo a la configuración de la
+persona —se usa seguido y no merece abrir un menú— y no la reemplaza: la entrada de cuenta de la
+barra conserva el suyo, con la apariencia y la salida, porque esos son de la persona y no de la
+pantalla. Duplicar el destino es a propósito; duplicar la navegación de trabajo, no. El regreso a la
+portada sigue sin ocupar un renglón: lo hace la marca.
 
 En escritorio el riel tiene **dos formas visibles**: expandido (232 px) y **minimizado** (72 px,
 solo iconos). Minimizado no es oculto: el riel sigue en el DOM, en el árbol accesible y tabulable,
@@ -556,13 +613,15 @@ y las etiquetas se ocultan con `.sr-only`, así el nombre de cada enlace no camb
 `title` da la misma palabra al mouse. En esa forma la marca no entra en 72 px y queda solo el
 control, centrado: el regreso a la portada vuelve con el riel expandido. Los renglones se vuelven
 cuadrados de 44 px centrados y el apartado actual se marca con el mismo tinte y el icono encendido.
+El pie minimizado también entra: el engranaje se centra sobre la columna de iconos y conserva su
+regla y sus 44 px.
 El ancho que descuenta el contenido cambia con la forma (`--rail-width` / `--rail-compact-width`) y
 el cambio de ancho se anima con la misma curva que el resto de las transiciones.
 
 Cerrado —solo en pantalla angosta— el riel sigue en el DOM (`aria-controls` tiene que resolver)
 pero sale del árbol accesible y del orden de tabulación (`aria-hidden` + `inert`). Ahí el mismo
 riel es `role="dialog"` con `aria-modal="true"` y nombre *Navegación*: el foco entra en el primer
-destino, no escapa del overlay y vuelve al botón del encabezado al cerrar.
+destino, no escapa del overlay y vuelve al botón de la barra al cerrar.
 
 **Control del riel (`.nav-toggle`).** Botón de 44 px con `aria-expanded`, `aria-controls` al `nav`
 y el nombre accesible en el `aria-label`, en las rutas con sesión: no está en la portada ni en el
@@ -570,7 +629,7 @@ acceso. **Vive dentro del riel**, a la izquierda de la marca en el renglón supe
 alterna expandido y minimizado —*Minimizar navegación* / *Expandir navegación*— y cuando el riel
 está minimizado es lo único que queda en ese renglón; en pantalla angosta cierra el overlay
 —*Ocultar navegación* / *Mostrar navegación*— y, como el riel cerrado no tiene dónde ponerlo, ahí
-el botón vuelve al encabezado, a la izquierda de la marca. El icono cambia entre `PanelLeftClose` y
+el botón vuelve a la barra de arriba, a la izquierda de la marca. El icono cambia entre `PanelLeftClose` y
 `PanelLeftOpen`, un solo trazo y `aria-hidden`, y se tiñe de `emerald` cuando el riel está
 expandido. Sin caja hasta el hover: una caja alrededor del control competiría con los destinos. La
 preferencia de escritorio se guarda

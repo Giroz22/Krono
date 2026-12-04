@@ -2,15 +2,17 @@ import { useId, useRef, useState, type ReactNode } from 'react'
 import { AppShell } from '@/components/AppShell'
 import { PanelNavToggle } from '@/components/PanelNavToggle'
 import { PanelRail } from '@/components/PanelRail'
-import { SessionEntry } from '@/features/auth/SessionEntry'
+import { PanelTopBar } from '@/components/PanelTopBar'
 import { readPanelNavExpanded, writePanelNavExpanded } from '@/lib/panelNav'
 import { useWideViewport } from '@/lib/mediaQuery'
 
 /**
- * Marco completo del área privada: riel y contenido. **Sin encabezado en escritorio**: la marca,
- * el control del riel, la apariencia y la cuenta viven en el riel, y el contenido arranca en el
- * borde superior de la ventana. Abajo de 1024 px vuelve un encabezado mínimo —control y marca—
- * porque el riel está fuera de pantalla y es lo único que puede abrirlo.
+ * Marco completo del área privada: una barra arriba, el riel y el contenido.
+ *
+ * La barra (`PanelTopBar`) es **una sola** en todos los anchos: lleva la persona a la derecha y,
+ * abajo de 1024 px —donde el riel está fuera de pantalla—, el control que lo abre y la marca a la
+ * izquierda. En escritorio esa izquierda queda vacía porque la marca vive en el riel: no hay dos
+ * barras apiladas ni un encabezado mínimo que se sume al de escritorio.
  *
  * Dos formas de navegación, porque son dos cosas distintas:
  *
@@ -18,14 +20,14 @@ import { useWideViewport } from '@/lib/mediaQuery'
  *   iconos), y el control vive dentro del riel, con la marca al lado. Minimizar es una
  *   **preferencia** y se guarda; se lee en el inicializador del estado, antes del primer render,
  *   así cambiar de apartado no muestra el riel expandido para achicarlo un cuadro después.
- * - **Pantalla angosta**: el riel es un overlay modal que arranca cerrado y se abre desde el
- *   encabezado —cerrado no hay riel donde poner el control—. Ahí no se persiste: un diálogo que se
+ * - **Pantalla angosta**: el riel es un overlay modal que arranca cerrado y se abre desde la
+ *   barra —cerrado no hay riel donde poner el control—. Ahí no se persiste: un diálogo que se
  *   abre solo al entrar tapa el contenido que la persona vino a ver, y abrir un panel un instante
  *   no es una preferencia que valga la pena recordar.
  *
- * La marca del encabezado no se dibuja en el área privada: el riel la lleva en su renglón
- * superior. El encabezado reducido de pantalla angosta tampoco repite apariencia ni cuenta: las
- * dos están en el pie del riel.
+ * La barra no repite destinos: el riel es la única navegación. Al pie del riel queda solo el
+ * atajo a los ajustes, sobre la misma regla; la entrada de cuenta —con la apariencia, los ajustes
+ * y la salida— vive en la barra.
  */
 export function PanelFrame({ isAdmin, children }: { isAdmin: boolean; children: ReactNode }) {
   const wide = useWideViewport()
@@ -61,15 +63,17 @@ export function PanelFrame({ isAdmin, children }: { isAdmin: boolean; children: 
 
   return (
     <AppShell
-      navToggle={
-        wide ? undefined : (
-          <PanelNavToggle
-            expanded={overlayOpen}
-            controls={navId}
-            onToggle={toggleNav}
-            buttonRef={toggleRef}
-          />
-        )
+      topBar={
+        <PanelTopBar
+          railToggle={
+            <PanelNavToggle
+              expanded={overlayOpen}
+              controls={navId}
+              onToggle={toggleNav}
+              buttonRef={toggleRef}
+            />
+          }
+        />
       }
       navRail={
         <PanelRail
@@ -82,12 +86,10 @@ export function PanelFrame({ isAdmin, children }: { isAdmin: boolean; children: 
           onClose={closeNav}
           returnFocusTo={toggleRef}
           toggleRef={toggleRef}
-          account={<SessionEntry scope="panel" />}
         />
       }
       navState={wide ? (compact ? 'compact' : 'expanded') : overlayOpen ? 'expanded' : 'closed'}
-      header={!wide}
-      headerEnd={false}
+      header={false}
       footer={false}
     >
       <main className="panel-main">{children}</main>

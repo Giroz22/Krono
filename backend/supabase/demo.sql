@@ -199,6 +199,21 @@ insert into public.players (
    'd0000000-0000-4000-8000-000000000007', 'Julián', 'Ortiz', 12, false, true, 'enabled')
 on conflict (id) do nothing;
 
+-- Cuatro de esos deportistas son, además, las cuentas del demo: así la ficha del plantel puede
+-- llevar a la página de la persona (`/panel/personas/$id`) y se puede ver el camino completo. Va
+-- como `update` y no dentro del `insert` para que también alcance a un stack que ya tenía el demo
+-- cargado: `on conflict do nothing` no toca las filas que ya existen.
+update public.players p
+   set user_id = u.id
+  from (values
+    ('f0000000-0000-4000-8000-000000000001'::uuid, 'a0000000-0000-4000-8000-000000000001'::uuid),
+    ('f0000000-0000-4000-8000-000000000002'::uuid, 'a0000000-0000-4000-8000-000000000003'::uuid),
+    ('f0000000-0000-4000-8000-000000000003'::uuid, 'a0000000-0000-4000-8000-000000000004'::uuid),
+    ('f0000000-0000-4000-8000-000000000004'::uuid, 'a0000000-0000-4000-8000-000000000002'::uuid)
+  ) as u(player_id, id)
+ where p.id = u.player_id
+   and p.user_id is distinct from u.id;
+
 -- ---------------------------------------------------------------------------
 -- Staff y links
 -- ---------------------------------------------------------------------------

@@ -133,16 +133,32 @@ describe('deportistas del torneo', () => {
     mocks.client = null
   })
 
-  it('lista a todos los deportistas con su equipo al lado', async () => {
+  it('la tabla rotula cada dato y lista a todos con su equipo al lado', async () => {
     renderDetail()
 
     const tab = await openPlayers()
 
-    // La fila es un enlace a la ficha del deportista: la foto y las cifras necesitan pantalla.
+    // La tabla dice qué se está mirando: sin encabezados, `7` no se distingue de un dorsal
+    // cualquiera ni de un partido jugado.
+    for (const column of ['Foto', 'Deportista', 'Equipo', 'Gorro', 'Rol', 'Estado']) {
+      expect(tab.getByRole('columnheader', { name: column })).toBeInTheDocument()
+    }
+
+    // El nombre es el enlace a la ficha del deportista: la foto y las cifras necesitan pantalla.
     const ana = await tab.findByRole('link', { name: /Ana Gómez/ })
-    expect(ana).toHaveTextContent('Tiburones')
     expect(ana).toHaveAttribute('href', expect.stringContaining('/jugadores/p1'))
-    expect(tab.getByRole('link', { name: /Carla/ })).toHaveTextContent('Tiburones')
+
+    // Los demás datos viven en la fila, cada uno bajo su columna.
+    const row = ana.closest('tr')
+    expect(row).not.toBeNull()
+    expect(row).toHaveTextContent('Tiburones')
+    expect(row).toHaveTextContent('7')
+    expect(row).toHaveTextContent('Capitán')
+    expect(row).toHaveTextContent('Habilitado')
+
+    const carla = tab.getByRole('link', { name: /Carla/ })
+    expect(carla.closest('tr')).toHaveTextContent('Vicecapitán')
+    expect(carla.closest('tr')).toHaveTextContent('Suspendido')
   })
 
   it('el detalle del deportista se abre en una ventana con sus datos', async () => {

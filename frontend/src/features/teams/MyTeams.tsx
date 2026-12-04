@@ -83,7 +83,7 @@ export function MyTeams({ profileId }: { profileId: string }) {
                       <Link
                         to="/panel/equipos/$teamId"
                         params={{ teamId: team.id }}
-                        className="inline-flex min-h-[24px] items-center font-display text-base font-semibold leading-tight text-frost underline-offset-4 hover:text-neon hover:underline"
+                        className="row-link inline-flex min-h-[24px] items-center font-display text-base font-semibold leading-tight text-frost underline-offset-4 hover:text-neon hover:underline"
                       >
                         {team.name}
                       </Link>
@@ -96,7 +96,7 @@ export function MyTeams({ profileId }: { profileId: string }) {
                     to="/panel/torneos/$slug"
                     params={{ slug: team.tournament_slug }}
                     search={{ seccion: 'equipos' }}
-                    className="link-quiet"
+                    className="row-link-raise link-quiet"
                   >
                     {team.tournament_name}
                   </Link>

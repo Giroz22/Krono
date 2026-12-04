@@ -13,7 +13,15 @@ import { getSupabase } from '@/lib/supabase'
 
 export type AdminTournament = Pick<
   Database['public']['Tables']['tournaments']['Row'],
-  'id' | 'name' | 'category' | 'status' | 'is_public' | 'starts_on' | 'ends_on' | 'venue'
+  | 'id'
+  | 'slug'
+  | 'name'
+  | 'category'
+  | 'status'
+  | 'is_public'
+  | 'starts_on'
+  | 'ends_on'
+  | 'venue'
 >
 
 export type PlatformAccount =
@@ -44,7 +52,7 @@ export const adminTournamentsQuery = queryOptions({
   queryFn: async (): Promise<AdminTournament[]> => {
     const { data, error } = await getSupabase()
       .from('tournaments')
-      .select('id, name, category, status, is_public, starts_on, ends_on, venue')
+      .select('id, slug, name, category, status, is_public, starts_on, ends_on, venue')
       .order('starts_on', { ascending: true, nullsFirst: false })
       .order('name', { ascending: true })
 
@@ -133,6 +141,17 @@ export const auditLogQuery = queryOptions({
 
 export async function unpublishTournament(tournamentId: string): Promise<void> {
   const { error } = await getSupabase().rpc('unpublish_tournament', {
+    target_tournament_id: tournamentId,
+  })
+  if (error) throw error
+}
+
+/**
+ * Borra el torneo y todo lo que cuelga de él (equipos, plantel, fixture, días, canchas, eventos,
+ * staff e invitaciones) y deja la fila de auditoría. Irreversible; no hay vuelta desde la interfaz.
+ */
+export async function deleteTournament(tournamentId: string): Promise<void> {
+  const { error } = await getSupabase().rpc('delete_tournament', {
     target_tournament_id: tournamentId,
   })
   if (error) throw error

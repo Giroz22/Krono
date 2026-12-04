@@ -122,6 +122,14 @@ describe('?seccion', () => {
     expect(parseTournamentDetailSearch({ seccion: 7 })).toEqual({})
   })
 
+  it('la estadística abierta viaja con la pestaña y se descarta igual que ella', () => {
+    expect(
+      parseTournamentDetailSearch({ seccion: 'estadisticas', estadistica: 'faltas' }),
+    ).toEqual({ seccion: 'estadisticas', estadistica: 'faltas' })
+    expect(parseTournamentDetailSearch({ estadistica: '' })).toEqual({})
+    expect(parseTournamentDetailSearch({ estadistica: 7 })).toEqual({})
+  })
+
   it('al volver con la pestaña en la URL, el torneo abre ahí', async () => {
     mocks.session = session
     mocks.client = detailClient([tournament])
@@ -156,6 +164,175 @@ describe('?seccion', () => {
   })
 })
 
+describe('partidos del torneo', () => {
+  it('la tabla rotula cada dato del partido', async () => {
+    mocks.session = session
+    mocks.client = createFakeSupabase({
+      tables: {
+        my_tournaments: [tournament],
+        profiles: [{ id: 'user-ana', display_name: 'Ana', locale: 'es' }],
+        platform_admins: [],
+        teams: [
+          { id: 'team-1', tournament_id: 't1', name: 'Tiburones' },
+          { id: 'team-2', tournament_id: 't1', name: 'Delfines' },
+        ],
+        match_overview: [
+          {
+            id: 'match-1',
+            tournament_id: 't1',
+            clock_state: 'idle',
+            home_team_id: 'team-1',
+            away_team_id: 'team-2',
+            home_label: null,
+            away_label: null,
+            home_source_match_id: null,
+            away_source_match_id: null,
+            home_score: null,
+            away_score: null,
+            elapsed_ms: 0,
+            period: 1,
+            scheduled_at: '2026-03-14T09:00:00',
+            started_at: null,
+            finished_at: null,
+            court_id: null,
+            court_name: 'Piscina 1',
+            group_name: 'A',
+            phase: 'group',
+            round: 1,
+            slot: 1,
+          },
+        ],
+      },
+    })
+
+    renderDetail()
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Copa Primavera' })).toBeInTheDocument()
+    })
+
+    // El apartado arranca en Partidos: cada columna dice qué dato se está mirando.
+    for (const column of ['Partido', 'Fase', 'Marcador', 'Estado', 'Horario']) {
+      expect(await screen.findByRole('columnheader', { name: column })).toBeInTheDocument()
+    }
+
+    // El cruce es la salida de la fila; fase, estado y horario se leen en sus columnas.
+    const row = (await screen.findByRole('link', { name: /Tiburones/ })).closest('tr')
+    expect(row).not.toBeNull()
+    expect(row).toHaveTextContent('Delfines')
+    expect(row).toHaveTextContent('Grupo A · Fecha 1')
+    expect(row).toHaveTextContent('Programado')
+    expect(row).toHaveTextContent('Piscina 1')
+  })
+})
+
+describe('estadísticas del torneo', () => {
+  const statsPlayer = {
+    id: 'p1',
+    tournament_id: 't1',
+    team_id: 'team-1',
+    first_name: 'Ana',
+    last_name: 'Gómez',
+    cap_number: 7,
+    is_captain: false,
+    is_vice_captain: false,
+    status: 'enabled',
+    photo_path: null,
+    user_id: null,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  }
+
+  function statsClient(): FakeSupabase {
+    return createFakeSupabase({
+      tables: {
+        my_tournaments: [tournament],
+        profiles: [{ id: 'user-ana', display_name: 'Ana', locale: 'es' }],
+        platform_admins: [],
+        teams: [{ id: 'team-1', tournament_id: 't1', name: 'Tiburones', photo_path: null }],
+        players: [statsPlayer],
+        player_tournament_stats: [
+          { player_id: 'p1', tournament_id: 't1', goals: 3, fouls: 1, expulsions: 0 },
+        ],
+        team_tournament_stats: [
+          { team_id: 'team-1', tournament_id: 't1', goals_for: 3, goals_against: 1, fouls: 1 },
+        ],
+      },
+    })
+  }
+
+  it('cada estadística tiene su sub-barra y su tabla rotulada', async () => {
+    mocks.session = session
+    mocks.client = statsClient()
+
+    renderDetail('/panel/torneos/copa-primavera?seccion=estadisticas')
+
+    const bar = await screen.findByRole('tablist', { name: 'Estadísticas del torneo' })
+    const tabs = within(bar).getAllByRole('tab')
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Goleadores',
+      'Faltas y expulsiones',
+      'Valla menos vencida',
+    ])
+    expect(within(bar).getByRole('tab', { name: 'Goleadores' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    // Cada apartado lleva su icono: la palabra sola no distingue a quién se le está mirando.
+    for (const tab of tabs) expect(tab.querySelector('svg')).not.toBeNull()
+
+    // Una tabla por estadística, con las mismas columnas rotuladas que el resto del torneo.
+    const panel = screen.getByRole('tabpanel', { name: 'Goleadores' })
+    for (const column of ['Foto', 'Deportista', 'Equipo', 'Gorro', 'Goles']) {
+      expect(within(panel).getByRole('columnheader', { name: column })).toBeInTheDocument()
+    }
+    expect(within(panel).getByRole('link', { name: /Ana Gómez/ })).toBeInTheDocument()
+    expect(within(panel).getByRole('row', { name: /Ana Gómez/ })).toHaveTextContent('3')
+  })
+
+  it('faltas y expulsiones se leen en una sola tabla, una columna cada una', async () => {
+    mocks.session = session
+    mocks.client = statsClient()
+
+    renderDetail('/panel/torneos/copa-primavera?seccion=estadisticas&estadistica=disciplina')
+
+    const panel = await screen.findByRole('tabpanel', { name: 'Faltas y expulsiones' })
+    for (const column of ['Faltas', 'Expulsiones']) {
+      expect(within(panel).getByRole('columnheader', { name: column })).toBeInTheDocument()
+    }
+
+    const row = within(panel).getByRole('row', { name: /Ana Gómez/ })
+    // Los dos últimos números de la fila: faltas y expulsiones, en ese orden.
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .slice(-2)
+        .map((cell) => cell.textContent),
+    ).toEqual(['1', '0'])
+  })
+
+  it('cambiar de estadística la escribe en la URL y cambia la tabla', async () => {
+    mocks.session = session
+    mocks.client = statsClient()
+
+    const { router } = renderDetail('/panel/torneos/copa-primavera?seccion=estadisticas')
+    const bar = await screen.findByRole('tablist', { name: 'Estadísticas del torneo' })
+
+    await userEvent.click(within(bar).getByRole('tab', { name: 'Valla menos vencida' }))
+
+    await waitFor(() => {
+      expect(router.state.location.search).toEqual({
+        seccion: 'estadisticas',
+        estadistica: 'valla',
+      })
+    })
+    const panel = screen.getByRole('tabpanel', { name: 'Valla menos vencida' })
+    expect(within(panel).getByRole('columnheader', { name: 'A favor' })).toBeInTheDocument()
+    expect(within(panel).getByRole('columnheader', { name: 'En contra' })).toBeInTheDocument()
+    expect(within(panel).getByRole('row', { name: /Tiburones/ })).toHaveTextContent('1')
+  })
+})
+
 describe('/panel/torneos/$slug', () => {
   beforeEach(() => {
     mocks.session = session
@@ -182,8 +359,9 @@ describe('/panel/torneos/$slug', () => {
     expect(screen.getByText('Pileta del Club')).toBeInTheDocument()
     // El rol ya no se escribe en la línea de datos: la acción de ajuste ocupa su lugar.
     expect(screen.getByRole('button', { name: 'Ajustar' })).toBeInTheDocument()
-    // La visibilidad se dice con el ojo y su palabra, al lado del nombre: este torneo es privado.
-    expect(screen.getByText('Privado')).toBeInTheDocument()
+    // La visibilidad se dice con el ojo y su palabra, al lado del nombre: en borrador todavía no
+    // es efectiva, así que se anuncia en futuro.
+    expect(screen.getByText('Será privado')).toBeInTheDocument()
     // Sin secciones que todavía no existen: ni tarjetas vacías ni un párrafo que las anuncie.
     expect(screen.queryByRole('heading', { name: /canchas/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /fixture/i })).not.toBeInTheDocument()
@@ -191,7 +369,7 @@ describe('/panel/torneos/$slug', () => {
     expect(screen.getByRole('tab', { name: 'Equipos' })).toBeInTheDocument()
     // La vuelta al panel es navegación discreta, no la acción dominante: además del riel,
     // el contenido tiene su propio enlace de vuelta (en pantalla angosta el riel está cerrado).
-    const back = within(screen.getByRole('main')).getByRole('link', { name: 'Torneos' })
+    const back = within(screen.getByRole('main')).getByRole('link', { name: 'Volver' })
     expect(back).toHaveAttribute('href', '/panel')
   })
 

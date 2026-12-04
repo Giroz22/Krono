@@ -1,7 +1,8 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { CalendarClock, ChevronLeft, TriangleAlert } from 'lucide-react'
+import { CalendarClock, TriangleAlert } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
+import { BackButton } from '@/components/BackButton'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { PublicMatchBoard } from '@/features/tournaments/PublicMatchBoard'
 import { PublicTournamentsMenu } from '@/features/tournaments/PublicTournamentsMenu'
@@ -25,14 +26,7 @@ export function PublicMatchPage() {
   const teams = useQuery({ ...teamsQuery(tournamentId), enabled: tournamentId !== '' })
 
   const back = (
-    <Link
-      to="/torneos/$slug"
-      params={{ slug }}
-      className="link-quiet inline-flex items-center gap-1.5 text-sm"
-    >
-      <ChevronLeft aria-hidden className="icon" size={14} />
-      Volver al torneo
-    </Link>
+    <BackButton variant="page" fallback={{ to: '/torneos/$slug', params: { slug } }} />
   )
 
   const shell = (children: React.ReactNode) => (

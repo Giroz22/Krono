@@ -89,7 +89,6 @@ function settingsClient(
       ...tables,
     },
     rpcs: {
-      publish_tournament: { data: { ...row, status: 'published', is_public: true } },
       update_tournament_settings: { data: row },
       create_invite: {
         data: {
@@ -161,6 +160,34 @@ describe('configuración del torneo', () => {
     expect(
       client.rpcCalls.find((call) => call.name === 'set_tournament_public')?.args,
     ).toMatchObject({ p_id: 't1', p_is_public: true })
+  })
+
+  it('el estado sólo ofrece los pasos del ciclo de vida', async () => {
+    mocks.client = settingsClient()
+
+    await renderEdit()
+    await openSection('Datos')
+
+    const panel = await screen.findByRole('region', { name: 'Publicación e inscripción' })
+    const select = within(panel).getByLabelText('Estado') as HTMLSelectElement
+    const option = (value: string) =>
+      select.querySelector(`option[value="${value}"]`) as HTMLOptionElement
+
+    // Desde borrador se puede publicar o cancelar; saltar a en curso o a finalizado, no.
+    expect(option('published').disabled).toBe(false)
+    expect(option('cancelled').disabled).toBe(false)
+    expect(option('in_progress').disabled).toBe(true)
+    expect(option('finished').disabled).toBe(true)
+  })
+
+  it('en borrador la visibilidad se anuncia como futura', async () => {
+    mocks.client = settingsClient()
+
+    await renderEdit()
+    await openSection('Datos')
+
+    const panel = await screen.findByRole('region', { name: 'Publicación e inscripción' })
+    expect(within(panel).getByText('Será privado')).toBeInTheDocument()
   })
 
   it('abrir la inscripción guarda la ventana sin perder el modo de equipos', async () => {

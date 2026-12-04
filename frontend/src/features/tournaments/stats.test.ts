@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestDefense, rankPlayers, type PlayerStats } from './stats'
+import { bestDefense, rankDiscipline, rankPlayers, type PlayerStats } from './stats'
 import type { Player } from './players'
 
 const player = (id: string, cap: number, last: string | null): Player =>
@@ -58,5 +58,17 @@ describe('rankings del torneo', () => {
       ] as never,
     )
     expect(table.map((row) => row.name)).toEqual(['B', 'A'])
+  })
+
+  it('la disciplina junta faltas y expulsiones y ordena por el total', () => {
+    const rows = rankDiscipline(players, [stats('p1', 0, 2), stats('p2', 0, 3)], teams)
+    // p2 tiene una falta más; el orden es por el total, no por una columna suelta.
+    expect(rows.map((row) => row.player.id)).toEqual(['p2', 'p1'])
+    expect(rows[0]).toMatchObject({ fouls: 3, expulsions: 0, teamName: 'Tiburones' })
+  })
+
+  it('la disciplina deja afuera a quien no tiene ni faltas ni expulsiones', () => {
+    const rows = rankDiscipline(players, [stats('p1', 4, 0), stats('p2', 0, 1)], teams)
+    expect(rows.map((row) => row.player.id)).toEqual(['p2'])
   })
 })

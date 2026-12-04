@@ -66,11 +66,12 @@ describe('translateAdminError', () => {
 })
 
 describe('auditActionLabel', () => {
-  it('nombra las cuatro acciones del rol', () => {
+  it('nombra las acciones del rol', () => {
     expect(auditActionLabel('grant_platform_admin')).toMatch(/otorgó/i)
     expect(auditActionLabel('revoke_platform_admin')).toMatch(/quitó/i)
     expect(auditActionLabel('unpublish_tournament')).toMatch(/despublicó/i)
     expect(auditActionLabel('delete_platform_account')).toMatch(/borró/i)
+    expect(auditActionLabel('delete_tournament')).toBe('Eliminó un torneo')
   })
 
   it('no rompe si aparece una acción que la interfaz todavía no conoce', () => {
@@ -111,5 +112,38 @@ describe('describeAuditDetail', () => {
   it('devuelve null cuando el detalle no aporta nada', () => {
     expect(describeAuditDetail('grant_platform_admin', {})).toBeNull()
     expect(describeAuditDetail('unpublish_tournament', null)).toBeNull()
+  })
+
+  it('nombra el torneo borrado y lo que se llevó la cascada', () => {
+    const text = describeAuditDetail('delete_tournament', {
+      name: 'Copa Primavera 2027',
+      slug: 'copa-primavera-2027',
+      status: 'published',
+      is_public: true,
+      owner_id: 'user-ana',
+      teams: 4,
+      matches: 8,
+      players: 32,
+    })
+
+    // El nombre ya no está en la base: la única copia es la instantánea de la auditoría.
+    expect(text).toBe('Copa Primavera 2027 · con 4 equipos, 8 partidos y 32 jugadores')
+  })
+
+  it('concuerda en singular y no cuenta lo que no se llevó', () => {
+    expect(
+      describeAuditDetail('delete_tournament', { name: 'Copa', teams: 1, matches: 1, players: 1 }),
+    ).toBe('Copa · con 1 equipo, 1 partido y 1 jugador')
+
+    // Un torneo vacío: solo el nombre, sin un «0 equipos» que no dice nada.
+    expect(
+      describeAuditDetail('delete_tournament', { name: 'Copa', teams: 0, matches: 0, players: 0 }),
+    ).toBe('Copa')
+
+    expect(
+      describeAuditDetail('delete_tournament', { teams: 2, matches: 3, players: 0 }),
+    ).toBe('Con 2 equipos y 3 partidos')
+
+    expect(describeAuditDetail('delete_tournament', {})).toBeNull()
   })
 })

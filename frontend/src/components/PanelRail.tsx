@@ -1,8 +1,10 @@
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { X } from 'lucide-react'
+import { useEffect, useRef, type RefObject } from 'react'
+import { Link } from '@tanstack/react-router'
+import { Settings, X } from 'lucide-react'
 import { Brand } from '@/components/Brand'
 import { PanelNav } from '@/components/PanelNav'
 import { PanelNavToggle } from '@/components/PanelNavToggle'
+import { lockScroll } from '@/lib/scrollLock'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -12,16 +14,16 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
  *
  * En escritorio tiene **dos formas** y las dos son estado visible: expandido (232 px, con
  * etiquetas) y **minimizado** (solo iconos, 72 px). La parte superior del riel muestra la marca
- * —el encabezado no la repite en el área privada— y, a su izquierda, el control que alterna las
+ * —la barra de arriba no la repite en escritorio— y, a su izquierda, el control que alterna las
  * dos formas: minimizado no hay un lugar afuera donde ponerlo, y expandido ocupa el renglón que
- * antes era del rótulo. El contenido —encabezado incluido— se corre con `padding-inline-start`
- * (lo hace `AppShell`), así que el riel y el encabezado nunca se tapan: no hay pelea de
- * `z-index`, solo dos columnas que conviven.
+ * antes era del rótulo. El contenido —barra incluida— se corre con `padding-inline-start` (lo
+ * hace `AppShell`), así que el riel y la barra nunca se tapan: no hay pelea de `z-index`, solo dos
+ * columnas que conviven.
  *
  * Abajo de 1024 px no hay ancho que descontar sin dejar el contenido sin sitio, así que el mismo
  * riel se comporta como **overlay**: scrim oscuro detrás, ancho `min(280px, 86vw)`, scroll del
  * fondo bloqueado, `role="dialog"` con trampa de foco y cierre por scrim, `Escape` o el botón del
- * renglón superior. Al cerrar, el foco vuelve al botón del encabezado que lo abrió, porque ahí no
+ * renglón superior. Al cerrar, el foco vuelve al botón de la barra que lo abrió, porque ahí no
  * hay riel donde volver. En escritorio no es modal: no hay trampa ni scrim.
  * Cerrado (solo pantalla angosta) sigue montado —`aria-controls` tiene que resolver y la
  * transición necesita el elemento—, pero `aria-hidden` + `inert` lo sacan del árbol accesible y
@@ -37,7 +39,6 @@ export function PanelRail({
   onClose,
   returnFocusTo,
   toggleRef,
-  account,
 }: {
   isAdmin: boolean
   navId: string
@@ -53,8 +54,6 @@ export function PanelRail({
   returnFocusTo: RefObject<HTMLButtonElement | null>
   /** El propio control del riel, para devolverle el foco si hiciera falta. */
   toggleRef: RefObject<HTMLButtonElement | null>
-  /** Entrada de cuenta (`SessionEntry`): en el área privada vive al pie, no en un encabezado. */
-  account: ReactNode
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const wasOpen = useRef(open)
@@ -165,13 +164,25 @@ export function PanelRail({
           </div>
           <PanelNav isAdmin={isAdmin} navId={navId} compact={compact} />
 
-          {/* Pie: la persona, debajo de su regla. La navegación de esa persona es el riel; el
-              menú de cuenta reúne lo que es solo suyo —apariencia y salir— y por eso acá no
-              quedan controles sueltos. Minimizado queda el círculo con su cara: el riel dice de
-              quién es la sesión incluso cuando solo muestra iconos. */}
-          <div className="panel-rail__person">
+          {/* Pie: una sola pieza sobre la regla, el atajo a los ajustes. La persona vive en la
+              barra de arriba —ahí está su cuenta, con la apariencia, *Ajustes* y la salida—, y
+              esto es el atajo que evita abrir el menú para un destino que se usa seguido: el
+              menú conserva el suyo y el riel no esconde un tercer bloque de controles.
+
+              Es una fila más de la columna, con el mismo tratamiento que los destinos —icono y
+              texto, y el texto se oculta a lectores de pantalla al minimizar—: un icono suelto
+              al pie no se leía como un destino, y una palabra es lo que lo pone en la misma
+              familia que *Torneos* y *Equipos*. */}
+          <div className="panel-rail__foot">
             <hr className="rule" />
-            {account}
+            <Link
+              to="/panel/ajustes"
+              className="panel-nav__link"
+              title={compact ? 'Ajustes' : undefined}
+            >
+              <Settings aria-hidden className="icon" size={16} />
+              <span className={compact ? 'sr-only' : 'panel-nav__text'}>Ajustes</span>
+            </Link>
           </div>
         </div>
       </aside>
@@ -182,18 +193,11 @@ export function PanelRail({
 /**
  * Bloquea el scroll del fondo mientras el overlay está abierto, compensando el ancho que deja
  * libre la barra de scroll para que la página no salte al abrirse y cerrarse.
+ *
+ * La compensación es lo único propio del riel: el bloqueo lo comparte con la ventana centrada y
+ * el fixture a través de `lib/scrollLock`, que lleva la cuenta y devuelve el estilo original una
+ * sola vez.
  */
 function lockPageScroll(): () => void {
-  const { body, documentElement } = document
-  const previousOverflow = body.style.overflow
-  const previousPadding = body.style.paddingInlineEnd
-  const scrollbar = window.innerWidth - documentElement.clientWidth
-
-  body.style.overflow = 'hidden'
-  if (scrollbar > 0) body.style.paddingInlineEnd = `${scrollbar}px`
-
-  return () => {
-    body.style.overflow = previousOverflow
-    body.style.paddingInlineEnd = previousPadding
-  }
+  return lockScroll({ compensateScrollbar: true })
 }

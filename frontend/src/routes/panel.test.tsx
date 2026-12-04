@@ -228,10 +228,17 @@ describe('/panel', () => {
     const current = nav.querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0]).toHaveTextContent('Torneos')
-    // El riel solo tiene destinos de trabajo: Ajustes vive en el menú de la cuenta, no acá.
-    expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
-    // Y la persona vive debajo de la regla, en una sola entrada de cuenta.
-    expect(document.querySelector('.panel-rail__person')).toContainElement(
+    // El riel solo tiene destinos de trabajo: *Ajustes* vive como atajo al pie y en el menú de
+    // la cuenta, que es el otro camino al mismo lugar.
+    expect(screen.getByRole('link', { name: 'Ajustes' })).toHaveAttribute(
+      'href',
+      '/panel/ajustes',
+    )
+    // Y la persona vive en la barra de arriba, no al pie del riel.
+    expect(document.querySelector('.panel-topbar')).toContainElement(
+      screen.getByRole('button', { name: /menú de cuenta/ }),
+    )
+    expect(document.querySelector('.panel-rail')).not.toContainElement(
       screen.getByRole('button', { name: /menú de cuenta/ }),
     )
   })
@@ -257,9 +264,9 @@ describe('/panel', () => {
 
     const nav = await screen.findByRole('navigation', { name: 'Secciones de tu cuenta' })
     await waitFor(() => {
-      // Tres destinos de trabajo (Torneos, Equipos, Invitaciones) y nada de cuenta:
-      // Ajustes vive en el menú de la cuenta.
-      expect(nav.querySelectorAll('a')).toHaveLength(3)
+      // Tres destinos de trabajo (Torneos, Equipos) y nada de cuenta: Ajustes vive en el menú de
+      // la cuenta y la bandeja de invitaciones vive en la barra de arriba, junto a la persona.
+      expect(nav.querySelectorAll('a')).toHaveLength(2)
     })
     expect(screen.queryByRole('link', { name: 'Administración' })).not.toBeInTheDocument()
   })
@@ -283,7 +290,10 @@ describe('/panel', () => {
     expect(toggle).toHaveAttribute('aria-controls', nav.id)
     // La marca vive en el riel y es el camino de vuelta a la portada.
     expect(rail).toContainElement(screen.getByRole('link', { name: 'Krono, ir a la portada' }))
-    expect(rail).toContainElement(screen.getByRole('button', { name: /menú de cuenta/ }))
+    // La cuenta vive en la barra de arriba: el riel ya no la lleva al pie.
+    expect(document.querySelector('.panel-topbar')).toContainElement(
+      screen.getByRole('button', { name: /menú de cuenta/ }),
+    )
 
     await userEvent.click(toggle)
 
@@ -309,7 +319,7 @@ describe('/panel', () => {
     expect(window.localStorage.getItem('krono-panel-nav')).toBe('expanded')
   })
 
-  it('el control del riel vive adentro del riel, no en el encabezado', async () => {
+  it('el control del riel vive adentro del riel y la persona en la barra de arriba', async () => {
     mocks.client = panelClient([])
     window.localStorage.setItem('krono-panel-nav', 'expanded')
 
@@ -318,12 +328,18 @@ describe('/panel', () => {
     const toggle = await screen.findByRole('button', { name: 'Minimizar navegación' })
     const rail = document.querySelector('.panel-rail') as HTMLElement
 
-    // El riel minimizado nunca desaparece, así que el control no necesita un lugar afuera: en
-    // escritorio no hay encabezado y todo lo de la persona vive en la columna.
+    // El riel minimizado nunca desaparece, así que en escritorio el control no necesita un lugar
+    // afuera: alterna las dos formas de la columna, donde vive.
     expect(rail).toContainElement(toggle)
-    expect(screen.queryByRole('banner')).not.toBeInTheDocument()
     expect(rail.querySelector('.panel-rail__head')).toContainElement(toggle)
-    expect(rail).toContainElement(screen.getByRole('button', { name: /menú de cuenta/ }))
+
+    // Arriba hay **una** barra, y en escritorio solo trae la persona: la marca vive en el riel y
+    // el control no se repite ahí, así que no queda un segundo encabezado apilado.
+    const bar = document.querySelector('.panel-topbar') as HTMLElement
+    expect(screen.getByRole('banner')).toBe(bar)
+    expect(bar).toContainElement(screen.getByRole('button', { name: /menú de cuenta/ }))
+    expect(within(bar).queryByRole('link', { name: 'Krono, ir a la portada' })).toBeNull()
+    expect(within(bar).queryByRole('button', { name: /navegación/i })).toBeNull()
   })
 
   it('arranca minimizado si así se eligió antes', async () => {

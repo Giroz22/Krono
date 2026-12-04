@@ -12,8 +12,36 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
   administrador.
 - Elegir formato: round robin, eliminación directa, o grupos + playoff.
 - Definir canchas y franjas horarias.
-- Estados del torneo: `draft` → `published` → `in_progress` → `finished`. Un torneo publicado se
-  puede operar; uno en borrador no es visible públicamente.
+- **Estado y visibilidad son dos ejes distintos.**
+
+  El **estado** recorre el ciclo de vida y no es una etiqueta que se elija: la base valida la tabla
+  de transiciones y rechaza cualquier otro paso (`KR016`).
+
+  | Estado | Qué significa |
+  | --- | --- |
+  | `draft` | En preparación. No anunciado: solo lo ven el organizador, el staff y quienes participan. |
+  | `published` | Anunciado. La visibilidad elegida ya es efectiva; la inscripción tiene su propia ventana. |
+  | `in_progress` | Se está jugando. El primer partido de un torneo publicado lo pone solo. |
+  | `finished` | Terminado. No se edita; se puede reabrir a `in_progress` para corregir. |
+  | `cancelled` | Cancelado. No se edita; se puede reactivar en `draft`. |
+
+  | Desde | Hacia |
+  | --- | --- |
+  | `draft` | `published`, `cancelled` |
+  | `published` | `draft` (solo sin partidos jugados), `in_progress`, `cancelled` |
+  | `in_progress` | `finished`, `cancelled` |
+  | `finished` | `in_progress` |
+  | `cancelled` | `draft` |
+
+  Retirar a borrador un torneo con partidos jugados se rechaza (`KR017`): escondería resultados.
+  Repetir el estado actual es un no-op.
+
+  La **visibilidad** decide quién lo ve y se configura aparte: **público** lo ve cualquiera,
+  incluso sin cuenta; **privado** lo ven solo el organizador, el staff y las personas invitadas
+  que aceptaron (jugadoras y delegadas), con el torneo completo: fixture, equipos y planteles. Una
+  invitación pendiente se ve en la bandeja, no en el torneo. La visibilidad se vuelve efectiva
+  cuando el torneo deja de ser borrador; en la pantalla, un borrador dice *"Será público"* o
+  *"Será privado"*.
 - El dueño invita staff (anotador, registrador) con permisos acotados al torneo.
 
 ### 2. Equipos y planteles
@@ -138,7 +166,13 @@ candidatas a v2 y el orquestador decide si un pedido puntual reabre el alcance.
   existe para quien no lo es (`404`), y no aparece en ningún menú.
 - Capacidades del administrador de plataforma en la v1:
   - ver todos los torneos, incluidos borradores y privados;
-  - despublicar un torneo (`status = draft`, `is_public = false`), sin borrarlo;
+  - despublicar un torneo (`status = draft`), sin borrarlo y sin cambiar la visibilidad que eligió
+    el organizador;
+  - **eliminar un torneo, con confirmación y auditoría**: se lleva el torneo y todo lo que cuelga
+    de él (equipos, plantel, fixture, días, canchas, eventos, staff e invitaciones) y deja en
+    `admin_audit_log` la instantánea del torneo borrado —nombre, slug, estado, visibilidad, dueño y
+    los conteos de equipos, partidos y jugadores— para que el registro siga siendo legible. La vía
+    auditada es `delete_tournament` y exige el rol de plataforma;
   - listar cuentas con nombre visible, email, estado de confirmación y fecha de alta;
   - otorgar y quitar el rol de administrador de plataforma;
   - borrar una cuenta, con la cuenta objetivo y el actor excluidos y con confirmación por email;
@@ -221,10 +255,11 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
   `security definer`; esconder el panel en el cliente no cuenta como protección.
 - Las reglas de resultado de un partido (empate válido, alargue, muerte súbita / gol de oro) se
   configuran por torneo y por etapa.
-- **La visibilidad la decide el organizador, no el default.** El torneo nace en borrador; el
-  organizador decide cuándo hacerlo público y cuándo abrir inscripciones, con fecha límite propia.
-  La fecha límite frena a quien llega por el link; el organizador sigue cargando equipos y
-  jugadores cuando lo necesite.
+- **La visibilidad la decide el organizador, no el default, y es independiente del estado.** El
+  torneo nace en borrador; el organizador decide cuándo publicarlo y cuándo abrir inscripciones,
+  con fecha límite propia. Público lo ve cualquiera; privado, solo el organizador, el staff y las
+  personas invitadas que aceptaron. La fecha límite frena a quien llega por el link; el
+  organizador sigue cargando equipos y jugadores cuando lo necesite.
 - **Dos vías de inscripción conviven, y el organizador elige cuál rige en su torneo:** puede
   repartir él a los jugadores en equipos, o dejar que una persona registre su equipo y sus
   jugadores. En los dos casos conserva el control para corregir a mano.

@@ -762,6 +762,64 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Enlace del dato principal de una fila: cada fila tiene una sola salida y el enlace conserva el
+     alto táctil completo. El hueco va en el contenedor porque dentro de un flex los espacios del
+     texto desaparecen (`Local — Visitante`). */
+  .table-lead-link {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    color: var(--text-strong);
+    text-underline-offset: 4px;
+  }
+
+  .table-lead-link:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+
+  /* Cuando la fila no lleva a ningún lado (el público sin ficha del deportista), el dato principal
+     conserva la alineación pero no invita a tocar: mismo hueco, sin color ni subrayado. */
+  .table-lead-link--static,
+  .table-lead-link--static:hover {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* Fila entera como puerta. El enlace del dato principal se estira sobre su fila con un
+     pseudo-elemento: una sola salida por fila —nunca una acción por columna— y se puede tocar en
+     cualquier parte de la fila, que es lo que hace una tabla en el teléfono. `position: relative`
+     en la fila le da el marco al estirado. */
+  .data-table tbody tr {
+    position: relative;
+  }
+
+  .data-table .row-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Los controles propios de la fila (el lápiz, el botón de despublicar) van por encima del enlace
+     estirado: si no, tocarlos abriría el detalle en vez de hacer lo que dicen. */
+  .data-table .row-link-raise {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Tabla centrada (`.data-table--center`). Las secciones del torneo —partidos, equipos y
+     plantel— se leen como una ficha: cada valor se busca en el medio de su columna y la fila
+     queda simétrica. Vale solo para la tabla de escritorio; apilada, el bloque conserva el rótulo
+     a la izquierda y el valor al ras, que es lo que lo hace legible. */
+  .data-table--center thead th,
+  .data-table--center tbody th,
+  .data-table--center tbody td,
+  .data-table--center .cell-end {
+    text-align: center;
+  }
+
   /* Cuando la tabla no entra en su panel, no se arrastra de costado: cada fila pasa a ser un
      bloque con sus datos rotulados. Se ve todo (incluida la acción) sin scroll horizontal.
      La condición es el ancho del panel, no el de la ventana: en el área privada la barra lateral
@@ -1088,7 +1146,10 @@
     padding: 0.375rem;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-panel);
-    background-color: color-mix(in srgb, var(--surface-raised) 97%, transparent);
+    /* Opaco: un desplegable flotante no deja leer lo de abajo. Al 97 % el contenido claro de la
+       pantalla se transparentaba y parecía que el menú estaba por debajo de la página. El
+       desenfoque se queda para el borde y la sombra. */
+    background-color: var(--surface-raised);
     box-shadow: var(--panel-inset), var(--panel-shadow),
       0 18px 40px color-mix(in srgb, #000 55%, transparent);
   }
@@ -1381,7 +1442,10 @@
     padding: 0.375rem;
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-panel);
-    background-color: color-mix(in srgb, var(--surface-raised) 97%, transparent);
+    /* Opaco: un desplegable flotante no deja leer lo de abajo. Al 97 % el contenido claro de la
+       pantalla se transparentaba y parecía que el menú estaba por debajo de la página. El
+       desenfoque se queda para el borde y la sombra. */
+    background-color: var(--surface-raised);
     box-shadow: var(--panel-inset), var(--panel-shadow),
       0 18px 40px -26px color-mix(in srgb, var(--surface-base) 78%, transparent);
     backdrop-filter: var(--panel-blur);
@@ -1513,9 +1577,9 @@
 
   /* --- Navegación de sección --------------------------------------------- */
 
-  /* Destino de navegación dentro de una pantalla (los bloques del panel de plataforma), en
-     `label` con 44 px de alto. La sección actual no enciende el neón —el titular ya lo usa—:
-     se marca con el texto en primer plano y una línea `emerald` de 2 px debajo. */
+  /* Destino de navegación de una pantalla: los apartados del panel de plataforma, que son páginas
+     distintas. Va en `label` con 44 px de alto. La sección actual no enciende el neón —el titular
+     ya lo usa—: se marca con el texto en primer plano y una línea `emerald` de 2 px debajo. */
 
   .nav-link {
     display: inline-flex;
@@ -1557,6 +1621,124 @@
     overflow-x: clip;
   }
 
+  /* --- Barra del área privada -------------------------------------------- */
+
+  /* Una sola fila arriba del contenido: la persona a la derecha y, en pantalla angosta, el
+     control del riel y la marca a la izquierda. En escritorio la marca vive en el riel y esa
+     izquierda no se dibuja, así que la fila es solo la cuenta, alineada al mismo borde que el
+     contenido. Mide lo mismo que el encabezado del sitio —4.5rem— para que las dos superficies
+     compartan la línea de base, y **no es fija**: scrollea con la página, porque la barra de
+     secciones de un torneo se lleva al borde superior del viewport. */
+  .panel-topbar {
+    /* La **misma superficie que el riel**: es la costura del área privada, no una fila de texto
+       suelta sobre el fondo. Fondo, brillo, desenfoque y luz interior son los del riel, así la
+       barra y la columna se leen como un solo marco. */
+    position: relative;
+    /* La barra crea contexto de apilamiento por el `backdrop-filter`, y sin un nivel propio el
+       contenido de abajo —que también lo crea— la tapaba cuando se abría el menú de la cuenta: el
+       desplegable quedaba **debajo** de la tabla. Un nivel por encima del contenido y por debajo
+       del riel (30) y de sus overlays deja el orden correcto. */
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    /* Más baja que el encabezado del sitio (72 px): adentro de Krono la barra no presenta nada, la
+       persona ya sabe dónde está. El alto lo fija la cuenta, con el objetivo táctil intacto. */
+    min-height: 3.5rem;
+    padding-block: 0.375rem;
+    /* El margen de la página vive acá y no en un envoltorio: así el fondo cruza todo el ancho. */
+    padding-inline: 1.25rem;
+    background-color: var(--panel-bg);
+    background-image: var(--rail-sheen);
+    backdrop-filter: var(--panel-blur);
+    box-shadow: var(--panel-inset);
+  }
+
+  @media (min-width: 640px) {
+    .panel-topbar {
+      padding-inline: 2rem;
+    }
+  }
+
+  /* La horizontal del sistema: el separador del riel girado. `emerald` al 20 % apagándose en los
+     extremos, el mismo gesto que las reglas editoriales, sin borde ni sombra de panel. */
+  .panel-topbar::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 0;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, var(--accent-line) 20%, transparent) 6%,
+      color-mix(in srgb, var(--accent-line) 20%, transparent) 94%,
+      transparent
+    );
+  }
+
+  /* La cuenta deja de mandar el alto: 44 px de objetivo, que es el mínimo del sistema, dentro de
+     una barra de 56. Sigue siendo la misma pieza, más baja. */
+  .panel-topbar .account-trigger {
+    min-height: 44px;
+  }
+
+  .panel-topbar__start {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  /* El control abre la fila en el borde de la grilla, como en el encabezado del sitio. */
+  .panel-topbar__start .nav-toggle {
+    margin-inline: -0.5rem 0;
+  }
+
+  /* La cuenta se pega al borde derecho y puede encogerse: el nombre se trunca, el avatar y el
+     chevron no. Sin `min-width: 0` un nombre largo empujaría la fila y desbordaría la pantalla. */
+  .panel-topbar__end {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    /* La bandeja de invitaciones vive acá, pegada a la cuenta: son las dos cosas de la persona. */
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  /* Bandeja de invitaciones: icono solo, con nombre accesible, y marcada cuando es la ruta
+     actual. El tinte es el mismo con el que el riel marca su destino (accent-line al 13 %), un
+     grado más tenue: acá es un control suelto y no un renglón de navegación. */
+  .panel-topbar__invites[aria-current="page"] {
+    color: var(--text-strong);
+    background-color: color-mix(in srgb, var(--accent-line) 13%, transparent);
+  }
+
+  /* A 390 la fila entra justa con tres piezas —control, marca y cuenta—: el nombre no compite con
+     la marca y queda el avatar, la misma decisión que toma el encabezado del sitio. El nombre
+     completo sigue en el menú y en el nombre accesible del disparador. */
+  @media (max-width: 639px) {
+    .panel-topbar {
+      gap: 0.5rem;
+    }
+
+    .panel-topbar .account-trigger {
+      gap: 0.25rem;
+      padding: 0 0.375rem 0 0.25rem;
+    }
+
+    .panel-topbar .account-trigger__name {
+      display: none;
+    }
+
+    /* La excepción del encabezado del sitio vale acá también: sin sesión el icono de persona a
+       secas no anuncia las dos puertas. */
+    .panel-topbar .account-trigger--guest .account-trigger__name {
+      display: inline;
+    }
+  }
 
   /* Utilidad de accesibilidad: el contenido sigue en el árbol para lectores de pantalla, pero
      no ocupa lugar ni se ve. El texto de los destinos no se borra al minimizar el riel. */
@@ -1789,99 +1971,30 @@
 
   /* --- Bloque de la persona ---------------------------------------------- */
 
-  /* Debajo de la regla va una sola cosa: la entrada de cuenta. Lo que antes estaba acá suelto
-     —apariencia y salir— vive dentro de su menú: son de la persona y no de la columna, y el riel
-     deja de competir con un tercer bloque de controles. */
-  .panel-rail__person {
+  /* Debajo de la regla va una sola cosa: el atajo a los ajustes. La persona vive en la barra de
+     arriba —ahí están su cuenta, la apariencia y la salida—, así que el pie del riel no repite
+     nada de eso: queda el engranaje, sobre la misma regla, para llegar a la configuración sin
+     abrir el menú. */
+  .panel-rail__foot {
     display: flex;
     flex: none;
     flex-direction: column;
+    align-items: flex-start;
     gap: 0.5rem;
     margin-block-start: 0.5rem;
   }
 
-  .panel-rail__person .rule {
+  .panel-rail__foot .rule {
     width: calc(100% + 1rem);
     margin-inline: -0.5rem;
     margin-block: 0.25rem;
   }
 
-  /* La cuenta es un renglón más del riel: mismo sangrado y mismo alto que un destino, para que
-     el pie se lea como parte de la misma columna. */
-  .panel-rail__person .account {
-    display: flex;
-  }
-
-  .panel-rail__person .account-trigger {
-    width: calc(100% + 1rem);
-    min-height: 44px;
-    margin-inline: -0.5rem;
-    padding: 0 0.5rem;
-    border: 0;
-    border-radius: var(--radius-control);
-    background-color: transparent;
-    font-size: 0.8125rem;
-    text-align: start;
-  }
-
-  .panel-rail__person .account-trigger:hover {
-    background-color: var(--rail-row-wash);
-  }
-
-  .panel-rail__person .account-trigger[aria-expanded="true"] {
-    background-color: var(--rail-active-wash);
-  }
-
-  .panel-rail__person .account-trigger__chevron {
-    margin-inline-start: auto;
-  }
-
-  /* El desplegable se abre hacia arriba y con el ancho del riel: colgado hacia abajo se saldría
-     de la ventana, y a 18 rem de ancho no entraría en la columna ni con el riel expandido. */
-  .panel-rail__person .account-menu {
-    top: auto;
-    right: -0.5rem;
-    bottom: calc(100% + 0.25rem);
-    left: -0.5rem;
-    width: auto;
-  }
-
-  /* Minimizado queda **la cara de quien está adentro**: el círculo solo, centrado, sin nombre ni
-     chevron, y el menú se abre hacia el costado para no salir de la columna. Antes el pie
-     desaparecía y el riel minimizado no decía de quién era la sesión. */
-  .panel-rail[data-compact="true"] .panel-rail__person {
-    align-items: center;
-  }
-
-  .panel-rail[data-compact="true"] .panel-rail__person .rule {
-    display: none;
-  }
-
-  .panel-rail[data-compact="true"] .account,
-  .panel-rail[data-compact="true"] .account-trigger {
-    width: auto;
-  }
-
-  .panel-rail[data-compact="true"] .account-trigger {
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    margin-inline: auto;
-    padding: 0;
-  }
-
-  .panel-rail[data-compact="true"] .account-trigger__name,
-  .panel-rail[data-compact="true"] .account-trigger__chevron {
-    display: none;
-  }
-
-  /* Anclado al costado del riel: hacia arriba se saldría de la ventana con la columna angosta. */
-  .panel-rail[data-compact="true"] .account-menu {
-    top: auto;
-    right: auto;
-    bottom: 0;
-    left: calc(100% + 0.5rem);
-    width: 18rem;
+  /* *Ajustes* es una fila más de la columna: usa `.panel-nav__link` —así queda en la misma
+     familia que *Torneos* y *Equipos*, y el estado activo lo resuelve la misma regla— y por eso
+     no necesita nada propio ni se centra al minimizar. */
+  .panel-rail__foot .panel-nav__link {
+    min-width: 0;
   }
 
   /* --- Control del riel -------------------------------------------------- */
@@ -2578,7 +2691,8 @@
     background-color: var(--control-bg-hover);
   }
 
-  .segmented-item[aria-pressed="true"] {
+  .segmented-item[aria-pressed="true"],
+  .segmented-item[aria-selected="true"] {
     background-color: var(--segment-active-bg);
     border-color: var(--segment-active-border);
     color: var(--segment-active-text);

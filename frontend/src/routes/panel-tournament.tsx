@@ -34,6 +34,7 @@ import { TournamentSections } from '@/features/tournaments/TournamentSections'
 import { type TournamentTab } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import { categoryLabel, dateRangeLabel, formatLabel } from '@/lib/labels'
+import { visibilityHint, visibilityWord } from '@/features/tournaments/status'
 
 /**
  * `?created=true` es la confirmación del alta: la pantalla de destino la anuncia en vez de que el
@@ -44,6 +45,10 @@ import { categoryLabel, dateRangeLabel, formatLabel } from '@/lib/labels'
  * porque es el único lugar donde sobrevive a irse y volver: abrir la ficha de un deportista y
  * retroceder tenía que devolver a *Deportistas*, no al principio del torneo.
  *
+ * `?estadistica=` es la sub-sección de *Estadísticas* (goleadores, faltas, expulsiones o valla).
+ * Es el mismo criterio: la estadística se comparte por enlace y sobrevive al retroceso. Si la
+ * pestaña del torneo cambia, la sub-sección se descarta.
+ *
  * El router lee los valores como JSON: `?created=true` llega como booleano y un `?created=1`
  * escrito a mano llega como número. Las dos formas valen; cualquier otro valor se ignora.
  */
@@ -51,15 +56,16 @@ export function parseTournamentDetailSearch(search: Record<string, unknown>): {
   created?: true
   updated?: true
   seccion?: string
+  estadistica?: string
 } {
   const flag = (value: unknown) => value === true || value === 'true' || value === 1 || value === '1'
+  const text = (value: unknown) =>
+    typeof value === 'string' && value.trim() !== '' ? value : undefined
   return {
     created: flag(search.created) || undefined,
     updated: flag(search.updated) || undefined,
-    seccion:
-      typeof search.seccion === 'string' && search.seccion.trim() !== ''
-        ? search.seccion
-        : undefined,
+    seccion: text(search.seccion),
+    estadistica: text(search.estadistica),
   }
 }
 
@@ -76,7 +82,7 @@ export function parseTournamentDetailSearch(search: Record<string, unknown>): {
  */
 export function PanelTournamentPage() {
   const { slug } = useParams({ from: '/panel/torneos/$slug' })
-  const { created, updated, seccion } = useSearch({ from: '/panel/torneos/$slug' })
+  const { created, updated, seccion, estadistica } = useSearch({ from: '/panel/torneos/$slug' })
   const navigate = useNavigate({ from: '/panel/torneos/$slug' })
   const query = useQuery(tournamentBySlugQuery(slug))
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -180,8 +186,8 @@ export function PanelTournamentPage() {
   // demás datos. El nombre accesible del icono completa la idea para quien no lo ve.
   const isPublic = tournament.is_public
   const VisibilityIcon = isPublic ? Eye : EyeOff
-  const visibilityWord = isPublic ? 'Público' : 'Privado'
-  const visibilityLabel = isPublic ? 'Torneo público' : 'Torneo privado'
+  const visibilityText = visibilityWord(tournament.status, isPublic)
+  const visibilityLabel = visibilityHint(tournament.status, isPublic)
 
   // El orden de lectura del torneo: primero lo que se juega, después quiénes juegan, cómo rinde
   // cada uno, cómo se cruzan y por último la tabla.
@@ -217,7 +223,20 @@ export function PanelTournamentPage() {
     {
       id: 'estadisticas',
       label: 'Estadísticas',
-      content: <TournamentStats tournamentId={tournament.id} slug={tournament.slug} />,
+      content: (
+        <TournamentStats
+          tournamentId={tournament.id}
+          slug={tournament.slug}
+          section={estadistica}
+          onSection={(id) =>
+            void navigate({
+              search: { seccion: 'estadisticas', estadistica: id },
+              replace: true,
+              resetScroll: false,
+            })
+          }
+        />
+      ),
     },
     {
       id: 'fixture',
@@ -299,7 +318,7 @@ export function PanelTournamentPage() {
             className={isPublic ? 'icon text-emerald' : 'icon text-frost-dim'}
             size={16}
           />
-          {visibilityWord}
+          {visibilityText}
         </span>
       </div>
 
@@ -338,7 +357,8 @@ export function PanelTournamentPage() {
       <TournamentSections
         tabs={tabs}
         active={active}
-        // `resetScroll: false`: el scroll lo manda la barra de secciones, no el router.
+        // `resetScroll: false`: cambiar de sección no toca el scroll —la vista se queda donde
+        // estaba—; sin esto el router sube la página al principio.
         onSelect={(id) =>
           void navigate({ search: { seccion: id }, replace: true, resetScroll: false })
         }

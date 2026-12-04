@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link, useParams } from '@tanstack/react-router'
+import { useParams } from '@tanstack/react-router'
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { CalendarClock, ChevronLeft, Pencil } from 'lucide-react'
+import { CalendarClock, Pencil } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { BackButton } from '@/components/BackButton'
 import { Dialog } from '@/components/Dialog'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { MatchLivePanel } from '@/features/tournaments/MatchLivePanel'
@@ -52,17 +53,16 @@ export function PanelMatchPage() {
     onError: () => notice.announce({ tone: 'error', message: 'No pudimos programar el partido.' }),
   })
 
+  // La mesa vuelve a la lista de partidos, que es de donde se entra al partido.
   const back = (
-    <Link
-      to="/panel/torneos/$slug"
-      params={{ slug }}
-      // La mesa vuelve a la lista de partidos, que es de donde se entra al partido.
-      search={{ seccion: 'partidos' }}
-      className="link-quiet inline-flex items-center gap-1.5 text-sm"
-    >
-      <ChevronLeft aria-hidden className="icon" size={14} />
-      Volver al torneo
-    </Link>
+    <BackButton
+      variant="page"
+      fallback={{
+        to: '/panel/torneos/$slug',
+        params: { slug },
+        search: { seccion: 'partidos' },
+      }}
+    />
   )
 
   if (tournament.isPending || matches.isPending) {
@@ -105,11 +105,6 @@ export function PanelMatchPage() {
             icon={CalendarX}
             label="Partido"
             title="No encontramos ese partido."
-            action={
-              <Link to="/panel/torneos/$slug" params={{ slug }} className="control-quiet">
-                Volver al torneo
-              </Link>
-            }
           />
         </div>
       </div>

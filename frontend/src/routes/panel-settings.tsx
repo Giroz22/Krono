@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { LogOut } from 'lucide-react'
+import { BackButton } from '@/components/BackButton'
 import { BannerHeader } from '@/components/BannerHeader'
 import { signOutCurrentUser, useSession } from '@/features/auth/session'
 import { myProfileQuery } from '@/features/panel/data'
@@ -28,8 +29,13 @@ function PanelSettings({ profileId, email }: { profileId: string; email: string 
 
   return (
     <div>
-      {/* El banner personal encabeza la pantalla; se cambia desde *Mi perfil*, un poco más abajo. */}
-      <BannerHeader bucket={MEDIA_BUCKETS.profileBanner} path={profile.data?.banner_path}>
+      {/* El banner personal encabeza la pantalla; se cambia desde *Mi perfil*, un poco más abajo.
+          La vuelta va en su borde superior, como en toda pantalla hija del panel. */}
+      <BannerHeader
+        bucket={MEDIA_BUCKETS.profileBanner}
+        path={profile.data?.banner_path}
+        top={<BackButton fallback={{ to: '/panel' }} />}
+      >
         <h1 className="screen-title rise">Ajustes</h1>
 
         <p

@@ -8,7 +8,7 @@
 
 begin;
 
-select plan(52);
+select plan(54);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -52,7 +52,8 @@ select is(
   'tournament_invites nace con RLS'
 );
 
-select has_function('public', 'publish_tournament', array['uuid'], 'existe publish_tournament');
+select hasnt_function('public', 'publish_tournament', array['uuid'], 'publish_tournament ya no existe: publicar es una transición de estado');
+select hasnt_function('public', 'withdraw_tournament', array['uuid'], 'withdraw_tournament ya no existe: retirar es una transición de estado');
 select has_function('public', 'unpublish_tournament', array['uuid'], 'existe unpublish_tournament');
 select has_function('public', 'create_invite', array['uuid', 'public.invite_kind', 'public.staff_role', 'date'], 'existe create_invite');
 select has_function('public', 'resolve_invite', array['text'], 'existe resolve_invite');
@@ -71,7 +72,7 @@ select set_config(
 );
 
 select lives_ok(
-  $$ select public.publish_tournament('11111111-1111-1111-1111-111111111111') $$,
+  $$ select public.set_tournament_status('11111111-1111-1111-1111-111111111111', 'published') $$,
   'la organizadora publica el torneo en borrador'
 );
 
@@ -83,8 +84,8 @@ select is(
 
 select is(
   (select is_public from public.tournaments where id = '11111111-1111-1111-1111-111111111111'),
-  true,
-  'publicar lo hace visible al público'
+  false,
+  'publicar no toca la visibilidad: son dos ejes'
 );
 
 select ok(
@@ -92,35 +93,40 @@ select ok(
   'publicar sella la fecha de publicación'
 );
 
-select throws_ok(
-  $$ select public.publish_tournament('11111111-1111-1111-1111-111111111111') $$,
-  'KR014',
-  'tournament_not_draft: 11111111-1111-1111-1111-111111111111',
-  'publicar dos veces se rechaza'
-);
-
 select lives_ok(
-  $$ select public.withdraw_tournament('11111111-1111-1111-1111-111111111111') $$,
-  'la organizadora despublica'
+  $$ select public.set_tournament_public('11111111-1111-1111-1111-111111111111', true) $$,
+  'la visibilidad se cambia con su propia puerta'
 );
 
 select is(
   (select is_public from public.tournaments where id = '11111111-1111-1111-1111-111111111111'),
-  false,
-  'despublicar lo saca de la vista pública'
-);
-
-select is(
-  (select published_at from public.tournaments where id = '11111111-1111-1111-1111-111111111111'),
-  null,
-  'despublicar limpia la fecha de publicación'
+  true,
+  'el torneo queda público'
 );
 
 select throws_ok(
-  $$ select public.withdraw_tournament('11111111-1111-1111-1111-111111111111') $$,
-  'KR015',
-  'tournament_not_published: 11111111-1111-1111-1111-111111111111',
-  'despublicar un borrador se rechaza'
+  $$ select public.set_tournament_status('11111111-1111-1111-1111-111111111111', 'finished') $$,
+  'KR016',
+  'invalid_status_transition: published -> finished',
+  'el ciclo de vida no salta de publicado a finalizado'
+);
+
+select lives_ok(
+  $$ select public.set_tournament_status('11111111-1111-1111-1111-111111111111', 'draft') $$,
+  'la organizadora retira el torneo a borrador'
+);
+
+select is(
+  (select is_public from public.tournaments where id = '11111111-1111-1111-1111-111111111111'),
+  true,
+  'retirar tampoco toca la visibilidad'
+);
+
+select throws_ok(
+  $$ select public.set_tournament_status('11111111-1111-1111-1111-111111111111', 'in_progress') $$,
+  'KR016',
+  'invalid_status_transition: draft -> in_progress',
+  'un borrador no salta a en curso'
 );
 
 -- ---------------------------------------------------------------------------

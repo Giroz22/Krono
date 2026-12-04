@@ -10,14 +10,15 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { parseRedirectSearch } from '@/features/auth/validation'
+import { redirectAdminIndex } from '@/routes/admin'
 import { NotFoundPage } from '@/routes/not-found'
 import { parseTournamentDetailSearch } from '@/routes/panel-tournament'
 
 /**
  * Monta las pantallas sobre un router en memoria con la **misma forma de árbol** que la app:
- * `/panel` es una ruta de layout con sus dos hijas, `/panel` y `/panel/ajustes`, y `/admin` es
- * hermana. Sin eso, los `Link` a rutas anidadas no resolverían y el guard del layout no se
- * podría probar tal como corre en el navegador.
+ * `/panel` y `/admin` son rutas de layout con sus hijas, y las públicas cuelgan de la raíz. Sin
+ * eso, los `Link` a rutas anidadas no resolverían y el guard del layout no se podría probar tal
+ * como corre en el navegador.
  *
  * Cada render estrena su caché de consultas: un test no puede ver datos de otro.
  */
@@ -40,7 +41,14 @@ export type RouteScreens = {
   panelTeam?: ReactNode
   /** Bandeja de invitaciones (`/panel/invitaciones`). */
   panelInvitations?: ReactNode
+  /** Layout del panel de plataforma (`/admin`): guard, marco y barra de apartados. */
   admin?: ReactNode
+  /** Apartado `/admin/torneos`. */
+  adminTournaments?: ReactNode
+  /** Apartado `/admin/cuentas`. */
+  adminAccounts?: ReactNode
+  /** Apartado `/admin/auditoria`. */
+  adminAudit?: ReactNode
   /** Página pública de invitación (`/invitacion/$token`). */
   invite?: ReactNode
   /** Ficha pública del torneo (`/torneos/$slug`). */
@@ -115,6 +123,35 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     component: screen(screens.panelTournament ?? <p>detalle del torneo</p>),
   })
 
+  /* El panel de plataforma es un layout con sus tres apartados, igual que en la app. El índice usa
+     el redirect de producción: una prueba de `/admin` no sirve si el árbol de prueba inventa otro
+     destino. */
+  const adminRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/admin',
+    component: screens.admin ? screen(screens.admin) : () => <Outlet />,
+  })
+  const adminIndexRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: '/',
+    beforeLoad: redirectAdminIndex,
+  })
+  const adminTournamentsRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: '/torneos',
+    component: screen(screens.adminTournaments ?? <p>torneos de la plataforma</p>),
+  })
+  const adminAccountsRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: '/cuentas',
+    component: screen(screens.adminAccounts ?? <p>cuentas de la plataforma</p>),
+  })
+  const adminAuditRoute = createRoute({
+    getParentRoute: () => adminRoute,
+    path: '/auditoria',
+    component: screen(screens.adminAudit ?? <p>auditoría de la plataforma</p>),
+  })
+
   const routeTree = rootRoute.addChildren([
     createRoute({ getParentRoute: () => rootRoute, path: '/', component: screen(screens.home) }),
     createRoute({
@@ -160,7 +197,12 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
       path: '/torneos/$slug/equipos/$teamId',
       component: screen(screens.publicTeam ?? <p>equipo público</p>),
     }),
-    createRoute({ getParentRoute: () => rootRoute, path: '/admin', component: screen(screens.admin) }),
+    adminRoute.addChildren([
+      adminIndexRoute,
+      adminTournamentsRoute,
+      adminAccountsRoute,
+      adminAuditRoute,
+    ]),
   ])
 
   const router = createRouter({

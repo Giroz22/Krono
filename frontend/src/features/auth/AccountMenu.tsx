@@ -171,12 +171,6 @@ export function AccountMenu({
 
             {signedIn ? (
               <>
-                <li>
-                  <Link to="/panel/ajustes" className="account-menu__item" onClick={() => close()}>
-                    <Settings aria-hidden className="icon" size={16} />
-                    Ajustes
-                  </Link>
-                </li>
                 {scope === 'site' ? (
                   <>
                     <li>
@@ -195,6 +189,15 @@ export function AccountMenu({
                     ) : null}
                   </>
                 ) : null}
+                {/* *Ajustes* va **al final de los destinos**, no primero: es configuración de la
+                    cuenta, y arriba de la lista competía con los destinos de trabajo como si
+                    fuera uno más. La salida sigue siendo la última pieza, detrás de su regla. */}
+                <li>
+                  <Link to="/panel/ajustes" className="account-menu__item" onClick={() => close()}>
+                    <Settings aria-hidden className="icon" size={16} />
+                    Ajustes
+                  </Link>
+                </li>
                 <li className="account-menu__sep">
                   <button
                     type="button"

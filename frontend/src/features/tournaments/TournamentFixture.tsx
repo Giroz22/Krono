@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { GripVertical, Maximize2, Minimize2 } from 'lucide-react'
+import { lockScroll } from '@/lib/scrollLock'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import {
   matchesQuery,
@@ -115,17 +116,18 @@ export function TournamentFixture({
     [positions],
   )
 
-  // Pantalla completa: el mismo lienzo, con todo el alto disponible y el fondo bloqueado.
+  // Pantalla completa: el mismo lienzo, con todo el alto disponible y el fondo bloqueado. El
+  // bloqueo se comparte con la ventana y el riel (`lib/scrollLock`): escribir `body.style.overflow`
+  // desde acá dejaba la página sin scroll cuando dos bloqueos se solapaban.
   useEffect(() => {
     if (!expanded) return
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const releaseScroll = lockScroll()
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') setExpanded(false)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
-      document.body.style.overflow = previous
+      releaseScroll()
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [expanded])

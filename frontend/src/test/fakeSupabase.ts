@@ -3,9 +3,10 @@
  *
  * No se invoca la base real: cada test declara qué devuelve cada tabla y cada RPC. El fake
  * entiende solo la forma de encadenado que usa la app (select/eq/neq/in/order/limit/update/
- * maybeSingle) y registra las escrituras para poder afirmarlas. También expone `channel`, un canal
- * de Realtime que se suscribe al instante: las pantallas que escuchan cambios se montan sin tocar
- * la red.
+ * maybeSingle) y registra las escrituras y las lecturas para poder afirmarlas: una interfaz que
+ * no debe consultar algo no se prueba con su resultado, se prueba con la lista de pedidos. También
+ * expone `channel`, un canal de Realtime que se suscribe al instante: las pantallas que escuchan
+ * cambios se montan sin tocar la red.
  */
 
 type Row = Record<string, unknown>
@@ -30,6 +31,12 @@ function normalize(response: TableResponse | undefined): { rows: Row[]; error: u
 
 export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
   const writes: { table: string; patch: Row }[] = []
+  /*
+   * Lecturas pedidas, en orden. No alcanza con mirar los resultados: una pantalla puede pedir una
+   * tabla y no mostrarla, y lo que hay que poder afirmar es que **no la pidió** (un apartado que no
+   * consulta los datos de otro).
+   */
+  const reads: { table: string }[] = []
   const rpcCalls: { name: string; args: unknown }[] = []
   const uploads: { bucket: string; path: string; file: unknown; options: unknown }[] = []
   const removals: { bucket: string; paths: string[] }[] = []
@@ -115,6 +122,7 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
 
   return {
     writes,
+    reads,
     rpcCalls,
     uploads,
     removals,
@@ -133,6 +141,7 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
     },
     removeChannel: async () => 'ok',
     from(table: string) {
+      reads.push({ table })
       return new FakeQuery(table, normalize(config.tables?.[table]))
     },
     rpc(name: string, args?: unknown) {

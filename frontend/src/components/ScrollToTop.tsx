@@ -8,10 +8,9 @@ const RETRIES = 40
  * Cada pantalla nueva arranca arriba.
  *
  * Antes la posición se recordaba por URL y volver a un torneo devolvía al punto donde se había
- * dejado. Se quitó a propósito: cambiar de sección dejaba la vista a mitad de la lista anterior y
- * lo que se quiere es empezar a leer desde el principio. Los cambios de sección dentro de un mismo
- * torneo no pasan por acá (solo se mira el `pathname`): los resuelve la propia pantalla, que deja
- * la barra de secciones arriba.
+ * dejado. Se quitó a propósito: lo que se quiere es empezar a leer desde el principio. Los cambios
+ * de sección dentro de un mismo torneo no pasan por acá (solo se mira el `pathname`): los resuelve
+ * la propia pantalla, que **no mueve la página** —la vista se queda donde estaba la persona—.
  *
  * Las pantallas cargan datos después de montarse, así que el `scrollTo` se reintenta unos cuadros:
  * sin eso cae sobre una página todavía corta y el navegador recorta a cero.

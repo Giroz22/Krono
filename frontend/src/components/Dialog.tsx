@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { lockScroll } from '@/lib/scrollLock'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -38,8 +39,9 @@ export function Dialog({
 
   useEffect(() => {
     opener.current = document.activeElement as HTMLElement | null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    // El bloqueo del fondo lo comparte con el riel y el fixture: se pide y se suelta, nunca se
+    // escribe `body.style.overflow` desde acá (ver `lib/scrollLock`).
+    const releaseScroll = lockScroll()
 
     // El foco entra en el primer control de la ventana, no en el fondo.
     const frame = requestAnimationFrame(() => {
@@ -75,7 +77,7 @@ export function Dialog({
     return () => {
       cancelAnimationFrame(frame)
       document.removeEventListener('keydown', onKeyDown)
-      document.body.style.overflow = previousOverflow
+      releaseScroll()
       opener.current?.focus()
     }
   }, [])

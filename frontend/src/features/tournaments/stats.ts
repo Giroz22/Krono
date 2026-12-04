@@ -66,12 +66,63 @@ export function rankPlayers(
       }
     })
     .filter((row) => row.value > 0)
-    .sort(
-      (a, b) =>
-        b.value - a.value ||
-        (a.player.last_name ?? '').localeCompare(b.player.last_name ?? '', 'es'),
+    .sort((a, b) => compareRanking(a.value, b.value, a.player, b.player))
+    .slice(0, limit)
+}
+
+/** Una fila de disciplina: las faltas y las expulsiones de un deportista, en una sola tabla. */
+export type DisciplineRow = {
+  player: Player
+  teamName: string
+  fouls: number
+  expulsions: number
+}
+
+/**
+ * Disciplina del torneo: faltas y expulsiones juntas.
+ *
+ * Son el mismo hecho con distinta gravedad, así que no necesitan dos rankings casi idénticos: una
+ * tabla con las dos columnas dice quién se lleva el partido por delante y de qué manera. Ordena
+ * por el total de infracciones —y a igualdad, por apellido— y deja afuera a quien no tiene
+ * ninguna, igual que los demás rankings.
+ */
+export function rankDiscipline(
+  players: Player[],
+  stats: PlayerStats[],
+  teams: { id: string; name: string }[],
+  limit = 5,
+): DisciplineRow[] {
+  const teamName = new Map(teams.map((team) => [team.id, team.name]))
+
+  return players
+    .map((player) => {
+      const row = stats.find((candidate) => candidate.player_id === player.id)
+      return {
+        player,
+        teamName: teamName.get(player.team_id) ?? 'Sin equipo',
+        fouls: row?.fouls ?? 0,
+        expulsions: row?.expulsions ?? 0,
+      }
+    })
+    .filter((row) => row.fouls + row.expulsions > 0)
+    .sort((a, b) =>
+      compareRanking(a.fouls + a.expulsions, b.fouls + b.expulsions, a.player, b.player),
     )
     .slice(0, limit)
+}
+
+/** Mayor primero; a igualdad, apellido (y nombre) en castellano. Vacíos al final de su grupo. */
+function compareRanking(
+  aValue: number,
+  bValue: number,
+  aPlayer: Player,
+  bPlayer: Player,
+): number {
+  if (aValue !== bValue) return bValue - aValue
+  return `${aPlayer.last_name ?? ''} ${aPlayer.first_name}`.localeCompare(
+    `${bPlayer.last_name ?? ''} ${bPlayer.first_name}`,
+    'es',
+  )
 }
 
 /** Valla menos vencida: primero el que menos goles recibió, y a igualdad el que más convirtió. */
@@ -79,11 +130,16 @@ export function bestDefense(
   teams: { id: string; name: string }[],
   stats: TeamStats[],
   limit = 5,
-): { name: string; against: number; goalsFor: number }[] {
+): { id: string; name: string; against: number; goalsFor: number }[] {
   return teams
     .map((team) => {
       const row = stats.find((candidate) => candidate.team_id === team.id)
-      return { name: team.name, against: row?.goals_against ?? 0, goalsFor: row?.goals_for ?? 0 }
+      return {
+        id: team.id,
+        name: team.name,
+        against: row?.goals_against ?? 0,
+        goalsFor: row?.goals_for ?? 0,
+      }
     })
     .sort((a, b) => a.against - b.against || b.goalsFor - a.goalsFor)
     .slice(0, limit)

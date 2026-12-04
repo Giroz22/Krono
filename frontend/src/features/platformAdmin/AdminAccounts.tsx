@@ -146,7 +146,9 @@ export function AdminAccounts({ currentProfileId }: { currentProfileId: string }
               <th scope="col">Cuenta</th>
               <th scope="col">Alta</th>
               <th scope="col">Confirmación</th>
-              <th scope="col">Torneos propios</th>
+              {/* «Torneos» y no «Torneos propios»: el dato es una cifra y el rótulo largo se partía
+                  en dos renglones, dejando la fila de encabezados más alta que el resto. */}
+              <th scope="col">Torneos</th>
               <th scope="col">Rol</th>
               <th scope="col" className="cell-end">
                 Acciones
@@ -234,7 +236,7 @@ function AccountRows(props: {
         <td data-label="Confirmación">
           {account.email_confirmed_at ? 'Confirmada' : 'Sin confirmar'}
         </td>
-        <td data-label="Torneos propios" className="cell-num">
+        <td data-label="Torneos" className="cell-num">
           {tournamentCount}
         </td>
         <td data-label="Rol">

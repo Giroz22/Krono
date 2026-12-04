@@ -9,15 +9,19 @@ import { matchesOverviewQuery, type MatchOverview } from './overview'
 import { teamsQuery } from './teams'
 
 /**
- * Partidos del torneo: la lista completa. Cada fila lleva a la página del partido, donde la mesa lo
- * opera; el marcador y el reloj se ven ya en la lista.
+ * Partidos del torneo: la tabla completa. Cada fila lleva a la página del partido, donde la mesa lo
+ * opera; el marcador y el reloj se ven ya en la tabla.
  *
- * Por ahora muestra lo que la base ya sabe: quién juega, en qué ronda, si está programado y —cuando
- * la mesa lo cargue— el resultado. El reloj y el marcador se refrescan por Realtime: la lista escucha
- * los cambios del torneo en vez de consultar cada segundo (`docs/SCOPE-V1.md` §4.0).
+ * Es una tabla y no una lista de renglones: cada columna dice qué dato se está mirando —el cruce, la
+ * fase, el marcador, el estado y el horario—, que es lo que se compara de un partido a otro. El
+ * dato principal de la fila es el enlace a su página, la única salida de la fila.
+ *
+ * Muestra lo que la base ya sabe: quién juega, en qué ronda, si está programado y —cuando la mesa
+ * lo cargue— el resultado. El reloj y el marcador se refrescan por Realtime: la tabla escucha los
+ * cambios del torneo en vez de consultar cada segundo (`docs/SCOPE-V1.md` §4.0).
  *
  * Mientras hay un partido corriendo, el reloj de esa fila **interpola** entre muestras igual que el
- * tablero: si no, la lista y la franja *En vivo* de la ficha pública mostrarían dos tiempos distintos
+ * tablero: si no, la tabla y la franja *En vivo* de la ficha pública mostrarían dos tiempos distintos
  * del mismo partido.
  */
 export function TournamentMatches({
@@ -91,58 +95,91 @@ export function TournamentMatches({
           Todavía no hay partidos: se generan con el fixture.
         </p>
       ) : (
-        <ul className="mt-2">
-          {ordered.map((match) => {
-            const running = match.clock_state === 'running'
-            const played =
-              (match.home_score ?? 0) + (match.away_score ?? 0) > 0 || match.clock_state === 'finished'
-            const content = (
-              <>
-                <span className="truncate">
-                  {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
-                  {side(match, 'away')}
-                </span>
-                {/* Marcador y reloj cuando hay algo que contar; si no, la fecha programada. */}
-                {/* En pantalla chica el marcador y el horario bajan a su propio renglón: es la única
-                    forma de que el cruce se lea entero. */}
-                <span className="row-button__meta flex basis-full flex-wrap items-center gap-3 sm:basis-auto">
-                  {played ? (
-                    <span className="tabular-nums text-frost">
-                      {match.home_score} — {match.away_score}
-                    </span>
-                  ) : null}
-                  {running || match.clock_state === 'paused' ? (
-                    <span className="tabular-nums text-gold">
-                      {clockLabel(rowElapsed(match, sampledAt, now))}
-                    </span>
-                  ) : null}
-                  <span>{scheduleLabel(match)}</span>
-                </span>
-              </>
-            )
-            return (
-              <li key={match.id} className="border-b border-emerald/10 last:border-b-0">
-                {scope === 'public' ? (
-                  <Link
-                    to="/torneos/$slug/partidos/$matchId"
-                    params={{ slug, matchId: match.id }}
-                    className="row-button flex-wrap"
-                  >
-                    {content}
-                  </Link>
-                ) : (
-                  <Link
-                    to="/panel/torneos/$slug/partidos/$matchId"
-                    params={{ slug, matchId: match.id }}
-                    className="row-button flex-wrap"
-                  >
-                    {content}
-                  </Link>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        <div className="panel mt-3 overflow-hidden">
+          <table className="data-table data-table--stack data-table--center">
+            <caption className="sr-only">
+              Partidos del torneo con su fase, marcador, estado y horario
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" className="cell-lead">
+                  Partido
+                </th>
+                <th scope="col">Fase</th>
+                <th scope="col" className="cell-num cell-end">
+                  Marcador
+                </th>
+                <th scope="col">Estado</th>
+                <th scope="col">Horario</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ordered.map((match) => {
+                const live = match.clock_state === 'running' || match.clock_state === 'paused'
+                const played =
+                  (match.home_score ?? 0) + (match.away_score ?? 0) > 0 ||
+                  match.clock_state === 'finished'
+                const pair = (
+                  <>
+                    {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
+                    {side(match, 'away')}
+                  </>
+                )
+                return (
+                  <tr key={match.id}>
+                    <th scope="row" className="cell-lead">
+                      {scope === 'public' ? (
+                        <Link
+                          to="/torneos/$slug/partidos/$matchId"
+                          params={{ slug, matchId: match.id }}
+                          className="table-lead-link row-link"
+                        >
+                          {pair}
+                        </Link>
+                      ) : (
+                        <Link
+                          to="/panel/torneos/$slug/partidos/$matchId"
+                          params={{ slug, matchId: match.id }}
+                          className="table-lead-link row-link"
+                        >
+                          {pair}
+                        </Link>
+                      )}
+                    </th>
+                    <td data-label="Fase">{stageLabel(match, lastRound)}</td>
+                    {/* Marcador solo cuando hay algo que contar; si no, la raya del dato vacío. */}
+                    <td data-label="Marcador" className="cell-num cell-end">
+                      {played ? (
+                        <span className="text-frost">
+                          {match.home_score} — {match.away_score}
+                        </span>
+                      ) : (
+                        <span className="text-frost-dim">—</span>
+                      )}
+                    </td>
+                    <td data-label="Estado">
+                      {live ? (
+                        <span className="flex items-baseline gap-2">
+                          <span className="text-frost">
+                            {match.clock_state === 'running' ? 'En juego' : 'Pausa'}
+                          </span>
+                          <span className="tabular-nums text-gold">
+                            {clockLabel(rowElapsed(match, sampledAt, now))}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="text-frost-dim">
+                          {match.clock_state === 'finished' ? 'Finalizado' : 'Programado'}
+                        </span>
+                      )}
+                    </td>
+                    <td data-label="Horario">{scheduleLabel(match)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
     </section>
@@ -160,6 +197,23 @@ function phaseLabel(match: MatchOverview): string {
   if (match.phase === 'group') return 'Grupos'
   if (match.phase === 'playoff') return 'Playoff'
   return 'Todos contra todos'
+}
+
+/** Fase y ronda en una celda: `Grupo A · Fecha 2`, `Playoff · Semifinal 1`, `Playoff · Final`. */
+function stageLabel(match: MatchOverview, lastRound: number): string {
+  if (match.phase === 'playoff') {
+    if (match.round === lastRound) return 'Playoff · Final'
+    if (match.round === lastRound - 1) return `Playoff · Semifinal ${match.slot}`
+    if (match.round === lastRound - 2) return `Playoff · Cuarto ${match.slot}`
+    return `Playoff · Ronda ${match.round}`
+  }
+  const phase =
+    match.phase === 'group'
+      ? match.group_name
+        ? `Grupo ${match.group_name}`
+        : 'Grupos'
+      : 'Todos contra todos'
+  return `${phase} · Fecha ${match.round}`
 }
 
 /** Nombre corto del cruce, para citarlo desde el partido siguiente. */

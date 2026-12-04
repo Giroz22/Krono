@@ -162,13 +162,13 @@ describe('menú de cuenta del encabezado', () => {
       expect(screen.getByRole('heading', { name: 'Ajustes de la cuenta' })).toBeInTheDocument()
     })
 
-    // La navegación no se rearmó: siguió a la ruta y *Ajustes* no es un destino del riel, así que
-    // ninguna fila queda marcada.
+    // La navegación no se rearmó: siguió a la ruta y *Ajustes* no es un destino del `nav` —su
+    // atajo vive al pie del riel, fuera de la lista— así que ninguna fila queda marcada.
     const nav = screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })
     expect(nav.querySelectorAll('[aria-current="page"]')).toHaveLength(0)
     expect(screen.getByRole('link', { name: 'Torneos' })).not.toHaveAttribute('aria-current')
     // El menú se cerró al navegar: no queda abierto sobre la pantalla nueva.
-    expect(screen.queryByRole('link', { name: 'Ajustes' })).not.toBeInTheDocument()
+    expect(document.querySelector('.account-menu')).toBeNull()
   })
 
   it('Administración solo está en el menú de una sesión administradora', async () => {

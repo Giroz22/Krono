@@ -1,18 +1,15 @@
-import { Link } from '@tanstack/react-router'
-import { ArrowLeft } from 'lucide-react'
+import { BackButton } from '@/components/BackButton'
 
 /**
  * Vuelta al apartado de torneos desde una pantalla hija (alta o detalle).
  *
  * El riel ya lleva a `Torneos`, pero en pantalla angosta está cerrado y en el detalle hace
- * falta una salida visible: es un enlace discreto, con el alto táctil del sistema, no un botón
- * que compita con la acción dominante de la pantalla.
+ * falta una salida visible: es la flecha del sistema —icono solo, 44 px, nombre accesible—, no un
+ * botón de texto que compita con la acción dominante de la pantalla. Vuelve a la página anterior
+ * y, sin historial, al listado de torneos.
+ *
+ * El nombre del archivo y del componente se mantienen: las pantallas del torneo lo importan así.
  */
 export function BackToTournaments() {
-  return (
-    <Link to="/panel" className="link-quiet inline-flex min-h-[44px] items-center gap-1.5 text-sm">
-      <ArrowLeft aria-hidden className="icon" size={14} />
-      Torneos
-    </Link>
-  )
+  return <BackButton fallback={{ to: '/panel' }} />
 }

@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate, type LinkProps } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  ChevronLeft,
+  ImagePlus,
   Pencil,
   Shield,
   Trash2,
@@ -12,12 +12,19 @@ import {
 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
+import { BackButton } from '@/components/BackButton'
 import { BannerHeader } from '@/components/BannerHeader'
 import { TextField } from '@/components/FormField'
 import { ImageUpload } from '@/components/ImageUpload'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { StatusChip } from '@/components/StatusChip'
-import { mediaUrl, MEDIA_BUCKETS, type MediaBucket } from '@/lib/media'
+import {
+  imageFileError,
+  mediaUrl,
+  uploadImage,
+  MEDIA_BUCKETS,
+  type MediaBucket,
+} from '@/lib/media'
 import { teamRoleLabel } from '@/lib/labels'
 import { deleteTeam } from '@/features/tournaments/teams'
 import {
@@ -45,7 +52,15 @@ import {
  *
  * El equipo se edita acá y no en una ventana: el banner, la foto y el plantel no entran en un
  * diálogo, y tener el editor en la lista y en la página sería dos piezas para la misma función.
+ *
+ * La cabecera sigue la ficha del deportista —`routes/panel-player.tsx`—: el lápiz del banner en el
+ * borde superior de la foto y la foto del equipo con su broche de edición encima. El plantel se lee
+ * como tabla, no como una lista de renglones.
  */
+
+/** La foto del equipo es un logo, no un banner de cabecera: 2 MiB alcanzan y sobran. */
+const TEAM_PHOTO_MAX_BYTES = 2 * 1024 * 1024
+
 export function TeamScreen({
   teamId,
   scope,
@@ -70,6 +85,7 @@ export function TeamScreen({
   const notice = useFeedback()
   const [renaming, setRenaming] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
 
   const role = mine.data?.find((row) => row.id === teamId)?.my_role ?? null
   const manages = scope === 'panel' && canManageTeam(role)
@@ -82,37 +98,16 @@ export function TeamScreen({
 
   const slug = tournament.data?.slug
 
-  const back = slug ? (
-    scope === 'panel' ? (
-      <Link
-        to="/panel/torneos/$slug"
-        params={{ slug }}
-        search={{ seccion: 'equipos' }}
-        className="link-quiet inline-flex items-center gap-1.5 text-sm"
-      >
-        <ChevronLeft aria-hidden className="icon" size={14} />
-        Volver al torneo
-      </Link>
-    ) : (
-      <Link
-        to="/torneos/$slug"
-        params={{ slug }}
-        search={{ seccion: 'equipos' }}
-        className="link-quiet inline-flex items-center gap-1.5 text-sm"
-      >
-        <ChevronLeft aria-hidden className="icon" size={14} />
-        Volver al torneo
-      </Link>
-    )
-  ) : (
-    <Link
-      to={scope === 'panel' ? '/panel/equipos' : '/'}
-      className="link-quiet inline-flex items-center gap-1.5 text-sm"
-    >
-      <ChevronLeft aria-hidden className="icon" size={14} />
-      {scope === 'panel' ? 'Volver a equipos' : 'Volver al inicio'}
-    </Link>
-  )
+  // La vuelta del equipo: al torneo del que salió —en su pestaña *Equipos*— o, si todavía no se
+  // sabe de qué torneo es, al listado / portada que corresponde a cada superficie.
+  const backFallback: LinkProps = slug
+    ? scope === 'panel'
+      ? { to: '/panel/torneos/$slug', params: { slug }, search: { seccion: 'equipos' } }
+      : { to: '/torneos/$slug', params: { slug }, search: { seccion: 'equipos' } }
+    : scope === 'panel'
+      ? { to: '/panel/equipos' }
+      : { to: '/' }
+  const back = <BackButton fallback={backFallback} />
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: teamQuery(teamId).queryKey })
@@ -150,15 +145,30 @@ export function TeamScreen({
       }),
   })
 
+  // Imágenes que ya tienen su archivo arriba: el banner del equipo y la foto de cada deportista.
   const saveImage = useMutation({
     mutationFn: async (input: { bucket: MediaBucket; ownerId: string; path: string }) => {
-      if (input.bucket === MEDIA_BUCKETS.teamPhoto) return setTeamPhoto(input.ownerId, input.path)
       if (input.bucket === MEDIA_BUCKETS.teamBanner) return setTeamBanner(input.ownerId, input.path)
       return setPlayerPhoto(input.ownerId, input.path)
     },
     onSuccess: () => {
       invalidate()
       notice.announce({ tone: 'success', message: 'Guardamos la imagen.' })
+    },
+    onError: (failure) => notice.announce({ tone: 'error', message: mediaErrorMessage(failure) }),
+  })
+
+  /**
+   * La foto del equipo: el broche sobre la foto entrega el archivo, no una ruta. Subirlo y guardar
+   * la ruta es la misma operación, así que el estado de subida y el error son uno solo.
+   */
+  const saveTeamPhoto = useMutation({
+    mutationFn: async (file: File) => {
+      await setTeamPhoto(teamId, await uploadImage(MEDIA_BUCKETS.teamPhoto, teamId, file))
+    },
+    onSuccess: () => {
+      invalidate()
+      notice.announce({ tone: 'success', message: 'Guardamos la foto.' })
     },
     onError: (failure) => notice.announce({ tone: 'error', message: mediaErrorMessage(failure) }),
   })
@@ -233,67 +243,139 @@ export function TeamScreen({
 
   return (
     <div>
-      <BannerHeader bucket={MEDIA_BUCKETS.teamBanner} path={data.banner_path} top={back}>
-      <div className="mt-4">
+      {/* La franja del equipo. El lápiz es la imagen del banner y vive en el borde superior, igual
+          que en la ficha del deportista; la foto se cambia desde su propio broche. */}
+      <BannerHeader
+        bucket={MEDIA_BUCKETS.teamBanner}
+        path={data.banner_path}
+        top={back}
+        topEnd={
+          editable ? (
+            <ImageUpload
+              compact
+              icon={Pencil}
+              bucket={MEDIA_BUCKETS.teamBanner}
+              ownerId={teamId}
+              label="Cambiar la imagen del equipo"
+              actionLabel="Banner"
+              onUploaded={(path) =>
+                saveImage.mutateAsync({
+                  bucket: MEDIA_BUCKETS.teamBanner,
+                  ownerId: teamId,
+                  path,
+                })
+              }
+              onError={(message) => notice.announce({ tone: 'error', message })}
+            />
+          ) : null
+        }
+      >
         <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
-      </div>
 
-        <div className="mt-4">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-            <div className="flex min-w-0 items-center gap-4">
-              {/* La foto aparece cuando existe: un círculo con una inicial no dice nada del equipo. */}
+        <header className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-4 sm:flex-nowrap">
+          {/* La foto aparece cuando existe: un círculo con una inicial no dice nada del equipo. Sin
+              foto, el marco es el lugar donde se toca para ponerla —y no se dibuja si nadie puede
+              hacerlo—. */}
+          {photo || editable ? (
+            <div className="relative flex-none">
               {photo ? (
                 <img
                   src={photo}
                   alt=""
                   aria-hidden
-                  className="h-16 w-16 flex-none rounded-2xl object-cover"
+                  className="h-24 w-24 rounded-2xl object-cover"
                 />
+              ) : (
+                <span
+                  aria-hidden
+                  className="block h-24 w-24 rounded-2xl border border-emerald/20 bg-emerald/10"
+                />
+              )}
+              {editable ? (
+                <>
+                  <input
+                    ref={photoInput}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    aria-label="Cambiar la foto del equipo"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      event.target.value = ''
+                      if (!file) return
+                      const problem = imageFileError(file, TEAM_PHOTO_MAX_BYTES)
+                      if (problem) {
+                        notice.announce({ tone: 'error', message: problem })
+                        return
+                      }
+                      saveTeamPhoto.mutate(file)
+                    }}
+                  />
+                  {/* El broche va **sobre** la foto: suelta al pie del encabezado era un icono
+                      huérfano sin nada a lo que pertenecer. */}
+                  <button
+                    type="button"
+                    className="icon-action absolute -bottom-1 -right-1 rounded-full bg-emerald/15"
+                    aria-label="Cambiar la foto del equipo"
+                    title="Cambiar la foto del equipo"
+                    disabled={saveTeamPhoto.isPending}
+                    aria-busy={saveTeamPhoto.isPending}
+                    onClick={() => photoInput.current?.click()}
+                  >
+                    <ImagePlus aria-hidden className="icon" size={14} />
+                  </button>
+                </>
               ) : null}
-              <h1 className="screen-title rise min-w-0">{data.name}</h1>
             </div>
+          ) : null}
 
-            {editable && !renaming ? (
-              <button
-                type="button"
-                className="icon-action"
-                aria-label="Editar equipo"
-                title="Editar equipo"
-                onClick={() => setRenaming(true)}
-              >
-                <Pencil aria-hidden className="icon" size={16} />
-              </button>
-            ) : null}
+          <div className="min-w-0">
+            <h1 className="screen-title rise min-w-0">{data.name}</h1>
+
+            {/* Línea de datos: icono + valor, sin rótulos que repitan lo que el icono ya dice. */}
+            <ul className="rise mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <li className="flex items-center gap-2 text-sm text-frost-dim">
+                <Users aria-hidden className="icon shrink-0" size={16} />
+                {squad.length} {squad.length === 1 ? 'deportista' : 'deportistas'}
+              </li>
+              {role ? (
+                <li className="flex items-center gap-2 text-sm text-frost-dim">
+                  <Shield aria-hidden className="icon shrink-0" size={16} />
+                  {teamRoleLabel(role)}
+                </li>
+              ) : null}
+              {tournament.data ? (
+                <li className="flex items-center gap-2 text-sm text-frost-dim">
+                  <Trophy aria-hidden className="icon shrink-0" size={16} />
+                  <Link
+                    to={scope === 'panel' ? '/panel/torneos/$slug' : '/torneos/$slug'}
+                    params={{ slug: tournament.data.slug }}
+                    search={{ seccion: 'equipos' }}
+                    className="link-quiet"
+                  >
+                    {tournament.data.name}
+                  </Link>
+                  <StatusChip status={tournament.data.status} />
+                </li>
+              ) : null}
+              {/* El nombre se corrige desde la línea de datos, como los ajustes del torneo: el
+                  borde superior de la foto ya es del banner y dos lápices juntos no se distinguen.
+                  Dice qué renombra: lejos del nombre, «Renombrar» solo no alcanza. */}
+              {editable && !renaming ? (
+                <li>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 text-sm text-frost-dim transition-colors hover:text-frost"
+                    onClick={() => setRenaming(true)}
+                  >
+                    <Pencil aria-hidden className="icon shrink-0" size={16} />
+                    Renombrar el equipo
+                  </button>
+                </li>
+              ) : null}
+            </ul>
           </div>
-
-          {/* Línea de datos: icono + valor, sin rótulos que repitan lo que el icono ya dice. */}
-          <ul className="rise mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <li className="flex items-center gap-2 text-sm text-frost-dim">
-              <Users aria-hidden className="icon shrink-0" size={16} />
-              {squad.length} {squad.length === 1 ? 'deportista' : 'deportistas'}
-            </li>
-            {role ? (
-              <li className="flex items-center gap-2 text-sm text-frost-dim">
-                <Shield aria-hidden className="icon shrink-0" size={16} />
-                {teamRoleLabel(role)}
-              </li>
-            ) : null}
-            {tournament.data ? (
-              <li className="flex items-center gap-2 text-sm text-frost-dim">
-                <Trophy aria-hidden className="icon shrink-0" size={16} />
-                <Link
-                  to={scope === 'panel' ? '/panel/torneos/$slug' : '/torneos/$slug'}
-                  params={{ slug: tournament.data.slug }}
-                  search={{ seccion: 'equipos' }}
-                  className="link-quiet"
-                >
-                  {tournament.data.name}
-                </Link>
-                <StatusChip status={tournament.data.status} />
-              </li>
-            ) : null}
-          </ul>
-        </div>
+        </header>
       </BannerHeader>
 
       {renaming && editable ? (
@@ -303,32 +385,6 @@ export function TeamScreen({
           onSave={(name) => saveName.mutate(name)}
           onCancel={() => setRenaming(false)}
         />
-      ) : null}
-
-      {editable ? (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <ImageUpload
-            bucket={MEDIA_BUCKETS.teamPhoto}
-            ownerId={teamId}
-            label="Foto del equipo"
-            actionLabel={data.photo_path ? 'Cambiar foto' : 'Agregar foto'}
-            maxBytes={2 * 1024 * 1024}
-            onUploaded={(path) =>
-              saveImage.mutateAsync({ bucket: MEDIA_BUCKETS.teamPhoto, ownerId: teamId, path })
-            }
-            onError={(message) => notice.announce({ tone: 'error', message })}
-          />
-          <ImageUpload
-            bucket={MEDIA_BUCKETS.teamBanner}
-            ownerId={teamId}
-            label="Banner del equipo"
-            actionLabel={data.banner_path ? 'Cambiar banner' : 'Agregar banner'}
-            onUploaded={(path) =>
-              saveImage.mutateAsync({ bucket: MEDIA_BUCKETS.teamBanner, ownerId: teamId, path })
-            }
-            onError={(message) => notice.announce({ tone: 'error', message })}
-          />
-        </div>
       ) : null}
 
       <section aria-labelledby="equipo-plantel" className="mt-10">
@@ -344,26 +400,111 @@ export function TeamScreen({
             Todavía no hay deportistas en este equipo.
           </p>
         ) : (
-          <ul className="mt-2">
-            {squad.map((player) => (
-              <SquadRow
-                key={player.id}
-                player={player}
-                editable={editable}
-                onSaveCap={(capNumber) =>
-                  saveCap.mutate({ playerId: player.id, capNumber })
-                }
-                onPhoto={(path) =>
-                  saveImage.mutateAsync({
-                    bucket: MEDIA_BUCKETS.playerPhoto,
-                    ownerId: player.id,
-                    path,
-                  })
-                }
-                onError={(message) => notice.announce({ tone: 'error', message })}
-              />
-            ))}
-          </ul>
+          <div className="panel mt-3 overflow-hidden">
+            <table className="data-table data-table--stack">
+              <caption className="sr-only">
+                Plantel del equipo con el gorro y la capitanía de cada deportista
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="cell-lead">
+                    Deportista
+                  </th>
+                  <th scope="col" className="w-20 cell-num cell-end">
+                    Gorro
+                  </th>
+                  {editable ? (
+                    <th scope="col" className="w-16 cell-end">
+                      Foto
+                    </th>
+                  ) : null}
+                </tr>
+              </thead>
+              <tbody>
+                {squad.map((player) => {
+                  const name = playerName(player)
+                  return (
+                    <tr key={player.id}>
+                      <th scope="row" className="cell-lead">
+                        <span className="flex items-center gap-3">
+                          <Avatar
+                            name={name}
+                            path={player.photo_path}
+                            bucket={MEDIA_BUCKETS.playerPhoto}
+                            size={32}
+                            alt=""
+                          />
+                          {/* La fila lleva a la ficha en el panel. En el público no hay ficha a la
+                              que ir —esa ruta vive en el panel— y el nombre se lee como un dato,
+                              sin invitar a tocar. */}
+                          {scope === 'panel' && slug ? (
+                            <Link
+                              to="/panel/torneos/$slug/jugadores/$playerId"
+                              params={{ slug, playerId: player.id }}
+                              className="table-lead-link row-link"
+                            >
+                              {name}
+                            </Link>
+                          ) : (
+                            <span className="table-lead-link table-lead-link--static">
+                              {name}
+                            </span>
+                          )}
+                          {player.is_captain || player.is_vice_captain ? (
+                            <span className="player-badge">
+                              {player.is_captain ? 'C' : 'V'}
+                              <span className="sr-only">
+                                {player.is_captain ? 'Capitán' : 'Vicecapitán'}
+                              </span>
+                            </span>
+                          ) : null}
+                        </span>
+                      </th>
+                      <td data-label="Gorro" className="cell-num cell-end">
+                        {editable ? (
+                          <span className="row-link-raise inline-flex">
+                            <CapField
+                              player={player}
+                              name={name}
+                              onSave={(capNumber) =>
+                                saveCap.mutate({ playerId: player.id, capNumber })
+                              }
+                            />
+                          </span>
+                        ) : (
+                          <span className="player-row__cap">{player.cap_number}</span>
+                        )}
+                      </td>
+                      {editable ? (
+                        <td data-label="Foto" className="cell-end">
+                          <span className="row-link-raise inline-flex">
+                            <ImageUpload
+                              bucket={MEDIA_BUCKETS.playerPhoto}
+                              ownerId={player.id}
+                              label={`Foto de ${name}`}
+                              actionLabel="Foto"
+                              compact
+                              maxBytes={TEAM_PHOTO_MAX_BYTES}
+                              onUploaded={(path) =>
+                                saveImage.mutateAsync({
+                                  bucket: MEDIA_BUCKETS.playerPhoto,
+                                  ownerId: player.id,
+                                  path,
+                                })
+                              }
+                              onError={(message) =>
+                                notice.announce({ tone: 'error', message })
+                              }
+                            />
+                          </span>
+                        </td>
+                      ) : null}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -444,63 +585,9 @@ function RenameForm({
   )
 }
 
-/** Una fila del plantel: el gorro, la cara y el nombre. Editable cuando el rol lo permite. */
-function SquadRow({
-  player,
-  editable,
-  onSaveCap,
-  onPhoto,
-  onError,
-}: {
-  player: Player
-  editable: boolean
-  onSaveCap: (capNumber: number) => void
-  onPhoto: (path: string) => Promise<void>
-  onError: (message: string) => void
-}) {
-  const name = `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`
-
-  return (
-    <li className="player-row">
-      {editable ? (
-        <CapField player={player} name={name} onSave={onSaveCap} />
-      ) : (
-        <span className="player-row__cap">{player.cap_number}</span>
-      )}
-
-      <Avatar
-        name={name}
-        path={player.photo_path}
-        bucket={MEDIA_BUCKETS.playerPhoto}
-        size={32}
-        alt=""
-      />
-
-      <span className="player-row__name">{name}</span>
-
-      {player.is_captain || player.is_vice_captain ? (
-        <span className="player-badge">
-          {player.is_captain ? 'C' : 'V'}
-          <span className="sr-only">
-            {player.is_captain ? 'Capitán' : 'Vicecapitán'}
-          </span>
-        </span>
-      ) : null}
-
-      {editable ? (
-        <ImageUpload
-          bucket={MEDIA_BUCKETS.playerPhoto}
-          ownerId={player.id}
-          label={`Foto de ${name}`}
-          actionLabel="Foto"
-          compact
-          maxBytes={2 * 1024 * 1024}
-          onUploaded={onPhoto}
-          onError={onError}
-        />
-      ) : null}
-    </li>
-  )
+/** Nombre del deportista en una línea: el segundo apellido se suma solo cuando existe. */
+function playerName(player: Player): string {
+  return `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`
 }
 
 /**

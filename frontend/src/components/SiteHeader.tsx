@@ -13,10 +13,10 @@ import { SessionEntry } from '@/features/auth/SessionEntry'
  * a `Panel` y `Admin` ya no viven acá: con una sola puerta de cuenta no se duplica la navegación,
  * y la sección activa se marca en el riel y en el contenido.
  *
- * En el área privada de escritorio el encabezado **no existe**: la marca, el control del riel, la
- * apariencia y la cuenta viven en el riel. Abajo de 1024 px vuelve, reducido al control y la
- * marca (`brand`, `end={false}`): el riel está fuera de pantalla y alguien tiene que abrirlo, y
- * lo que se elige o se administra cabe en el riel.
+ * En el área privada este encabezado **no se dibuja en ningún ancho**: ahí la barra de arriba la
+ * pone `PanelTopBar`, que en pantalla angosta junta el control del riel, la marca y la persona en
+ * una sola fila. `brand` y `end` quedan como variantes de la pieza para cuando un área necesite
+ * esconder una de sus zonas.
  *
  * Las pantallas de acceso (AuthShell) quedan fuera: ahí el encabezado compite con el formulario,
  * que es la única tarea de esas rutas.
@@ -36,7 +36,7 @@ export function SiteHeader({
   nav?: ReactNode
   /** Con el riel expandido o minimizado la marca vive en el riel, no acá. */
   brand?: boolean
-  /** Falso en el área privada de pantalla angosta: la apariencia y la cuenta viven en el riel. */
+  /** Falso cuando la apariencia y la cuenta viven en otra pieza (la barra del área privada). */
   end?: boolean
 }) {
   return (

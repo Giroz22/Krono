@@ -1,18 +1,22 @@
 import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronRight, Plus, Users } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { Avatar } from '@/components/Avatar'
 import { TextField } from '@/components/FormField'
-import { createTeam, teamsQuery, type CreateTeamInput, type Team } from './teams'
+import { MEDIA_BUCKETS } from '@/lib/media'
+import { createTeam, teamsQuery, type CreateTeamInput } from './teams'
 import { playersQuery } from './players'
 
 /**
- * Equipos del torneo: una fila por equipo, y la fila abre la página del equipo.
+ * Equipos del torneo: una tabla con una fila por equipo, y el nombre es la puerta a su página.
  *
- * Acá ya no hay ventana: el equipo tiene banner, foto y plantel, y eso no entra en un diálogo. La
- * lista solo agrega equipos —el alta en el lugar, para no salir de la pestaña— y delega todo lo
- * demás a `/panel/equipos/$teamId` o a su versión pública, que son la misma pantalla.
+ * La tabla dice qué dato se está mirando —foto, equipo, su capitán y el tamaño del plantel—, que es
+ * lo que se compara al armar la grilla del torneo. Acá ya no hay ventana: el equipo tiene banner, foto y
+ * plantel, y eso no entra en un diálogo. La tabla solo agrega equipos —el alta en el lugar, para no
+ * salir de la pestaña— y delega todo lo demás a `/panel/equipos/$teamId` o a su versión pública, que
+ * son la misma pantalla.
  *
  * `scope` es lo único que distingue las dos: el panel abre la página editable según el rol y el
  * público abre la de solo lectura. La RLS decide qué se puede, no la pantalla.
@@ -37,8 +41,15 @@ export function TournamentTeams({
 
   const teams = query.data ?? []
   const squadSize = new Map<string, number>()
+  const captains = new Map<string, string>()
   for (const player of players.data ?? []) {
     squadSize.set(player.team_id, (squadSize.get(player.team_id) ?? 0) + 1)
+    if (player.is_captain) {
+      captains.set(
+        player.team_id,
+        `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`,
+      )
+    }
   }
 
   function invalidate() {
@@ -101,48 +112,75 @@ export function TournamentTeams({
               Todavía no hay equipos.
             </p>
           ) : (
-            <ul className="mt-2">
-              {teams.map((team) => (
-                <li key={team.id} className="border-b border-emerald/10 last:border-b-0">
-                  {/* La fila entera es la puerta: el equipo tiene banner, foto y plantel. */}
-                  {scope === 'panel' ? (
-                    <Link
-                      to="/panel/equipos/$teamId"
-                      params={{ teamId: team.id }}
-                      className="row-button"
-                    >
-                      <TeamRow team={team} squad={squadSize.get(team.id) ?? 0} />
-                    </Link>
-                  ) : (
-                    <Link
-                      to="/torneos/$slug/equipos/$teamId"
-                      params={{ slug, teamId: team.id }}
-                      className="row-button"
-                    >
-                      <TeamRow team={team} squad={squadSize.get(team.id) ?? 0} />
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <div className="panel mt-3 overflow-hidden">
+              <table className="data-table data-table--stack data-table--center">
+                <caption className="sr-only">
+                  Equipos del torneo con su foto, su capitán y el tamaño del plantel
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="w-14">
+                      Foto
+                    </th>
+                    <th scope="col" className="cell-lead">
+                      Equipo
+                    </th>
+                    <th scope="col">Capitán</th>
+                    <th scope="col" className="cell-num cell-end">
+                      Plantel
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {teams.map((team) => (
+                    <tr key={team.id}>
+                      {/* La foto del equipo es cuadrada como en su ficha, y cae a las iniciales. */}
+                      <td data-label="Foto">
+                        <Avatar
+                          name={team.name}
+                          path={team.photo_path}
+                          bucket={MEDIA_BUCKETS.teamPhoto}
+                          alt=""
+                          className="rounded-lg"
+                        />
+                      </td>
+                      {/* El nombre es la puerta: el equipo tiene banner, foto y plantel. */}
+                      <th scope="row" className="cell-lead">
+                        {scope === 'panel' ? (
+                          <Link
+                            to="/panel/equipos/$teamId"
+                            params={{ teamId: team.id }}
+                            className="table-lead-link row-link"
+                          >
+                            {team.name}
+                          </Link>
+                        ) : (
+                          <Link
+                            to="/torneos/$slug/equipos/$teamId"
+                            params={{ slug, teamId: team.id }}
+                            className="table-lead-link row-link"
+                          >
+                            {team.name}
+                          </Link>
+                        )}
+                      </th>
+                      <td data-label="Capitán">
+                        {captains.get(team.id) ?? <span className="text-frost-dim">—</span>}
+                      </td>
+                      <td data-label="Plantel" className="cell-num cell-end">
+                        {squadSize.get(team.id) ?? 0}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
-  )
-}
-
-function TeamRow({ team, squad }: { team: Team; squad: number }) {
-  return (
-    <>
-      <span className="truncate">{team.name}</span>
-      <span className="row-button__meta">
-        {squad} {squad === 1 ? 'deportista' : 'deportistas'}
-      </span>
-      <ChevronRight aria-hidden className="icon row-button__chevron" size={16} />
-    </>
   )
 }
 
