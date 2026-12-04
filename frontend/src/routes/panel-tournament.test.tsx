@@ -275,6 +275,64 @@ describe('partidos de un torneo personalizado', () => {
     expect(row).toHaveTextContent('Personalizado · Fecha 1')
     expect(row).not.toHaveTextContent('Todos contra todos')
   })
+
+  it('el número del cruce y su origen se leen en la fila', async () => {
+    mocks.session = session
+    mocks.client = createFakeSupabase({
+      tables: {
+        my_tournaments: [{ ...tournament, format: 'custom' }],
+        profiles: [{ id: 'user-ana', display_name: 'Ana', locale: 'es' }],
+        platform_admins: [],
+        teams: [{ id: 'team-2', tournament_id: 't1', name: 'Delfines' }],
+        match_overview: [
+          {
+            id: 'match-7',
+            tournament_id: 't1',
+            clock_state: 'idle',
+            // El local ya se resolvió a un equipo; el visitante espera el 1º del Grupo A.
+            home_team_id: 'team-2',
+            away_team_id: null,
+            home_label: null,
+            away_label: null,
+            home_source_match_id: null,
+            away_source_match_id: null,
+            home_source_group_id: null,
+            home_source_group_position: null,
+            home_source_group_title: null,
+            away_source_group_id: 'group-1',
+            away_source_group_position: 1,
+            away_source_group_title: 'Grupo A',
+            home_score: null,
+            away_score: null,
+            elapsed_ms: 0,
+            period: 1,
+            scheduled_at: null,
+            started_at: null,
+            finished_at: null,
+            court_id: null,
+            court_name: null,
+            group_name: null,
+            phase: 'custom',
+            round: 3,
+            slot: 1,
+            custom_number: 7,
+            custom_group_id: 'group-1',
+            custom_group_title: 'Grupo A',
+            title: null,
+          },
+        ],
+      },
+    })
+
+    renderDetail()
+
+    const row = (await screen.findByRole('link', { name: /Delfines/ })).closest('tr')
+    expect(row).not.toBeNull()
+    // El número es la identidad del cruce en la mesa y en el mapa.
+    expect(row).toHaveTextContent('#7 · Delfines — 1º Grupo A')
+    // En la fase, el agrupador ubica el cruce en el cuadro sin repetir la fecha dos veces.
+    expect(row).toHaveTextContent('Personalizado · Grupo A · Fecha 3')
+  })
 })
 
 describe('estadísticas del torneo', () => {

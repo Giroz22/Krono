@@ -7,16 +7,30 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock3, GripVertical, MapPin, Maximize2, Minimize2, Pencil, Plus } from 'lucide-react'
+import {
+  Clock3,
+  FolderPlus,
+  GripVertical,
+  MapPin,
+  Maximize2,
+  Minimize2,
+  Pencil,
+  Plus,
+} from 'lucide-react'
 import { lockScroll } from '@/lib/scrollLock'
 import type { Database } from '@/lib/database.types'
 import { scheduleClockLabel } from '@/lib/labels'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { CustomGroupDialog } from './CustomGroupDialog'
 import { CustomMatchDialog } from './CustomMatchDialog'
 import {
+  customGroupsQuery,
+  matchTag,
   matchesQuery,
   saveMatchPositions,
   swapMatchTeams,
+  updateCustomGroup,
+  type CustomGroup,
   type Match,
   type MatchSide,
 } from './fixture'
@@ -33,6 +47,14 @@ const CARD_W = 300
 // resto. Las flechas terminan en el centro de la casilla, no en el borde del nodo.
 const NODE_HEAD_H = 26
 const NODE_SLOT_H = (NODE_H - NODE_HEAD_H) / 2
+// El cruce personalizado cierra con el renglón de cancha y hora: sus dos casillas se reparten lo
+// que queda, y la flecha que entra apunta al centro de la casilla, no al del nodo.
+const NODE_META_H = 26
+const CUSTOM_SLOT_H = (NODE_CUSTOM_H - NODE_HEAD_H - NODE_META_H) / 2
+// Tarjeta de agrupador: cabecera fija y una fila por cruce. Son los mismos números del CSS
+// (`.stage--custom`), porque las líneas salen de la fila del cruce que alimenta al destino.
+const GROUP_HEAD_H = 33
+const GROUP_ROW_H = 34
 
 /* Un tono por pieza del cuadro: la tarjeta o el nodo que emite el flujo, y sus flechas con el
    mismo color. Con cuatro alcanza para leer de dónde viene cada línea sin inventar croma. */
@@ -49,6 +71,11 @@ function slotCenter(side: Side): number {
   return NODE_HEAD_H + (side === 'away' ? NODE_SLOT_H : 0) + NODE_SLOT_H / 2
 }
 
+/** Lo mismo para el cruce personalizado, cuya caja reparte el alto entre dos casillas y su pie. */
+function customSlotCenter(side: Side): number {
+  return NODE_HEAD_H + (side === 'away' ? CUSTOM_SLOT_H : 0) + CUSTOM_SLOT_H / 2
+}
+
 type Side = MatchSide
 type Point = { x: number; y: number }
 
@@ -60,17 +87,20 @@ type Point = { x: number; y: number }
  * clasificados. Así el cuadro se lee de izquierda a derecha —grupos, después playoff— sin un
  * ovillo de líneas.
  *
- * Un torneo **personalizado** no tiene algoritmo que dibuje el cuadro: los cruces son nodos
- * sueltos —sin flechas— que se agregan, se editan y se borran desde el mismo lienzo. Es el único
- * formato donde el mapa es también el editor del cuadro.
+ * Un torneo **personalizado** no tiene algoritmo que dibuje el cuadro: el mapa es también el
+ * editor. Sus piezas son las mismas: los **agrupadores** que arma el organizador son tarjetas con
+ * su lista de cruces, y los cruces sueltos son nodos. Cada lado de un cruce dice a quién espera
+ * —un equipo, `1º Grupo A`, `Ganador #4`— y la línea que lo alimenta se dibuja desde la caja que lo
+ * emite: la tarjeta del agrupador o el nodo del cruce anterior. Un cruce agrupado no tiene nodo
+ * propio: no se dibuja una flecha hacia adentro de una tarjeta, el vínculo se lee en su texto.
  *
  * El lienzo no tiene barras de scroll: se **arrastra con el mouse o el dedo** y la vista se mueve
  * con una traslación. En la esquina superior derecha se puede **expandir a pantalla completa**
  * para trabajar cómodo.
  *
- * Quien administra el torneo puede mover los nodos del playoff y cambiar equipos de partido. Las
- * tarjetas de grupo quedan fijas a la izquierda: son la entrada del cuadro, no una pieza que se
- * acomoda.
+ * Quien administra el torneo puede mover los nodos y las tarjetas y cambiar equipos de partido. Las
+ * tarjetas de los grupos automáticos quedan fijas a la izquierda: son la entrada del cuadro, no una
+ * pieza que se acomoda.
  */
 export function TournamentFixture({
   tournamentId,
@@ -89,6 +119,9 @@ export function TournamentFixture({
   // Las canchas se leen cuando el cuadro se arma a mano: cada nodo dice dónde se juega su cruce y
   // el editor solo ofrece las activas. La RLS decide qué canchas existen para quien mira.
   const courts = useQuery({ ...tournamentCourtsQuery(tournamentId), enabled: customizable })
+  // Las cajas del cuadro personalizado. Se leen solo en ese formato: en los demás el mapa lo dibuja
+  // el generador y no hay agrupadores que mostrar.
+  const groupsQuery = useQuery({ ...customGroupsQuery(tournamentId), enabled: customizable })
   const notice = useFeedback()
 
   const boardRef = useRef<HTMLDivElement>(null)
@@ -97,18 +130,24 @@ export function TournamentFixture({
   // movimiento volvería a montar los listeners y el gesto se cortaría en el primer píxel.
   const offsetRef = useRef<Point>({ x: 0, y: 0 })
   const [expanded, setExpanded] = useState(false)
+  // Posiciones movidas en esta sesión, por id: nodos y tarjetas comparten el mapa porque los ids
+  // son uuid distintos, y así el arrastre de los dos usa el mismo camino.
   const [positions, setPositions] = useState<Record<string, Point>>({})
   const [picked, setPicked] = useState<{ match: string; side: Side } | null>(null)
   const [ghost, setGhost] = useState<{ x: number; y: number; text: string } | null>(null)
   // `null` cerrado; `{ match: null }` es alta y `{ match }` es edición del cruce.
   const [editing, setEditing] = useState<{ match: Match | null } | null>(null)
+  // Lo mismo para el agrupador: `{ group: null }` es alta.
+  const [editingGroup, setEditingGroup] = useState<{ group: CustomGroup | null } | null>(null)
 
   const list = matches.data ?? []
+  const groups = groupsQuery.data ?? []
   const names = useMemo(
     () => new Map((teams.data ?? []).map((team) => [team.id, team.name])),
     [teams.data],
   )
   const byId = useMemo(() => new Map(list.map((match) => [match.id, match])), [list])
+  const groupById = useMemo(() => new Map(groups.map((group) => [group.id, group])), [groups])
   const courtNames = useMemo(
     () => new Map((courts.data ?? []).map((court) => [court.id, court.name])),
     [courts.data],
@@ -135,8 +174,27 @@ export function TournamentFixture({
       notice.announce({ tone: 'error', message: 'No pudimos guardar el recorrido del mapa.' }),
   })
 
+  // Mover una tarjeta es guardar su posición; el nombre viaja igual porque la RPC lo pide y el
+  // servidor conserva la coordenada que no se manda.
+  const saveGroupPosition = useMutation({
+    mutationFn: (input: { group: CustomGroup; x: number; y: number }) =>
+      updateCustomGroup(input.group.id, {
+        title: input.group.title,
+        positionX: input.x,
+        positionY: input.y,
+      }),
+    onError: () =>
+      notice.announce({ tone: 'error', message: 'No pudimos guardar la posición del grupo.' }),
+  })
+
   const position = useCallback(
     (match: Match): Point => positions[match.id] ?? { x: match.position_x, y: match.position_y },
+    [positions],
+  )
+
+  const groupPosition = useCallback(
+    (group: CustomGroup): Point =>
+      positions[group.id] ?? { x: group.position_x, y: group.position_y },
     [positions],
   )
 
@@ -218,17 +276,26 @@ export function TournamentFixture({
     }
   }, [list.length, expanded])
 
-  // --- Mover un nodo del playoff -----------------------------------------
-  function startNodeDrag(event: ReactPointerEvent<HTMLDivElement>, match: Match) {
+  // --- Mover una caja del mapa --------------------------------------------
+  /**
+   * Arrastrar una cabecera mueve su caja. Sirve para los dos tipos de caja —el nodo del cruce y la
+   * tarjeta del agrupador— porque el gesto es el mismo: se toma la posición de origen, se sigue el
+   * puntero y al soltar se guarda solo si el punto cambió.
+   */
+  function startBoxDrag(
+    event: ReactPointerEvent<HTMLDivElement>,
+    id: string,
+    origin: Point,
+    save: (x: number, y: number) => void,
+  ) {
     if (!canManage) return
-    const origin = position(match)
     const startX = event.clientX
     const startY = event.clientY
 
     function onMove(moveEvent: PointerEvent) {
       setPositions((current) => ({
         ...current,
-        [match.id]: {
+        [id]: {
           x: Math.max(0, Math.round(origin.x + (moveEvent.clientX - startX))),
           y: Math.max(0, Math.round(origin.y + (moveEvent.clientY - startY))),
         },
@@ -238,15 +305,25 @@ export function TournamentFixture({
     function onUp(upEvent: PointerEvent) {
       const x = Math.max(0, Math.round(origin.x + (upEvent.clientX - startX)))
       const y = Math.max(0, Math.round(origin.y + (upEvent.clientY - startY)))
-      if (x !== origin.x || y !== origin.y) {
-        savePositions.mutate([{ id: match.id, x, y }])
-      }
+      if (x !== origin.x || y !== origin.y) save(x, y)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
     }
 
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
+  }
+
+  function startNodeDrag(event: ReactPointerEvent<HTMLDivElement>, match: Match) {
+    startBoxDrag(event, match.id, position(match), (x, y) =>
+      savePositions.mutate([{ id: match.id, x, y }]),
+    )
+  }
+
+  function startGroupDrag(event: ReactPointerEvent<HTMLDivElement>, group: CustomGroup) {
+    startBoxDrag(event, group.id, groupPosition(group), (x, y) =>
+      saveGroupPosition.mutate({ group, x, y }),
+    )
   }
 
   // --- Mover un equipo ----------------------------------------------------
@@ -355,15 +432,33 @@ export function TournamentFixture({
 
   if (matches.isPending || matches.isError) return null
 
-  // Un torneo personalizado sin partidos no es un mapa vacío: es el lugar donde se arma el
-  // primero, así que quien administra ve el lienzo y la invitación.
-  const buildFromZero = customizable && canManage && list.length === 0
-  if (list.length === 0 && !buildFromZero) return null
-
   const playoff = list.filter((m) => m.phase === 'playoff')
   const custom = list.filter((m) => m.phase === 'custom')
   const lastRound = playoff.length > 0 ? Math.max(...playoff.map((m) => m.round)) : 0
   const nextRound = custom.length > 0 ? Math.max(...custom.map((m) => m.round)) : 1
+
+  /** Cruces de una tarjeta de agrupador, en el orden estable en que se numeraron. */
+  function groupMatches(group: CustomGroup): Match[] {
+    return custom
+      .filter((match) => match.custom_group_id === group.id)
+      .sort((a, b) => (a.custom_number ?? 0) - (b.custom_number ?? 0))
+  }
+
+  /** Un cruce pertenece a una tarjeta solo si la tarjeta está en el mapa. */
+  function isGrouped(match: Match): boolean {
+    return Boolean(match.custom_group_id && groupById.has(match.custom_group_id))
+  }
+
+  // Los agrupados se leen dentro de su tarjeta; los sueltos, como nodos. Un cruce cuyo agrupador no
+  // llegó a leerse se dibuja suelto: preferible un nodo de más que un cruce que no aparece.
+  const looseCustom = custom.filter((match) => !isGrouped(match))
+  const groupCards = groups.map((group) => ({
+    group,
+    matches: groupMatches(group),
+  }))
+  const hasBoxes = list.length > 0 || groups.length > 0
+  // Un torneo personalizado sin nada no es un mapa vacío: es el lugar donde se arma el primero.
+  if (!hasBoxes && !customizable) return null
 
   // Una tarjeta por grupo; el round robin es una sola tarjeta.
   const stages: { key: string; title: string; matches: Match[] }[] = []
@@ -387,24 +482,40 @@ export function TournamentFixture({
     return `Ronda ${match.round} · ${match.slot}`
   }
 
-  function sideText(match: Match, side: Side): string {
-    const teamId = side === 'home' ? match.home_team_id : match.away_team_id
-    const label = side === 'home' ? match.home_label : match.away_label
-    const sourceId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
-    if (teamId) return names.get(teamId) ?? 'Equipo'
-    if (label) return label
-    const source = sourceId ? byId.get(sourceId) : null
-    return source ? `Ganador ${shortName(source)}` : 'Por definir'
+  /** Cómo se nombra el cruce del que sale un lado: `#4` si está numerado, si no su fecha. */
+  function sourceTag(source: Match): string {
+    return source.phase === 'custom' ? matchTag(source) : shortName(source)
   }
 
-  /** Grupo de origen de una siembra (`2º Grupo B` → `B`). */
+  /**
+   * El texto de un lado, en el orden en que se sabe: el equipo si ya se resolvió, si no de dónde
+   * sale —la posición de un grupo, una siembra del playoff, el ganador de otro cruce— y si no
+   * «Por definir», que es una respuesta y no un hueco.
+   */
+  function sideText(match: Match, side: Side): string {
+    const teamId = side === 'home' ? match.home_team_id : match.away_team_id
+    if (teamId) return names.get(teamId) ?? 'Equipo'
+    const groupId = side === 'home' ? match.home_source_group_id : match.away_source_group_id
+    const group = groupId ? groupById.get(groupId) : null
+    if (group) {
+      const position = side === 'home' ? match.home_source_group_position : match.away_source_group_position
+      return `${position ?? 1}º ${group.title}`
+    }
+    const label = side === 'home' ? match.home_label : match.away_label
+    if (label) return label
+    const sourceId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
+    const source = sourceId ? byId.get(sourceId) : null
+    return source ? `Ganador ${sourceTag(source)}` : 'Por definir'
+  }
+
+  /** Grupo de origen de una siembra automática (`2º Grupo B` → `B`). */
   function labelGroup(text: string | null): string | null {
     if (!text) return null
     const match = /Grupo ([A-D])\s*$/.exec(text)
     return match ? match[1]! : null
   }
 
-  /** Alto de cada tarjeta de grupo: cabecera más un renglón por partido. */
+  /** Alto de cada tarjeta: cabecera más un renglón por partido. */
   const stageHeight = (matches_: Match[]) => 44 + matches_.length * 34
   const stageTops = new Map<string, number>()
   let stageCursor = 40
@@ -413,19 +524,26 @@ export function TournamentFixture({
     stageCursor += stageHeight(stage.matches) + 32
   }
 
-  // El color se asigna por caja en orden de lectura: primero las tarjetas de grupo, después los
-  // nodos del playoff y al final los cruces personalizados, que no salen de ninguna tarjeta.
+  /** Alto de la tarjeta de agrupador: cabecera más una fila por cruce, como el CSS. */
+  const groupCardHeight = (rows: Match[]) => GROUP_HEAD_H + rows.length * GROUP_ROW_H
+
+  // El color se asigna por caja en orden de lectura: primero las tarjetas de grupo automáticas,
+  // después las de agrupador, los nodos del playoff y al final los cruces sueltos.
   const boxTone = new Map<string, string>()
   let toneIndex = 0
   for (const stage of stages) {
     boxTone.set(stage.key, TONES[toneIndex % TONES.length]!)
     toneIndex += 1
   }
+  for (const card of groupCards) {
+    boxTone.set(`group-card-${card.group.id}`, TONES[toneIndex % TONES.length]!)
+    toneIndex += 1
+  }
   for (const match of [...playoff].sort((a, b) => a.round - b.round || a.slot - b.slot)) {
     boxTone.set(match.id, TONES[toneIndex % TONES.length]!)
     toneIndex += 1
   }
-  for (const match of [...custom].sort((a, b) => a.round - b.round || a.slot - b.slot)) {
+  for (const match of [...looseCustom].sort((a, b) => a.round - b.round || a.slot - b.slot)) {
     boxTone.set(match.id, TONES[toneIndex % TONES.length]!)
     toneIndex += 1
   }
@@ -433,39 +551,96 @@ export function TournamentFixture({
   const width = Math.max(
     900,
     ...playoff.map((match) => position(match).x + NODE_W + 80),
-    ...custom.map((match) => position(match).x + NODE_W + 80),
+    ...looseCustom.map((match) => position(match).x + NODE_W + 80),
+    ...groupCards.map((card) => groupPosition(card.group).x + CARD_W + 80),
     CARD_W + 120,
   )
   const height = Math.max(
     480,
     stageCursor,
     ...playoff.map((match) => position(match).y + NODE_H + 80),
-    ...custom.map((match) => position(match).y + NODE_CUSTOM_H + 80),
+    ...looseCustom.map((match) => position(match).y + NODE_CUSTOM_H + 80),
+    ...groupCards.map(
+      (card) => groupPosition(card.group).y + groupCardHeight(card.matches) + 80,
+    ),
   )
 
   const edges: { key: string; d: string; tone: string }[] = []
 
+  type Anchor = { x: number; y: number }
+
+  /** Por dónde sale una flecha de una caja: borde derecho, a la altura de lo que la emite. */
+  function outAnchor(matchId: string): Anchor | null {
+    const match = byId.get(matchId)
+    if (!match) return null
+    // Un cruce agrupado no tiene nodo: la flecha sale de su fila en la tarjeta del agrupador.
+    if (isGrouped(match)) {
+      const card = groupCards.find((item) => item.group.id === match.custom_group_id)
+      if (!card) return null
+      const point = groupPosition(card.group)
+      const index = card.matches.findIndex((item) => item.id === match.id)
+      return {
+        x: point.x + CARD_W,
+        y: point.y + GROUP_HEAD_H + Math.max(0, index) * GROUP_ROW_H + GROUP_ROW_H / 2,
+      }
+    }
+    const point = position(match)
+    const boxHeight = match.phase === 'custom' ? NODE_CUSTOM_H : NODE_H
+    return { x: point.x + NODE_W, y: point.y + boxHeight / 2 }
+  }
+
+  /** Por dónde entra una flecha a un nodo: borde izquierdo, a la altura de la casilla. */
+  function inAnchor(match: Match, side: Side): Anchor {
+    const point = position(match)
+    const center = match.phase === 'custom' ? customSlotCenter(side) : slotCenter(side)
+    return { x: point.x, y: point.y + center }
+  }
+
+  /**
+   * Salida de una tarjeta de agrupador hacia un cruce que consume una posición suya. La posición
+   * corre la salida hacia arriba o hacia abajo: cuatro flechas del mismo borde se separan desde el
+   * primer píxel y se puede leer cuál es el 1º y cuál el 4º.
+   */
+  function groupOutAnchor(groupId: string, groupPosition_: number | null): Anchor | null {
+    const card = groupCards.find((item) => item.group.id === groupId)
+    if (!card) return null
+    const point = groupPosition(card.group)
+    const offset = groupPosition_ ? (groupPosition_ - 1.5) * 8 : 0
+    return {
+      x: point.x + CARD_W,
+      y: point.y + groupCardHeight(card.matches) / 2 + offset,
+    }
+  }
+
+  function toneOf(match: Match): string {
+    const key =
+      match.custom_group_id && isGrouped(match)
+        ? `group-card-${match.custom_group_id}`
+        : match.id
+    return boxTone.get(key) ?? TONES[0]
+  }
+
+  const curve = (from: Anchor, to: Anchor) =>
+    `M ${from.x} ${from.y} C ${from.x + 60} ${from.y}, ${to.x - 60} ${to.y}, ${to.x} ${to.y}`
+
   // Playoff → playoff.
   for (const match of playoff) {
-    const target = position(match)
     for (const side of ['home', 'away'] as Side[]) {
       const sourceId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
-      const source = sourceId ? byId.get(sourceId) : null
-      if (!source) continue
-      const from = position(source)
-      const y1 = from.y + NODE_H / 2
-      const y2 = target.y + slotCenter(side)
+      if (!sourceId) continue
+      const source = byId.get(sourceId)
+      const from = outAnchor(sourceId)
+      if (!source || !from) continue
       edges.push({
         key: `${match.id}-${side}`,
-        tone: boxTone.get(source.id) ?? TONES[0],
-        d: `M ${from.x + NODE_W} ${y1} C ${from.x + NODE_W + 60} ${y1}, ${target.x - 60} ${y2}, ${target.x} ${y2}`,
+        tone: toneOf(source),
+        d: curve(from, inAnchor(match, side)),
       })
     }
   }
 
-  // Tarjeta de grupo → cruce de playoff que consume su clasificado.
+  // Tarjeta de grupo automática → cruce de playoff que consume su clasificado.
   for (const match of playoff) {
-    const target = position(match)
     for (const side of ['home', 'away'] as Side[]) {
       const group = labelGroup(side === 'home' ? match.home_label : match.away_label)
       if (!group) continue
@@ -476,12 +651,41 @@ export function TournamentFixture({
       // el 1º sale de arriba y el 2º de abajo, así las dos no se pisan al arrancar y se lee de
       // dónde viene cada clasificado.
       const cardCenter = top + stageHeight(stage.matches) / 2
-      const fromY = cardCenter + (side === 'home' ? -10 : 10)
-      const toY = target.y + slotCenter(side)
+      const from = { x: 40 + CARD_W, y: cardCenter + (side === 'home' ? -10 : 10) }
       edges.push({
         key: `${match.id}-${side}-stage`,
         tone: boxTone.get(stage.key) ?? TONES[0],
-        d: `M ${40 + CARD_W} ${fromY} C ${40 + CARD_W + 80} ${fromY}, ${target.x - 80} ${toY}, ${target.x} ${toY}`,
+        d: curve(from, inAnchor(match, side)),
+      })
+    }
+  }
+
+  // Origen de un cruce suelto → el cruce que lo espera. El origen puede ser la posición de un
+  // agrupador o el ganador de otro cruce, que a su vez puede estar dentro de una tarjeta.
+  for (const match of looseCustom) {
+    for (const side of ['home', 'away'] as Side[]) {
+      const groupId = side === 'home' ? match.home_source_group_id : match.away_source_group_id
+      if (groupId) {
+        const position_ =
+          side === 'home' ? match.home_source_group_position : match.away_source_group_position
+        const from = groupOutAnchor(groupId, position_)
+        if (!from) continue
+        edges.push({
+          key: `${match.id}-${side}-group`,
+          tone: boxTone.get(`group-card-${groupId}`) ?? TONES[0],
+          d: curve(from, inAnchor(match, side)),
+        })
+        continue
+      }
+      const sourceId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
+      if (!sourceId) continue
+      const source = byId.get(sourceId)
+      const from = outAnchor(sourceId)
+      if (!source || !from) continue
+      edges.push({
+        key: `${match.id}-${side}`,
+        tone: toneOf(source),
+        d: curve(from, inAnchor(match, side)),
       })
     }
   }
@@ -510,15 +714,26 @@ export function TournamentFixture({
       >
         <div className="board__toolbar">
           {canManage && customizable ? (
-            <button
-              type="button"
-              className="icon-action"
-              aria-label="Agregar partido"
-              title="Agregar partido"
-              onClick={() => setEditing({ match: null })}
-            >
-              <Plus aria-hidden className="icon" size={16} />
-            </button>
+            <>
+              <button
+                type="button"
+                className="icon-action"
+                aria-label="Agregar partido"
+                title="Agregar partido"
+                onClick={() => setEditing({ match: null })}
+              >
+                <Plus aria-hidden className="icon" size={16} />
+              </button>
+              <button
+                type="button"
+                className="icon-action"
+                aria-label="Agregar grupo"
+                title="Agregar grupo"
+                onClick={() => setEditingGroup({ group: null })}
+              >
+                <FolderPlus aria-hidden className="icon" size={16} />
+              </button>
+            </>
           ) : null}
           <button
             type="button"
@@ -606,6 +821,80 @@ export function TournamentFixture({
             </div>
           ))}
 
+          {/* Tarjetas de agrupador: la lista de cruces de una caja con nombre. Su cabecera se
+              arrastra y su lápiz la renombra; cada fila abre el cruce que muestra. */}
+          {groupCards.map((card) => {
+            const point = groupPosition(card.group)
+            const height_ = groupCardHeight(card.matches)
+            return (
+              <div
+                key={card.group.id}
+                className="stage stage--custom"
+                style={
+                  {
+                    left: point.x,
+                    top: point.y,
+                    width: CARD_W,
+                    height: height_,
+                    '--node-tone': boxTone.get(`group-card-${card.group.id}`),
+                  } as React.CSSProperties
+                }
+              >
+                <div
+                  className="stage__head"
+                  data-draggable={canManage ? 'true' : undefined}
+                  onPointerDown={(event) => startGroupDrag(event, card.group)}
+                >
+                  {canManage ? <GripVertical aria-hidden className="icon" size={12} /> : null}
+                  <span className="stage__head-title" title={card.group.title}>
+                    {card.group.title}
+                  </span>
+                  {canManage ? (
+                    <button
+                      type="button"
+                      className="node__action"
+                      aria-label={`Editar grupo ${card.group.title}`}
+                      title="Editar grupo"
+                      // La cabecera arrastra la tarjeta: el botón no comparte el gesto.
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={() => setEditingGroup({ group: card.group })}
+                    >
+                      <Pencil aria-hidden className="icon" size={12} />
+                    </button>
+                  ) : null}
+                </div>
+                <ul className="stage__list">
+                  {card.matches.map((match) => (
+                    <li key={match.id} className="stage__row">
+                      {canManage ? (
+                        <button
+                          type="button"
+                          className="stage__match"
+                          aria-label={`Editar partido ${matchTag(match)}`}
+                          onClick={() => setEditing({ match })}
+                        >
+                          <span className="stage__round">{matchTag(match)}</span>
+                          <span className="stage__match-sides">
+                            {sideText(match, 'home')}{' '}
+                            <span className="text-frost-dim">—</span> {sideText(match, 'away')}
+                          </span>
+                        </button>
+                      ) : (
+                        <span className="stage__match stage__match--static">
+                          <span className="stage__round">{matchTag(match)}</span>
+                          <span className="stage__match-sides">
+                            {sideText(match, 'home')}{' '}
+                            <span className="text-frost-dim">—</span> {sideText(match, 'away')}
+                          </span>
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
+
           {playoff.map((match) => {
             const point = position(match)
             return (
@@ -636,9 +925,9 @@ export function TournamentFixture({
             )
           })}
 
-          {custom.map((match) => {
+          {looseCustom.map((match) => {
             const point = position(match)
-            const title = customTitle(match)
+            const title = `${matchTag(match)} · ${customTitle(match)}`
             const court = match.court_id ? courtNames.get(match.court_id) : null
             return (
               <div
@@ -667,7 +956,7 @@ export function TournamentFixture({
                     <button
                       type="button"
                       className="node__action"
-                      aria-label={`Editar ${title}`}
+                      aria-label={`Editar partido ${matchTag(match)}`}
                       title="Editar partido"
                       // La cabecera arrastra el nodo: el botón no comparte el gesto.
                       onPointerDown={(event) => event.stopPropagation()}
@@ -703,9 +992,13 @@ export function TournamentFixture({
         </div>
 
         {/* La invitación no pertenece al plano: no se arrastra con el lienzo y queda centrada en
-            lo que se ve, que es lo único que hay en un mapa sin cruces. */}
-        {buildFromZero ? (
-          <p className="board__empty">Todavía no hay partidos. Agregá el primero.</p>
+            lo que se ve, que es lo único que hay en un mapa sin cajas. */}
+        {!hasBoxes ? (
+          <p className="board__empty">
+            {canManage
+              ? 'Todavía no hay partidos. Agregá el primero.'
+              : 'Todavía no hay partidos.'}
+          </p>
         ) : null}
       </div>
 
@@ -721,12 +1014,28 @@ export function TournamentFixture({
           match={editing.match}
           teams={teams.data ?? []}
           courts={(courts.data ?? []).filter((court) => court.is_active)}
+          matches={list}
+          groups={groups}
           defaultRound={nextRound}
           onSaved={(message) => {
             setEditing(null)
             notice.announce({ tone: 'success', message })
           }}
           onClose={() => setEditing(null)}
+        />
+      ) : null}
+
+      {editingGroup ? (
+        <CustomGroupDialog
+          tournamentId={tournamentId}
+          group={editingGroup.group}
+          // La caja nueva nace debajo de las que ya están: se ve dónde apareció y no tapa nada.
+          defaultPosition={{ x: 40, y: 40 + groups.length * 220 }}
+          onSaved={(message) => {
+            setEditingGroup(null)
+            notice.announce({ tone: 'success', message })
+          }}
+          onClose={() => setEditingGroup(null)}
         />
       ) : null}
 
@@ -757,7 +1066,7 @@ function ListTreeIcon() {
 function nodeLabel(match: Match): string {
   if (match.phase === 'group') return `Grupo ${match.group_name} · Fecha ${match.round}`
   if (match.phase === 'round_robin') return `Fecha ${match.round}`
-  if (match.phase === 'custom') return customTitle(match)
+  if (match.phase === 'custom') return `${matchTag(match)} · ${customTitle(match)}`
   return `Playoff · Ronda ${match.round}`
 }
 

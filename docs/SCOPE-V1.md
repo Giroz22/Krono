@@ -234,19 +234,27 @@ Contrato de implementación (5/12):
 
 - `tournament_format` suma `custom`, ofrecido en el alta y en el editor de formato. En ese
   formato `generate_fixture` no genera: rechaza con `KR043` y el cuadro se arma a mano.
-- Un partido personalizado es **un partido real**: fase `custom`, fecha (`round`), nombre
-  opcional, dos equipos del torneo, cancha y horario opcionales. Comparte con el resto la mesa,
+- Un partido personalizado es **un partido real**: fase `custom`, fecha (`round`), número estable
+  por torneo (`#47`), nombre opcional, cancha y horario opcionales. Comparte con el resto la mesa,
   el reloj, la programación y la tabla: no es una capa aparte. La tabla de posiciones lo cuenta
   en una sola tabla, sin grupo.
+- **Lados sin definir**: cada lado elige un equipo **o** un origen —`Ganador de un partido` o
+  `1º/2º/… de un grupo`— y puede quedar en «Por definir». El origen se conserva cuando después se
+  resuelve el equipo, así la línea del cuadro no desaparece. Crear una semifinal con los dos lados
+  vacíos es válido.
+- **Agrupadores**: el organizador crea grupos con nombre (Grupo A, Copa de plata…) y les asigna
+  partidos. El agrupador es un nodo del canva que muestra sus partidos y del que salen las líneas
+  hacia los cruces que consumen una posición (`1º Grupo A`).
 - **Quién arma**: dueño, staff `admin` y administración de plataforma (`app.can_manage_tournament`),
-  por tres RPCs: `create_custom_match`, `update_custom_match` y `delete_custom_match`. El resto
-  lee el mapa, igual que hoy.
-- **Las opciones viven en el canva**: agregar partido, editar el cruce, cancha y horario, y
-  borrarlo. Los nodos se arrastran como los del playoff y los equipos se intercambian entre
-  cruces como en cualquier otro partido.
-- **Invariantes en la base**: los dos equipos y la cancha pertenecen al torneo; un equipo no se
-  enfrenta a sí mismo ni juega dos partidos a la misma hora; una cancha no se pisa; un partido
-  jugado o con el reloj andando no se edita ni se borra (`KR051`).
+  por las RPCs `create_custom_match`, `update_custom_match`, `delete_custom_match`,
+  `create_custom_group`, `update_custom_group` y `delete_custom_group`. El resto lee el mapa.
+- **Las opciones viven en el canva**: agregar partido, agregar grupo, editar el cruce con sus
+  orígenes, cancha y horario, y borrarlo. Los nodos y los agrupadores se arrastran; los equipos se
+  intercambian entre cruces como en cualquier otro partido.
+- **Invariantes en la base**: cuando hay equipo, pertenece al torneo; un equipo no se enfrenta a
+  sí mismo ni juega dos partidos a la misma hora; una cancha no se pisa; un equipo y una cancha de
+  origen pertenecen al torneo; un cruce no puede salir de sí mismo ni de un ciclo de ganadores; un
+  partido jugado o con el reloj andando no se edita ni se borra (`KR051`).
 - **Pasar a personalizado convierte el cuadro** (decisión del usuario, 5/12): los cruces existentes
   se vuelven nodos editables y conservan equipos, fecha, cancha, horario, marcador y reloj; las
   siembras y los derivados sin los dos equipos se descartan si no tienen historia (`KR049` si la
@@ -254,8 +262,9 @@ Contrato de implementación (5/12):
 - **Salir del personalizado exige vaciarlo** (`KR048`): no hay motor que reemplace cruces armados a
   mano. Entre formatos automáticos el cambio sigue permitido: el generador reemplaza el cuadro y se
   niega si hay resultados (`KR042`).
-- Fuera del alcance: encadenar un partido personalizado con el ganador de otro (siembras
-  derivadas). Eso se sigue resolviendo con los formatos automáticos.
+- **Resolución manual, sin motor**: esta entrega no propaga ganadores ni calcula sola la tabla de
+  cada agrupador; el organizador resuelve cada lado cuando el origen termina. La tabla de
+  posiciones general sigue contando los partidos personalizados terminados.
 
 ## Preguntas abiertas
 

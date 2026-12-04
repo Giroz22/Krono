@@ -73,10 +73,19 @@ export function TournamentMatches({
 
   function side(match: MatchOverview, which: 'home' | 'away'): string {
     const teamId = which === 'home' ? match.home_team_id : match.away_team_id
-    const label = which === 'home' ? match.home_label : match.away_label
-    const sourceId = which === 'home' ? match.home_source_match_id : match.away_source_match_id
     if (teamId) return names.get(teamId) ?? 'Equipo'
+    // Un lado sin equipo dice de dónde sale: la posición de un grupo que la base ya resolvió en su
+    // título, el ganador de otro cruce, o —sin origen— que todavía no se sabe.
+    const groupTitle =
+      which === 'home' ? match.home_source_group_title : match.away_source_group_title
+    if (groupTitle) {
+      const position =
+        which === 'home' ? match.home_source_group_position : match.away_source_group_position
+      return `${position ?? 1}º ${groupTitle}`
+    }
+    const label = which === 'home' ? match.home_label : match.away_label
     if (label) return label
+    const sourceId = which === 'home' ? match.home_source_match_id : match.away_source_match_id
     const source = sourceId ? byId.get(sourceId) : null
     return source ? `Ganador ${roundLabel(source, lastRound)}` : 'Por definir'
   }
@@ -126,6 +135,11 @@ export function TournamentMatches({
                   match.clock_state === 'finished'
                 const pair = (
                   <>
+                    {/* En el cuadro personalizado el número es la identidad del cruce: la mesa y el
+                        mapa hablan de `#47`, no de una fecha con varias cruces adentro. */}
+                    {match.phase === 'custom' && match.custom_number ? (
+                      <span className="text-frost-dim">{`#${match.custom_number} · `}</span>
+                    ) : null}
                     {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
                     {side(match, 'away')}
                   </>
@@ -213,9 +227,13 @@ function stageLabel(match: MatchOverview, lastRound: number): string {
     if (match.round === lastRound - 2) return `Playoff · Cuarto ${match.slot}`
     return `Playoff · Ronda ${match.round}`
   }
-  // Un cruce personalizado no tiene grupo ni serie: su fecha es todo lo que se puede decir de la
-  // etapa, y decir «Todos contra todos» sería mentir sobre cómo se armó el cuadro.
-  if (match.phase === 'custom') return `Personalizado · Fecha ${match.round}`
+  // Un cruce personalizado no tiene serie: su fecha es todo lo que se puede decir de la etapa, y
+  // decir «Todos contra todos» sería mentir sobre cómo se armó el cuadro. Si pertenece a un
+  // agrupador, el nombre de la caja es el dato que lo ubica en el mapa.
+  if (match.phase === 'custom') {
+    const group = match.custom_group_title ? ` · ${match.custom_group_title}` : ''
+    return `Personalizado${group} · Fecha ${match.round}`
+  }
   const phase =
     match.phase === 'group'
       ? match.group_name
@@ -227,7 +245,8 @@ function stageLabel(match: MatchOverview, lastRound: number): string {
 
 /** Nombre corto del cruce, para citarlo desde el partido siguiente. */
 function roundLabel(match: MatchOverview, lastRound: number): string {
-  if (match.phase === 'custom') return `Fecha ${match.round}`
+  // El número del cruce es su nombre estable: `Ganador #4` se lee igual en la mesa y en el mapa.
+  if (match.phase === 'custom') return match.custom_number ? `#${match.custom_number}` : `Fecha ${match.round}`
   if (match.phase !== 'playoff') return `fecha ${match.round}`
   if (match.round === lastRound) return 'la final'
   if (match.round === lastRound - 1) return `Semifinal ${match.slot}`

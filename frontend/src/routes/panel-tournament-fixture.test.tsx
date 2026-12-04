@@ -96,6 +96,14 @@ function match(overrides: Record<string, unknown>) {
     away_label: null,
     home_source_match_id: null,
     away_source_match_id: null,
+    home_source_group_id: null,
+    home_source_group_position: null,
+    away_source_group_id: null,
+    away_source_group_position: null,
+    custom_number: null,
+    custom_group_id: null,
+    title: null,
+    court_id: null,
     home_score: null,
     away_score: null,
     scheduled_at: null,
@@ -277,6 +285,18 @@ describe('fixture personalizado', () => {
     },
   ]
 
+  const customGroups = [
+    {
+      id: 'g1',
+      tournament_id: 't1',
+      title: 'Grupo A',
+      position_x: 40,
+      position_y: 40,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+  ]
+
   // Un cruce con nombre, cancha y hora; otro sin nada de eso: el nodo dice «Sin programar».
   const customMatches = [
     match({
@@ -285,6 +305,7 @@ describe('fixture personalizado', () => {
       round: 1,
       slot: 1,
       group_name: null,
+      custom_number: 1,
       home_team_id: 'team-1',
       away_team_id: 'team-2',
       title: 'Cruce de ida',
@@ -299,6 +320,7 @@ describe('fixture personalizado', () => {
       round: 2,
       slot: 1,
       group_name: null,
+      custom_number: 2,
       home_team_id: 'team-3',
       away_team_id: 'team-4',
       title: null,
@@ -313,12 +335,15 @@ describe('fixture personalizado', () => {
     role = 'owner',
     rpcs: Record<string, { data?: unknown; error?: unknown }> = {},
     matches_: TableResponse = customMatches,
+    groups_: TableResponse = [],
+    teams_: TableResponse = teams,
   ): FakeSupabase {
     return createFakeSupabase({
       tables: {
         my_tournaments: [{ ...customTournament, my_role: role }],
-        teams,
+        teams: teams_,
         matches: matches_,
+        custom_groups: groups_,
         tournament_courts: courts,
         profiles: [{ id: 'user-ana', display_name: 'Ana' }],
       },
@@ -327,6 +352,9 @@ describe('fixture personalizado', () => {
         create_custom_match: { data: 'match-nuevo' },
         update_custom_match: { data: undefined },
         delete_custom_match: { data: undefined },
+        create_custom_group: { data: 'group-nuevo' },
+        update_custom_group: { data: undefined },
+        delete_custom_group: { data: undefined },
         ...rpcs,
       },
     })
@@ -347,12 +375,13 @@ describe('fixture personalizado', () => {
 
     const map = await openMap()
 
-    expect(map.getByText('Cruce de ida')).toBeInTheDocument()
+    // El número es la identidad del cruce: encabeza el nodo aunque el cruce tenga nombre propio.
+    expect(map.getByText('#1 · Cruce de ida')).toBeInTheDocument()
     // La hora es la de la sede, sin corrimiento de huso, y la cancha va al lado.
     expect(map.getByText('09:00')).toBeInTheDocument()
     expect(map.getByText('Piscina 1')).toBeInTheDocument()
     // Sin nombre el nodo se llama por su fecha; sin horario lo dice en palabras.
-    expect(map.getByText('Fecha 2')).toBeInTheDocument()
+    expect(map.getByText('#2 · Fecha 2')).toBeInTheDocument()
     expect(map.getByText('Sin programar')).toBeInTheDocument()
   })
 
@@ -411,6 +440,87 @@ describe('fixture personalizado', () => {
     expect(names).not.toContain('Piscina 2')
   })
 
+  it('sin equipos, un cruce con los dos lados por definir se puede crear', async () => {
+    const client = customClient('owner', {}, customMatches, [], [])
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    // Sin equipos el desplegable solo ofrece «Por definir», que es una respuesta válida: la
+    // semifinal se arma antes de saber quién la juega.
+    expect(
+      (within(dialog).getByLabelText('Local') as HTMLSelectElement).value,
+    ).toBe('')
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
+    })
+    const args = client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args as Record<
+      string,
+      unknown
+    >
+    expect(args.p_home_team_id).toBeUndefined()
+    expect(args.p_away_team_id).toBeUndefined()
+    expect(args.p_round).toBe(2)
+    expect(await screen.findByText('Cruce agregado.')).toBeInTheDocument()
+  })
+
+  it('el origen «Ganador de un partido» viaja junto con el equipo', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    // El origen se elige en el mismo control que la siembra de un grupo: un optgroup por clase.
+    await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Origen del local'), 'match:c1')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args,
+    ).toMatchObject({
+      p_home_team_id: 'team-3',
+      p_home_source_match_id: 'c1',
+    })
+  })
+
+  it('el origen «1º Grupo A» manda el agrupador y la posición', async () => {
+    const client = customClient('owner', {}, customMatches, customGroups)
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    await userEvent.selectOptions(within(dialog).getByLabelText('Origen del visitante'), 'group:g1:1')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args,
+    ).toMatchObject({
+      p_away_source_group_id: 'g1',
+      p_away_source_group_position: 1,
+    })
+  })
+
   it('editar el cruce guarda sobre el mismo partido', async () => {
     const client = customClient()
     mocks.client = client
@@ -418,9 +528,9 @@ describe('fixture personalizado', () => {
     renderDetail()
 
     const map = await openMap()
-    await userEvent.click(map.getByRole('button', { name: 'Editar Cruce de ida' }))
+    await userEvent.click(map.getByRole('button', { name: 'Editar partido #1' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Editar partido' })
+    const dialog = await screen.findByRole('dialog', { name: 'Editar partido #1' })
     // El cruce se abre con lo que ya tiene: cambiar un dato no reescribe los demás.
     expect(within(dialog).getByLabelText('Local')).toHaveValue('team-1')
     expect(within(dialog).getByLabelText('Nombre')).toHaveValue('Cruce de ida')
@@ -444,6 +554,95 @@ describe('fixture personalizado', () => {
     })
   })
 
+  it('editar un cruce resuelto manda el equipo y el origen juntos', async () => {
+    // El lado local ya tiene equipo y ya declara de dónde sale: la base reemplaza el lado entero,
+    // así que los dos datos tienen que viajar o la línea del cuadro desaparece.
+    const resolved = [
+      match({
+        id: 'c1',
+        phase: 'custom',
+        round: 1,
+        slot: 1,
+        group_name: null,
+        custom_number: 1,
+        home_team_id: 'team-1',
+        away_team_id: 'team-2',
+        position_x: 360,
+        position_y: 40,
+      }),
+      match({
+        id: 'c3',
+        phase: 'custom',
+        round: 2,
+        slot: 1,
+        group_name: null,
+        custom_number: 3,
+        home_team_id: 'team-1',
+        home_source_match_id: 'c1',
+        position_x: 700,
+        position_y: 40,
+      }),
+    ]
+    const client = customClient('owner', {}, resolved)
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Editar partido #3' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar partido #3' })
+    // El origen guardado vuelve al control: editar no pierde la procedencia del lado.
+    expect(within(dialog).getByLabelText('Origen del local')).toHaveValue('match:c1')
+
+    await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'update_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'update_custom_match')?.args,
+    ).toMatchObject({
+      p_match_id: 'c3',
+      p_home_team_id: 'team-3',
+      p_home_source_match_id: 'c1',
+    })
+  })
+
+  it('un cruce agrupado se lee dentro de su tarjeta y su fila abre el editor', async () => {
+    const grouped = [
+      match({
+        id: 'c1',
+        phase: 'custom',
+        round: 1,
+        slot: 1,
+        group_name: null,
+        custom_number: 1,
+        custom_group_id: 'g1',
+        title: 'Cruce de ida',
+        home_team_id: 'team-1',
+        away_team_id: 'team-2',
+        position_x: 360,
+        position_y: 40,
+      }),
+    ]
+    mocks.client = customClient('owner', {}, grouped, customGroups)
+
+    renderDetail()
+
+    const map = await openMap()
+    const card = map.getByText('Grupo A').closest('.stage') as HTMLElement
+    expect(card).not.toBeNull()
+    // El cruce no se dibuja como nodo: su número y sus dos lados viven en la fila de la tarjeta.
+    expect(within(card).getByText('#1')).toBeInTheDocument()
+    expect(within(card).getByText(/Tiburones/)).toBeInTheDocument()
+    expect(map.queryByText('#1 · Cruce de ida')).not.toBeInTheDocument()
+
+    await userEvent.click(within(card).getByRole('button', { name: 'Editar partido #1' }))
+    expect(await screen.findByRole('dialog', { name: 'Editar partido #1' })).toBeInTheDocument()
+  })
+
   it('borrar el cruce pide confirmación en la misma ventana', async () => {
     const client = customClient()
     mocks.client = client
@@ -451,9 +650,9 @@ describe('fixture personalizado', () => {
     renderDetail()
 
     const map = await openMap()
-    await userEvent.click(map.getByRole('button', { name: 'Editar Fecha 2' }))
+    await userEvent.click(map.getByRole('button', { name: 'Editar partido #2' }))
 
-    const dialog = await screen.findByRole('dialog', { name: 'Editar partido' })
+    const dialog = await screen.findByRole('dialog', { name: 'Editar partido #2' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar partido' }))
     // Nada se borra con un toque: primero la confirmación, con su salida.
     expect(client.rpcCalls.some((call) => call.name === 'delete_custom_match')).toBe(false)
@@ -469,14 +668,96 @@ describe('fixture personalizado', () => {
     ).toMatchObject({ p_match_id: 'c2' })
   })
 
+  it('el organizador agrega un grupo desde la barra del lienzo', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar grupo' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar grupo' })
+    await userEvent.type(within(dialog).getByLabelText('Nombre'), 'Grupo A')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_group')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_custom_group')?.args,
+    ).toMatchObject({
+      p_tournament_id: 't1',
+      p_title: 'Grupo A',
+      // Sin agrupadores previos la caja nace arriba a la izquierda del lienzo.
+      p_position_x: 40,
+      p_position_y: 40,
+    })
+    expect(await screen.findByText('Grupo agregado.')).toBeInTheDocument()
+  })
+
+  it('renombrar un grupo guarda su nombre y su posición actuales', async () => {
+    const client = customClient('owner', {}, customMatches, customGroups)
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Editar grupo Grupo A' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar grupo' })
+    expect(within(dialog).getByLabelText('Nombre')).toHaveValue('Grupo A')
+    await userEvent.clear(within(dialog).getByLabelText('Nombre'))
+    await userEvent.type(within(dialog).getByLabelText('Nombre'), 'Copa de plata')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'update_custom_group')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'update_custom_group')?.args,
+    ).toMatchObject({
+      p_group_id: 'g1',
+      p_title: 'Copa de plata',
+      p_position_x: 40,
+      p_position_y: 40,
+    })
+  })
+
+  it('borrar un grupo pide confirmación y no toca sus cruces', async () => {
+    const client = customClient('owner', {}, customMatches, customGroups)
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Editar grupo Grupo A' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar grupo' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar grupo' }))
+    expect(client.rpcCalls.some((call) => call.name === 'delete_custom_group')).toBe(false)
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar baja' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'delete_custom_group')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'delete_custom_group')?.args,
+    ).toMatchObject({ p_group_id: 'g1' })
+    // La baja de la caja no borra partidos: los cruces siguen en el mapa, sin grupo.
+    expect(client.rpcCalls.some((call) => call.name === 'delete_custom_match')).toBe(false)
+  })
+
   it('quien no administra ve el cuadro sin alta, sin edición y sin baja', async () => {
     mocks.client = customClient('scorer')
 
     renderDetail()
 
     const map = await openMap()
-    expect(map.getByText('Cruce de ida')).toBeInTheDocument()
+    expect(map.getByText('#1 · Cruce de ida')).toBeInTheDocument()
     expect(map.queryByRole('button', { name: 'Agregar partido' })).not.toBeInTheDocument()
+    expect(map.queryByRole('button', { name: 'Agregar grupo' })).not.toBeInTheDocument()
     expect(map.queryByRole('button', { name: /^Editar / })).not.toBeInTheDocument()
   })
 
@@ -502,6 +783,48 @@ describe('fixture personalizado', () => {
     ).toBeInTheDocument()
   })
 
+  it('un ciclo y un grupo borrado se explican sin mostrar el código', async () => {
+    mocks.client = customClient('owner', {
+      create_custom_match: { error: { code: 'KR099', message: 'custom_cycle' } },
+      update_custom_group: { error: { code: 'KR069', message: 'custom_group_not_found' } },
+    }, customMatches, customGroups)
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+    expect(
+      await within(dialog).findByText(
+        'Ese origen cerraría un círculo: un cruce no puede salir de sí mismo ni de uno que depende de él.',
+      ),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByText(/KR099/)).not.toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cerrar' }))
+
+    await userEvent.click(map.getByRole('button', { name: 'Editar grupo Grupo A' }))
+    const groupDialog = await screen.findByRole('dialog', { name: 'Editar grupo' })
+    await userEvent.click(within(groupDialog).getByRole('button', { name: 'Guardar' }))
+    expect(
+      await within(groupDialog).findByText('Ese grupo ya no existe. Puede que lo hayan borrado.'),
+    ).toBeInTheDocument()
+    expect(within(groupDialog).queryByText(/KR069/)).not.toBeInTheDocument()
+  })
+
+  it('sin partidos, un agrupador se sigue viendo en el lienzo', async () => {
+    mocks.client = customClient('owner', {}, [], customGroups)
+
+    renderDetail()
+
+    const map = await openMap()
+    expect(map.getByText('Grupo A')).toBeInTheDocument()
+    // La caja ya está en el mapa aunque todavía no tenga cruces: la invitación sobra.
+    expect(map.queryByText('Todavía no hay partidos. Agregá el primero.')).not.toBeInTheDocument()
+  })
+
   it('sin partidos, el lienzo invita a armar el primero', async () => {
     mocks.client = customClient('owner', {}, [])
 
@@ -510,29 +833,6 @@ describe('fixture personalizado', () => {
     const map = await openMap()
     expect(map.getByText('Todavía no hay partidos. Agregá el primero.')).toBeInTheDocument()
     expect(map.getByRole('button', { name: 'Agregar partido' })).toBeInTheDocument()
-  })
-
-  it('sin equipos, el alta dice dónde se cargan', async () => {
-    mocks.client = createFakeSupabase({
-      tables: {
-        my_tournaments: [{ ...customTournament, my_role: 'owner' }],
-        teams: [],
-        matches: [],
-        tournament_courts: courts,
-        profiles: [{ id: 'user-ana', display_name: 'Ana' }],
-      },
-    })
-
-    renderDetail()
-
-    const map = await openMap()
-    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
-
-    expect(
-      await screen.findByText(
-        'Necesitás dos equipos en el torneo para armar un cruce: se cargan en la pestaña Equipos.',
-      ),
-    ).toBeInTheDocument()
   })
 
   it('dos equipos iguales no llegan al servidor', async () => {

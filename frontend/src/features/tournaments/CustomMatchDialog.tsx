@@ -2,10 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, Trash2 } from 'lucide-react'
 import { Dialog } from '@/components/Dialog'
-import { SelectField, TextField } from '@/components/FormField'
-import type { Match } from './fixture'
+import { SelectField, TextField, type SelectGroup } from '@/components/FormField'
+import type { CustomGroup, CustomSideInput, Match, MatchSide } from './fixture'
 import {
   createCustomMatch,
+  matchTag,
+  customGroupsQuery,
   customMatchErrorMessage,
   deleteCustomMatch,
   matchesQuery,
@@ -17,29 +19,41 @@ import type { TournamentCourt } from './schedule'
 
 const TITLE_MAX = 60
 const ROUND_MAX = 99
+/** Posiciones que ofrece el editor. La base acepta 1..8; cuatro son las que un mapa real usa. */
+const GROUP_POSITIONS = [1, 2, 3, 4] as const
 
 type FieldErrors = {
-  home?: string
   away?: string
   round?: string
 }
 
+type Origin = {
+  sourceMatchId: string | null
+  sourceGroupId: string | null
+  sourceGroupPosition: number | null
+}
+
+const NO_ORIGIN = ''
+
 /**
  * Alta y corrección de un cruce del cuadro personalizado.
  *
- * Es la misma ventana para las dos cosas —nombrar el cruce, elegir los equipos, la fecha, la cancha
- * y el horario— porque es la misma tarea: en el alta se parte de la fecha siguiente, en la edición
- * de lo que ya está escrito. El servidor decide si se puede; acá se avisa antes lo que se puede
- * saber sin viajar (dos veces el mismo equipo, una fecha fuera de rango).
+ * Es la misma ventana para las dos cosas —nombrar el cruce, resolver cada lado, la fecha, el grupo,
+ * la cancha y el horario— porque es la misma tarea. Cada lado tiene su equipo **y** su origen: el
+ * equipo es quién juega; el origen, de dónde sale (`Ganador #4`, `1º Grupo A`). Los dos se guardan
+ * juntos, así resolver un lado no borra la línea que lo alimenta. Un lado —o los dos— puede quedar
+ * «Por definir»: la semifinal se arma antes de saber quién la juega.
  *
- * Todo lo que es opcional de verdad lo dice el rótulo: en el mapa se arma el cuadro, y muchas
- * veces la cancha y la hora se saben después.
+ * El servidor decide si el cruce entra; acá se avisa antes lo que se puede saber sin viajar (dos
+ * veces el mismo equipo, una fecha fuera de rango).
  */
 export function CustomMatchDialog({
   tournamentId,
   match,
   teams,
   courts,
+  matches,
+  groups,
   defaultRound,
   onSaved,
   onClose,
@@ -50,6 +64,10 @@ export function CustomMatchDialog({
   teams: Team[]
   /** Solo las canchas activas: la inactiva ya no se pisa. */
   courts: TournamentCourt[]
+  /** Cruces del torneo: de ellos salen los orígenes «Ganador de un partido». */
+  matches: Match[]
+  /** Agrupadores: destino del cruce y origen por posición. */
+  groups: CustomGroup[]
   /** Fecha propuesta en el alta: la última que se usó, o la 1. */
   defaultRound: number
   onSaved: (message: string) => void
@@ -58,8 +76,11 @@ export function CustomMatchDialog({
   const queryClient = useQueryClient()
   const [home, setHome] = useState(match?.home_team_id ?? '')
   const [away, setAway] = useState(match?.away_team_id ?? '')
+  const [homeOrigin, setHomeOrigin] = useState(encodeOrigin(match, 'home'))
+  const [awayOrigin, setAwayOrigin] = useState(encodeOrigin(match, 'away'))
   const [round, setRound] = useState(String(match?.round ?? defaultRound))
   const [title, setTitle] = useState(match?.title ?? '')
+  const [customGroupId, setCustomGroupId] = useState(match?.custom_group_id ?? '')
   const [courtId, setCourtId] = useState(match?.court_id ?? '')
   const [scheduledAt, setScheduledAt] = useState(localInputValue(match?.scheduled_at ?? null))
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -69,6 +90,31 @@ export function CustomMatchDialog({
 
   const teamOptions = teams.map((team) => ({ value: team.id, label: team.name }))
   const courtOptions = courts.map((court) => ({ value: court.id, label: court.name }))
+  const groupOptions = groups.map((group) => ({ value: group.id, label: group.title }))
+
+  /** Un origen no puede salir del cruce que se está editando: eso es un círculo, no una fuente. */
+  const sourceMatches = matches
+    .filter((item) => item.phase === 'custom' && item.id !== match?.id)
+    .sort((a, b) => (a.custom_number ?? 0) - (b.custom_number ?? 0))
+  const originGroups: SelectGroup[] = [
+    {
+      label: 'Ganador de un partido',
+      options: sourceMatches.map((item) => ({
+        value: `match:${item.id}`,
+        // El número identifica y el nombre ayuda a reconocerlo sin abrir el cruce.
+        label: item.title?.trim() ? `${matchTag(item)} · ${item.title.trim()}` : matchTag(item),
+      })),
+    },
+    {
+      label: 'Posición de grupo',
+      options: groups.flatMap((group) =>
+        GROUP_POSITIONS.map((position) => ({
+          value: `group:${group.id}:${position}`,
+          label: `${position}º ${group.title}`,
+        })),
+      ),
+    },
+  ].filter((group) => group.options.length > 0)
 
   const save = useMutation({
     mutationFn: async (input: CustomMatchInput): Promise<void> => {
@@ -77,6 +123,9 @@ export function CustomMatchDialog({
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: matchesQuery(tournamentId).queryKey })
+      // El mapa dibuja las cajas del agrupador desde su propia consulta: si el cruce cambió de
+      // grupo, la tarjeta que lo lista tiene que volver a leer.
+      await queryClient.invalidateQueries({ queryKey: customGroupsQuery(tournamentId).queryKey })
       onSaved(match ? 'Cruce actualizado.' : 'Cruce agregado.')
     },
     onError: (error) => setFailure(customMatchErrorMessage(error)),
@@ -110,8 +159,6 @@ export function CustomMatchDialog({
     setFailure(null)
 
     const next: FieldErrors = {}
-    if (!home) next.home = 'Elegí el equipo local.'
-    if (!away) next.away = 'Elegí el equipo visitante.'
     if (home && away && home === away) next.away = 'Un equipo no puede jugar contra sí mismo.'
     const day = Number(round)
     if (!round || !Number.isInteger(day) || day < 1 || day > ROUND_MAX) {
@@ -122,41 +169,38 @@ export function CustomMatchDialog({
 
     save.mutate({
       round: day,
-      homeTeamId: home,
-      awayTeamId: away,
       title,
       courtId,
       scheduledAt,
+      customGroupId: customGroupId || null,
+      home: sideInput(home, homeOrigin),
+      away: sideInput(away, awayOrigin),
     })
   }
 
-  // Sin dos equipos no hay cruce posible: el servidor lo rechazaría y el desplegable vacío no
-  // explica nada. Se dice dónde se cargan, en una frase.
-  if (teams.length < 2) {
-    return (
-      <Dialog title={match ? 'Editar partido' : 'Agregar partido'} onClose={onClose}>
-        <p className="note">
-          Necesitás dos equipos en el torneo para armar un cruce: se cargan en la pestaña Equipos.
-        </p>
-      </Dialog>
-    )
-  }
-
   return (
-    <Dialog title={match ? 'Editar partido' : 'Agregar partido'} onClose={onClose}>
+    <Dialog
+      title={match ? `Editar partido ${matchTag(match)}` : 'Agregar partido'}
+      onClose={onClose}
+    >
       <form className="flex flex-col gap-6" onSubmit={submit} noValidate>
         <div className="grid gap-4 sm:grid-cols-2">
           <SelectField
             label="Local"
             value={home}
-            onChange={(value) => {
-              setHome(value)
-              setErrors((current) => ({ ...current, home: undefined }))
-            }}
+            onChange={setHome}
             options={teamOptions}
-            placeholder="Elegí el local"
-            error={errors.home}
+            placeholder="Por definir"
             disabled={busy}
+          />
+          <SelectField
+            label="Origen del local"
+            value={homeOrigin}
+            onChange={setHomeOrigin}
+            options={[]}
+            groups={originGroups}
+            placeholder="Sin origen"
+            disabled={busy || originGroups.length === 0}
           />
           <SelectField
             label="Visitante"
@@ -166,9 +210,18 @@ export function CustomMatchDialog({
               setErrors((current) => ({ ...current, away: undefined }))
             }}
             options={teamOptions}
-            placeholder="Elegí el visitante"
+            placeholder="Por definir"
             error={errors.away}
             disabled={busy}
+          />
+          <SelectField
+            label="Origen del visitante"
+            value={awayOrigin}
+            onChange={setAwayOrigin}
+            options={[]}
+            groups={originGroups}
+            placeholder="Sin origen"
+            disabled={busy || originGroups.length === 0}
           />
           <TextField
             label="Fecha"
@@ -189,8 +242,16 @@ export function CustomMatchDialog({
             value={title}
             onChange={setTitle}
             maxLength={TITLE_MAX}
-            placeholder="Sin nombre: Fecha 1"
+            placeholder={`Sin nombre: Fecha ${round || 1}`}
             disabled={busy}
+          />
+          <SelectField
+            label="Grupo"
+            value={customGroupId}
+            onChange={setCustomGroupId}
+            options={groupOptions}
+            placeholder={groupOptions.length > 0 ? 'Sin grupo' : 'Sin grupos en el mapa'}
+            disabled={busy || groupOptions.length === 0}
           />
           <SelectField
             label="Cancha"
@@ -200,13 +261,15 @@ export function CustomMatchDialog({
             placeholder={courtOptions.length > 0 ? 'Sin cancha' : 'El torneo no tiene canchas'}
             disabled={busy || courtOptions.length === 0}
           />
-          <TextField
-            label="Día y hora"
-            value={scheduledAt}
-            onChange={setScheduledAt}
-            type="datetime-local"
-            disabled={busy}
-          />
+          <div className="sm:col-span-2">
+            <TextField
+              label="Día y hora"
+              value={scheduledAt}
+              onChange={setScheduledAt}
+              type="datetime-local"
+              disabled={busy}
+            />
+          </div>
         </div>
 
         {/* Piernas del formulario: pegadas al pie de la ventana. En el celular la ventana scrollea
@@ -265,6 +328,40 @@ export function CustomMatchDialog({
       </form>
     </Dialog>
   )
+}
+
+/** Un lado tal como lo mandan las RPCs: equipo y origen viajan juntos, siempre los cuatro campos. */
+function sideInput(teamId: string, origin: string): CustomSideInput {
+  return { teamId: teamId || null, ...parseOrigin(origin) }
+}
+
+/** `''`, `match:<id>` o `group:<id>:<posición>`: un solo control para las dos clases de origen. */
+function parseOrigin(value: string): Origin {
+  const [kind, id, position] = value.split(':')
+  if (kind === 'match' && id) {
+    return { sourceMatchId: id, sourceGroupId: null, sourceGroupPosition: null }
+  }
+  if (kind === 'group' && id) {
+    const parsed = Number(position)
+    return {
+      sourceMatchId: null,
+      sourceGroupId: id,
+      sourceGroupPosition: Number.isInteger(parsed) ? parsed : null,
+    }
+  }
+  return { sourceMatchId: null, sourceGroupId: null, sourceGroupPosition: null }
+}
+
+/** El origen guardado, de vuelta al valor del control: editar no pierde la procedencia del lado. */
+function encodeOrigin(match: Match | null, side: MatchSide): string {
+  if (!match) return NO_ORIGIN
+  const sourceMatchId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
+  const sourceGroupId = side === 'home' ? match.home_source_group_id : match.away_source_group_id
+  const position =
+    side === 'home' ? match.home_source_group_position : match.away_source_group_position
+  if (sourceGroupId) return `group:${sourceGroupId}:${position ?? 1}`
+  if (sourceMatchId) return `match:${sourceMatchId}`
+  return NO_ORIGIN
 }
 
 /**

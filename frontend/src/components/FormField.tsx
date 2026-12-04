@@ -71,11 +71,20 @@ export function TextField(props: TextFieldProps) {
 
 export type SelectOption = { value: string; label: string }
 
+/** Opciones separadas por un encabezado: dos clases de origen en un mismo control. */
+export type SelectGroup = { label: string; options: readonly SelectOption[] }
+
 export type SelectFieldProps = {
   label: string
   value: string
   onChange: (value: string) => void
   options: readonly SelectOption[]
+  /**
+   * Opciones agrupadas bajo un encabezado, después de las sueltas. Se usa cuando el mismo control
+   * ofrece dos clases de cosa —«Ganador de un partido» y «Posición de grupo»— y conviene decir de
+   * qué clase es cada una sin inventar un segundo desplegable.
+   */
+  groups?: readonly SelectGroup[]
   /** Opción vacía inicial: una selección obligatoria no se contesta sola. */
   placeholder: string
   onBlur?: () => void
@@ -113,6 +122,15 @@ export function SelectField(props: SelectFieldProps) {
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
+        ))}
+        {props.groups?.map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </optgroup>
         ))}
       </select>
       <FieldMessage id={props.error ? errorId : hintId} error={props.error} hint={props.hint} />
