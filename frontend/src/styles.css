@@ -2252,6 +2252,16 @@
     padding-inline: 0.5rem;
   }
 
+  /* Tarjeta de agrupador sin cruces: se ve que está vacía y su `+` de la cabecera es la salida. */
+  .stage__empty {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    padding-inline: 0.625rem;
+    font-size: 0.8125rem;
+    color: var(--text-dim);
+  }
+
   .stage__round {
     flex: none;
     width: 1.5rem;

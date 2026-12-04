@@ -6,7 +6,7 @@ import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
 import { TextField } from '@/components/FormField'
 import { MEDIA_BUCKETS } from '@/lib/media'
-import { createTeam, teamsQuery, type CreateTeamInput } from './teams'
+import { createTeam, teamsQuery, teamErrorMessage, type CreateTeamInput } from './teams'
 import { playersQuery } from './players'
 
 /**
@@ -247,10 +247,3 @@ function TeamForm({
 }
 
 /** Traducción de los códigos de equipo; ningún código crudo llega a la pantalla. */
-function teamErrorMessage(failure: unknown): string {
-  const code = (failure as { code?: string })?.code
-  if (code === 'KR022') return 'Ya hay un equipo con ese nombre en este torneo.'
-  if (code === 'KR020') return 'El nombre del equipo necesita entre 2 y 60 caracteres.'
-  if (code === 'KR013') return 'Solo quien administra el torneo puede agregar equipos.'
-  return 'No pudimos crear el equipo. Probá de nuevo.'
-}

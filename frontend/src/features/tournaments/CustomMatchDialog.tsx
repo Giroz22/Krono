@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, Trash2 } from 'lucide-react'
 import { Dialog } from '@/components/Dialog'
@@ -15,6 +15,7 @@ import {
   type CustomMatchInput,
 } from './fixture'
 import type { Team } from './teams'
+import { createTeam, teamErrorMessage, teamsQuery } from './teams'
 import type { TournamentCourt } from './schedule'
 
 const TITLE_MAX = 60
@@ -55,6 +56,7 @@ export function CustomMatchDialog({
   matches,
   groups,
   defaultRound,
+  defaultGroupId,
   onSaved,
   onClose,
 }: {
@@ -70,6 +72,8 @@ export function CustomMatchDialog({
   groups: CustomGroup[]
   /** Fecha propuesta en el alta: la última que se usó, o la 1. */
   defaultRound: number
+  /** Agrupador propuesto en el alta: el `+` de una tarjeta del mapa. */
+  defaultGroupId?: string
   onSaved: (message: string) => void
   onClose: () => void
 }) {
@@ -80,15 +84,26 @@ export function CustomMatchDialog({
   const [awayOrigin, setAwayOrigin] = useState(encodeOrigin(match, 'away'))
   const [round, setRound] = useState(String(match?.round ?? defaultRound))
   const [title, setTitle] = useState(match?.title ?? '')
-  const [customGroupId, setCustomGroupId] = useState(match?.custom_group_id ?? '')
+  const [customGroupId, setCustomGroupId] = useState(
+    match?.custom_group_id ?? defaultGroupId ?? '',
+  )
   const [courtId, setCourtId] = useState(match?.court_id ?? '')
   const [scheduledAt, setScheduledAt] = useState(localInputValue(match?.scheduled_at ?? null))
   const [errors, setErrors] = useState<FieldErrors>({})
   const [failure, setFailure] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [newTeamName, setNewTeamName] = useState('')
+  const [teamFailure, setTeamFailure] = useState<string | null>(null)
+  const [addedTeams, setAddedTeams] = useState<Team[]>([])
   const failureRef = useRef<HTMLParagraphElement>(null)
 
-  const teamOptions = teams.map((team) => ({ value: team.id, label: team.name }))
+  // El equipo recién creado tiene que aparecer en las listas sin esperar a que vuelva la consulta.
+  const allTeams = useMemo(() => {
+    const byId = new Map([...teams, ...addedTeams].map((team) => [team.id, team]))
+    return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name))
+  }, [teams, addedTeams])
+
+  const teamOptions = allTeams.map((team) => ({ value: team.id, label: team.name }))
   const courtOptions = courts.map((court) => ({ value: court.id, label: court.name }))
   const groupOptions = groups.map((group) => ({ value: group.id, label: group.title }))
 
@@ -144,7 +159,32 @@ export function CustomMatchDialog({
       setFailure(customMatchErrorMessage(error, 'No pudimos borrar el cruce. Probá de nuevo.')),
   })
 
-  const busy = save.isPending || remove.isPending
+  /** El alta de un equipo desde el mismo cruce: suma y se ofrece en la lista sin cerrar la ventana. */
+  const addTeam = useMutation({
+    mutationFn: () => createTeam(tournamentId, { name: newTeamName }),
+    onSuccess: (team) => {
+      setAddedTeams((current) => [...current, team])
+      setNewTeamName('')
+      setTeamFailure(null)
+      // El equipo nuevo entra en el primer lado que todavía está sin definir.
+      if (!home) setHome(team.id)
+      else if (!away) setAway(team.id)
+      void queryClient.invalidateQueries({ queryKey: teamsQuery(tournamentId).queryKey })
+    },
+    onError: (error) => setTeamFailure(teamErrorMessage(error)),
+  })
+
+  const busy = save.isPending || remove.isPending || addTeam.isPending
+
+  function addTeamNow() {
+    const value = newTeamName.trim()
+    if (value.length < 2 || value.length > 60) {
+      setTeamFailure('El nombre del equipo necesita entre 2 y 60 caracteres.')
+      return
+    }
+    setTeamFailure(null)
+    addTeam.mutate()
+  }
 
   // El aviso vive en el pie pegado al borde; al aparecer, el cuerpo baja hasta el final para que
   // no quede una etiqueta cortada al medio justo arriba de la respuesta del servidor.
@@ -223,6 +263,38 @@ export function CustomMatchDialog({
             placeholder="Sin origen"
             disabled={busy || originGroups.length === 0}
           />
+          <div className="sm:col-span-2">
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <TextField
+                  label="Agregar equipo"
+                  value={newTeamName}
+                  onChange={(value) => {
+                    setNewTeamName(value)
+                    setTeamFailure(null)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return
+                    event.preventDefault()
+                    addTeamNow()
+                  }}
+                  placeholder="Nombre del equipo"
+                  maxLength={60}
+                  hint="Se suma al torneo y queda en las listas."
+                  error={teamFailure}
+                  disabled={busy}
+                />
+              </div>
+              <button
+                type="button"
+                className="control"
+                onClick={addTeamNow}
+                disabled={busy || newTeamName.trim().length < 2}
+              >
+                {addTeam.isPending ? 'Sumando…' : 'Sumar'}
+              </button>
+            </div>
+          </div>
           <TextField
             label="Fecha"
             value={round}

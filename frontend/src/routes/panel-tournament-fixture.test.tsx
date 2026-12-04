@@ -44,6 +44,7 @@ const tournament: MyTournament = {
   is_public: true,
   owner_id: 'user-ana',
   venue: null,
+  time_zone: 'America/Argentina/Buenos_Aires',
   banner_path: null,
   starts_on: '2027-03-14',
   ends_on: '2027-03-15',
@@ -355,6 +356,17 @@ describe('fixture personalizado', () => {
         create_custom_group: { data: 'group-nuevo' },
         update_custom_group: { data: undefined },
         delete_custom_group: { data: undefined },
+        create_team: {
+          data: {
+            id: 'team-nuevo',
+            tournament_id: 't1',
+            name: 'Ballenas',
+            delegate_id: null,
+            created_by: null,
+            created_at: '2026-01-01T00:00:00Z',
+            updated_at: '2026-01-01T00:00:00Z',
+          },
+        },
         ...rpcs,
       },
     })
@@ -747,6 +759,83 @@ describe('fixture personalizado', () => {
     ).toMatchObject({ p_group_id: 'g1' })
     // La baja de la caja no borra partidos: los cruces siguen en el mapa, sin grupo.
     expect(client.rpcCalls.some((call) => call.name === 'delete_custom_match')).toBe(false)
+  })
+
+  it('el organizador agrega un equipo desde la barra del lienzo', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar equipo' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar equipo' })
+    await userEvent.type(within(dialog).getByLabelText('Nombre'), 'Ballenas')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Agregar equipo' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_team')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_team')?.args,
+    ).toMatchObject({ p_tournament_id: 't1', p_name: 'Ballenas' })
+    expect(await screen.findByText('Equipo agregado.')).toBeInTheDocument()
+  })
+
+  it('el diálogo del cruce permite sumar un equipo y lo deja elegido', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    // El equipo se crea desde el mismo cruce, sin cerrar la ventana ni perder lo escrito.
+    await userEvent.type(within(dialog).getByLabelText('Agregar equipo'), 'Ballenas')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Sumar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_team')).toBe(true)
+    })
+    // Queda elegido en el primer lado que estaba sin definir.
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText('Local')).toHaveValue('team-nuevo')
+    })
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args,
+    ).toMatchObject({ p_home_team_id: 'team-nuevo' })
+  })
+
+  it('el + de una tarjeta de grupo abre el alta con ese grupo elegido', async () => {
+    const client = customClient('owner', {}, customMatches, customGroups)
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    // La tarjeta vacía lo dice y su `+` es la salida para cargarle el primer cruce.
+    expect(map.getByText('Sin partidos todavía')).toBeInTheDocument()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido a Grupo A' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    expect(within(dialog).getByLabelText('Grupo')).toHaveValue('g1')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args,
+    ).toMatchObject({ p_custom_group_id: 'g1' })
   })
 
   it('quien no administra ve el cuadro sin alta, sin edición y sin baja', async () => {

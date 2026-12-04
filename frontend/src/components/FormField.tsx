@@ -1,4 +1,4 @@
-import { useId, type RefObject } from 'react'
+import { useId, type KeyboardEvent, type RefObject } from 'react'
 import { CircleAlert } from 'lucide-react'
 
 /**
@@ -18,6 +18,8 @@ export type TextFieldProps = {
   value: string
   onChange: (value: string) => void
   onBlur?: () => void
+  /** Enter dentro del campo: en un alta en línea, guardar sin enviar el formulario que lo contiene. */
+  onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void
   /** Si existe, reemplaza a la pista y marca el control como inválido. */
   error?: string | null
   hint?: string
@@ -54,6 +56,7 @@ export function TextField(props: TextFieldProps) {
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
         onBlur={props.onBlur}
+        onKeyDown={props.onKeyDown}
         autoComplete={props.autoComplete}
         inputMode={props.inputMode}
         spellCheck={props.spellCheck}

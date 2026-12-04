@@ -50,3 +50,12 @@ export async function deleteTeam(teamId: string): Promise<void> {
   const { error } = await getSupabase().rpc('delete_team', { p_team_id: teamId })
   if (error) throw error
 }
+
+/** Traducción de los códigos de equipo; ningún código crudo llega a la pantalla. */
+export function teamErrorMessage(failure: unknown): string {
+  const code = (failure as { code?: string })?.code
+  if (code === 'KR022') return 'Ya hay un equipo con ese nombre en este torneo.'
+  if (code === 'KR020') return 'El nombre del equipo necesita entre 2 y 60 caracteres.'
+  if (code === 'KR013') return 'Solo quien administra el torneo puede agregar equipos.'
+  return 'No pudimos crear el equipo. Probá de nuevo.'
+}

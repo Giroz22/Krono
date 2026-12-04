@@ -16,6 +16,7 @@ import {
   Minimize2,
   Pencil,
   Plus,
+  UserPlus,
 } from 'lucide-react'
 import { lockScroll } from '@/lib/scrollLock'
 import type { Database } from '@/lib/database.types'
@@ -23,6 +24,7 @@ import { scheduleClockLabel } from '@/lib/labels'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { CustomGroupDialog } from './CustomGroupDialog'
 import { CustomMatchDialog } from './CustomMatchDialog'
+import { TeamQuickDialog } from './TeamQuickDialog'
 import {
   customGroupsQuery,
   matchTag,
@@ -136,7 +138,9 @@ export function TournamentFixture({
   const [picked, setPicked] = useState<{ match: string; side: Side } | null>(null)
   const [ghost, setGhost] = useState<{ x: number; y: number; text: string } | null>(null)
   // `null` cerrado; `{ match: null }` es alta y `{ match }` es edición del cruce.
-  const [editing, setEditing] = useState<{ match: Match | null } | null>(null)
+  const [editing, setEditing] = useState<{ match: Match | null; groupId?: string } | null>(null)
+  // Alta rápida de un equipo desde el mapa, sin salir a la pestaña Equipos.
+  const [teamDialog, setTeamDialog] = useState(false)
   // Lo mismo para el agrupador: `{ group: null }` es alta.
   const [editingGroup, setEditingGroup] = useState<{ group: CustomGroup | null } | null>(null)
 
@@ -525,7 +529,8 @@ export function TournamentFixture({
   }
 
   /** Alto de la tarjeta de agrupador: cabecera más una fila por cruce, como el CSS. */
-  const groupCardHeight = (rows: Match[]) => GROUP_HEAD_H + rows.length * GROUP_ROW_H
+  const groupCardHeight = (rows: Match[]) =>
+    GROUP_HEAD_H + Math.max(rows.length, 1) * GROUP_ROW_H
 
   // El color se asigna por caja en orden de lectura: primero las tarjetas de grupo automáticas,
   // después las de agrupador, los nodos del playoff y al final los cruces sueltos.
@@ -733,6 +738,15 @@ export function TournamentFixture({
               >
                 <FolderPlus aria-hidden className="icon" size={16} />
               </button>
+              <button
+                type="button"
+                className="icon-action"
+                aria-label="Agregar equipo"
+                title="Agregar equipo"
+                onClick={() => setTeamDialog(true)}
+              >
+                <UserPlus aria-hidden className="icon" size={16} />
+              </button>
             </>
           ) : null}
           <button
@@ -853,6 +867,18 @@ export function TournamentFixture({
                     <button
                       type="button"
                       className="node__action"
+                      aria-label={`Agregar partido a ${card.group.title}`}
+                      title="Agregar partido"
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={() => setEditing({ match: null, groupId: card.group.id })}
+                    >
+                      <Plus aria-hidden className="icon" size={12} />
+                    </button>
+                  ) : null}
+                  {canManage ? (
+                    <button
+                      type="button"
+                      className="node__action"
                       aria-label={`Editar grupo ${card.group.title}`}
                       title="Editar grupo"
                       // La cabecera arrastra la tarjeta: el botón no comparte el gesto.
@@ -864,6 +890,9 @@ export function TournamentFixture({
                   ) : null}
                 </div>
                 <ul className="stage__list">
+                  {card.matches.length === 0 ? (
+                    <li className="stage__empty">Sin partidos todavía</li>
+                  ) : null}
                   {card.matches.map((match) => (
                     <li key={match.id} className="stage__row">
                       {canManage ? (
@@ -1017,11 +1046,23 @@ export function TournamentFixture({
           matches={list}
           groups={groups}
           defaultRound={nextRound}
+          defaultGroupId={editing.groupId}
           onSaved={(message) => {
             setEditing(null)
             notice.announce({ tone: 'success', message })
           }}
           onClose={() => setEditing(null)}
+        />
+      ) : null}
+
+      {teamDialog ? (
+        <TeamQuickDialog
+          tournamentId={tournamentId}
+          onSaved={() => {
+            setTeamDialog(false)
+            notice.announce({ tone: 'success', message: 'Equipo agregado.' })
+          }}
+          onClose={() => setTeamDialog(false)}
         />
       ) : null}
 
