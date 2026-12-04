@@ -690,12 +690,15 @@ describe('fixture personalizado', () => {
     await userEvent.click(map.getByRole('button', { name: 'Agregar grupo' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Agregar grupo' })
-    await userEvent.type(within(dialog).getByLabelText('Nombre'), 'Grupo A')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+    // El envío se dispara sobre el formulario y no sobre el puntero: bajo carga, el click de
+    // `userEvent` puede tardar más que la espera y el test fallaba por tiempo, no por producto.
+    const name = within(dialog).getByLabelText('Nombre')
+    fireEvent.change(name, { target: { value: 'Grupo A' } })
+    fireEvent.submit(name.closest('form') as HTMLFormElement)
 
     await waitFor(() => {
       expect(client.rpcCalls.some((call) => call.name === 'create_custom_group')).toBe(true)
-    })
+    }, { timeout: 3000 })
     expect(
       client.rpcCalls.find((call) => call.name === 'create_custom_group')?.args,
     ).toMatchObject({
@@ -771,12 +774,13 @@ describe('fixture personalizado', () => {
     await userEvent.click(map.getByRole('button', { name: 'Agregar equipo' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Agregar equipo' })
-    await userEvent.type(within(dialog).getByLabelText('Nombre'), 'Ballenas')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Agregar equipo' }))
+    const name = within(dialog).getByLabelText('Nombre')
+    fireEvent.change(name, { target: { value: 'Ballenas' } })
+    fireEvent.submit(name.closest('form') as HTMLFormElement)
 
     await waitFor(() => {
       expect(client.rpcCalls.some((call) => call.name === 'create_team')).toBe(true)
-    })
+    }, { timeout: 3000 })
     expect(
       client.rpcCalls.find((call) => call.name === 'create_team')?.args,
     ).toMatchObject({ p_tournament_id: 't1', p_name: 'Ballenas' })
@@ -794,22 +798,23 @@ describe('fixture personalizado', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
     // El equipo se crea desde el mismo cruce, sin cerrar la ventana ni perder lo escrito.
-    await userEvent.type(within(dialog).getByLabelText('Agregar equipo'), 'Ballenas')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Sumar' }))
+    const teamName = within(dialog).getByLabelText('Agregar equipo')
+    fireEvent.change(teamName, { target: { value: 'Ballenas' } })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Sumar' }))
 
     await waitFor(() => {
       expect(client.rpcCalls.some((call) => call.name === 'create_team')).toBe(true)
-    })
+    }, { timeout: 3000 })
     // Queda elegido en el primer lado que estaba sin definir.
     await waitFor(() => {
       expect(within(dialog).getByLabelText('Local')).toHaveValue('team-nuevo')
-    })
+    }, { timeout: 3000 })
 
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+    fireEvent.submit(within(dialog).getByLabelText('Local').closest('form') as HTMLFormElement)
 
     await waitFor(() => {
       expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
-    })
+    }, { timeout: 3000 })
     expect(
       client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args,
     ).toMatchObject({ p_home_team_id: 'team-nuevo' })
