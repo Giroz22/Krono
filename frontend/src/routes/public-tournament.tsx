@@ -153,7 +153,14 @@ export function PublicTournamentPage() {
     {
       id: 'partidos',
       label: 'Partidos',
-      content: <TournamentMatches tournamentId={data.id} slug={slug} scope="public" />,
+      content: (
+        <TournamentMatches
+          tournamentId={data.id}
+          slug={slug}
+          scope="public"
+          custom={data.format === 'custom'}
+        />
+      ),
     },
     {
       id: 'equipos',
@@ -189,7 +196,7 @@ export function PublicTournamentPage() {
     {
       id: 'fixture',
       label: 'Fixture',
-      content: <TournamentFixture tournamentId={data.id} canManage={false} />,
+      content: <TournamentFixture tournamentId={data.id} canManage={false} format={data.format} />,
     },
     {
       id: 'posiciones',

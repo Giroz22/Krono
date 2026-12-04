@@ -23,7 +23,7 @@ export type TextFieldProps = {
   hint?: string
   /** Ayuda dentro del control: una pista corta que no necesita un renglón debajo. */
   placeholder?: string
-  type?: 'text' | 'email' | 'password' | 'date'
+  type?: 'text' | 'email' | 'password' | 'date' | 'number' | 'datetime-local'
   autoComplete?: string
   inputMode?: 'text' | 'email' | 'numeric'
   spellCheck?: boolean

@@ -195,7 +195,13 @@ export function PanelTournamentPage() {
     {
       id: 'partidos',
       label: 'Partidos',
-      content: <TournamentMatches tournamentId={tournament.id} slug={tournament.slug} />,
+      content: (
+        <TournamentMatches
+          tournamentId={tournament.id}
+          slug={tournament.slug}
+          custom={tournament.format === 'custom'}
+        />
+      ),
     },
     {
       id: 'equipos',
@@ -241,7 +247,13 @@ export function PanelTournamentPage() {
     {
       id: 'fixture',
       label: 'Fixture',
-      content: <TournamentFixture tournamentId={tournament.id} canManage={canEdit} />,
+      content: (
+        <TournamentFixture
+          tournamentId={tournament.id}
+          canManage={canEdit}
+          format={tournament.format}
+        />
+      ),
     },
     {
       id: 'posiciones',

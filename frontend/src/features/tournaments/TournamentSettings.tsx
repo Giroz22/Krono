@@ -944,7 +944,8 @@ export function TournamentFormat({ tournament }: { tournament: TournamentDetail 
       void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
       notice.announce({ tone: 'success', message: 'Guardamos el formato.' })
     },
-    onError: () => notice.announce({ tone: 'error', message: 'No pudimos guardar el formato.' }),
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: formatChangeErrorMessage(failure) }),
   })
 
   return (
@@ -969,6 +970,19 @@ export function TournamentFormat({ tournament }: { tournament: TournamentDetail 
   )
 }
 
+/**
+ * El formato no se cambia a ciegas: entrar o salir del personalizado exige un cuadro vacío, y la
+ * base lo rechaza con un motivo que hay que decir, no tapar con un «no pudimos».
+ */
+function formatChangeErrorMessage(failure: unknown): string {
+  const code = (failure as { code?: string })?.code
+  if (code === 'KR048') {
+    return 'El torneo ya tiene partidos: vaciá el cuadro personalizado antes de cambiar de formato.'
+  }
+  if (code === 'KR013') return 'Solo quien administra el torneo puede cambiar el formato.'
+  return 'No pudimos guardar el formato.'
+}
+
 /** Fixture: cuántos cruces hay y el botón para armarlo o rehacerlo. */
 export function TournamentFixtureGeneration({ tournament }: { tournament: TournamentDetail }) {
   const notice = useFeedback()
@@ -991,22 +1005,32 @@ export function TournamentFixtureGeneration({ tournament }: { tournament: Tourna
         <ListTree aria-hidden className="icon text-frost-dim" size={16} />
         {matches.data ? `${matches.data.length} partidos` : 'Sin fixture generado'}
       </p>
-      <p className="text-sm text-frost-dim">
-        Se arma con los equipos cargados, según el formato del torneo. Regenerarlo reemplaza el
-        cuadro; con resultados cargados ya no se puede.
-      </p>
-      <button
-        type="button"
-        className="control self-start"
-        onClick={() => fixture.mutate(Boolean(matches.data?.length))}
-        disabled={fixture.isPending || matches.isPending}
-      >
-        {fixture.isPending
-          ? 'Generando…'
-          : matches.data?.length
-            ? 'Regenerar fixture'
-            : 'Generar fixture'}
-      </button>
+      {tournament.format === 'custom' ? (
+        // Sin botón: en este formato no hay algoritmo que dibuje el cuadro, y ofrecer uno que va a
+        // fallar es peor que decir dónde se arma.
+        <p className="text-sm text-frost-dim">
+          En formato personalizado el cuadro se arma a mano desde la pestaña Fixture.
+        </p>
+      ) : (
+        <>
+          <p className="text-sm text-frost-dim">
+            Se arma con los equipos cargados, según el formato del torneo. Regenerarlo reemplaza el
+            cuadro; con resultados cargados ya no se puede.
+          </p>
+          <button
+            type="button"
+            className="control self-start"
+            onClick={() => fixture.mutate(Boolean(matches.data?.length))}
+            disabled={fixture.isPending || matches.isPending}
+          >
+            {fixture.isPending
+              ? 'Generando…'
+              : matches.data?.length
+                ? 'Regenerar fixture'
+                : 'Generar fixture'}
+          </button>
+        </>
+      )}
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>

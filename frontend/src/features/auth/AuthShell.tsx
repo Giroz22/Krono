@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
+import { Heart } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
 
 export type AuthHeadlineBlock = { text: string; neon?: boolean }
@@ -67,14 +68,17 @@ export function AuthShell({ title, blocks, deck, children }: AuthShellProps) {
 
       <footer className="mt-14 pb-8">
         <hr className="rule" />
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-frost-dim">
-            Krono — gestión de torneos de hockey subacuático
-          </p>
-          <Link to="/" className="link-quiet w-fit text-sm">
-            Volver a la portada
-          </Link>
-        </div>
+        <p className="mt-5 flex items-center justify-center gap-1.5 text-sm text-frost-dim">
+          Made with
+          <Heart
+            aria-label="love"
+            role="img"
+            className="icon text-danger"
+            size={14}
+            fill="currentColor"
+          />
+          by KoreV1
+        </p>
       </footer>
     </div>
   )

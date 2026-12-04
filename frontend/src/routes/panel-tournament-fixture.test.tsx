@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelLayout } from '@/routes/panel'
 import { PanelTournamentPage } from '@/routes/panel-tournament'
 import type { MyTournament } from '@/features/panel/data'
-import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
+import { createFakeSupabase, type FakeSupabase, type TableResponse } from '@/test/fakeSupabase'
 import { renderRoute } from '@/test/renderRoute'
 
 /**
  * Fixture en el detalle: grupos, cuadro de playoff con siembras y el intercambio de equipos.
- * Solo quien administra puede mover; el resto ve el mismo cuadro sin acciones.
+ * Solo quien administra puede mover; el resto ve el mismo cuadro sin acciones. El formato
+ * personalizado suma el alta, la edición y el borrado de cruces desde el propio mapa.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -245,5 +246,312 @@ describe('fixture del torneo', () => {
     expect(
       await screen.findByText('El partido ya tiene resultado: no se puede cambiar el cruce.'),
     ).toBeInTheDocument()
+  })
+})
+
+/**
+ * Cuadro personalizado: los cruces no los dibuja un algoritmo, los ubica quien organiza. El mapa
+ * es el editor, así que el alta, la corrección y la baja se prueban desde el lienzo.
+ */
+describe('fixture personalizado', () => {
+  const customTournament: MyTournament = { ...tournament, format: 'custom' }
+
+  const courts = [
+    {
+      id: 'court-1',
+      tournament_id: 't1',
+      name: 'Piscina 1',
+      position: 1,
+      is_active: true,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+    {
+      id: 'court-2',
+      tournament_id: 't1',
+      name: 'Piscina 2',
+      position: 2,
+      is_active: false,
+      created_at: '2026-01-01T00:00:00Z',
+      updated_at: '2026-01-01T00:00:00Z',
+    },
+  ]
+
+  // Un cruce con nombre, cancha y hora; otro sin nada de eso: el nodo dice «Sin programar».
+  const customMatches = [
+    match({
+      id: 'c1',
+      phase: 'custom',
+      round: 1,
+      slot: 1,
+      group_name: null,
+      home_team_id: 'team-1',
+      away_team_id: 'team-2',
+      title: 'Cruce de ida',
+      court_id: 'court-1',
+      scheduled_at: '2027-03-14T09:00:00',
+      position_x: 520,
+      position_y: 40,
+    }),
+    match({
+      id: 'c2',
+      phase: 'custom',
+      round: 2,
+      slot: 1,
+      group_name: null,
+      home_team_id: 'team-3',
+      away_team_id: 'team-4',
+      title: null,
+      court_id: null,
+      scheduled_at: null,
+      position_x: 520,
+      position_y: 200,
+    }),
+  ]
+
+  function customClient(
+    role = 'owner',
+    rpcs: Record<string, { data?: unknown; error?: unknown }> = {},
+    matches_: TableResponse = customMatches,
+  ): FakeSupabase {
+    return createFakeSupabase({
+      tables: {
+        my_tournaments: [{ ...customTournament, my_role: role }],
+        teams,
+        matches: matches_,
+        tournament_courts: courts,
+        profiles: [{ id: 'user-ana', display_name: 'Ana' }],
+      },
+      rpcs: {
+        swap_match_teams: { data: undefined },
+        create_custom_match: { data: 'match-nuevo' },
+        update_custom_match: { data: undefined },
+        delete_custom_match: { data: undefined },
+        ...rpcs,
+      },
+    })
+  }
+
+  beforeEach(() => {
+    mocks.session = session
+    mocks.client = customClient()
+  })
+
+  afterEach(() => {
+    cleanup()
+    mocks.client = null
+  })
+
+  it('el nodo muestra el nombre del cruce y cuándo y dónde se juega', async () => {
+    renderDetail()
+
+    const map = await openMap()
+
+    expect(map.getByText('Cruce de ida')).toBeInTheDocument()
+    // La hora es la de la sede, sin corrimiento de huso, y la cancha va al lado.
+    expect(map.getByText('09:00')).toBeInTheDocument()
+    expect(map.getByText('Piscina 1')).toBeInTheDocument()
+    // Sin nombre el nodo se llama por su fecha; sin horario lo dice en palabras.
+    expect(map.getByText('Fecha 2')).toBeInTheDocument()
+    expect(map.getByText('Sin programar')).toBeInTheDocument()
+  })
+
+  it('el organizador agrega un cruce y el servidor recibe lo que se escribió', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    // La fecha propuesta es la última que se usó: se sigue numerando el cuadro.
+    expect(within(dialog).getByLabelText('Fecha')).toHaveValue(2)
+
+    await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Visitante'), 'team-4')
+    fireEvent.change(within(dialog).getByLabelText('Fecha'), { target: { value: '3' } })
+    await userEvent.type(within(dialog).getByLabelText('Nombre'), 'Revancha')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Cancha'), 'court-1')
+    fireEvent.change(within(dialog).getByLabelText('Día y hora'), {
+      target: { value: '2027-03-15T10:30' },
+    })
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args,
+    ).toMatchObject({
+      p_tournament_id: 't1',
+      p_round: 3,
+      p_home_team_id: 'team-3',
+      p_away_team_id: 'team-4',
+      p_title: 'Revancha',
+      p_court_id: 'court-1',
+      p_scheduled_at: '2027-03-15T10:30',
+    })
+    // El alta se cierra y el aviso cuenta qué pasó.
+    expect(await screen.findByText('Cruce agregado.')).toBeInTheDocument()
+  })
+
+  it('la cancha inactiva no se ofrece', async () => {
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    const court = within(dialog).getByLabelText('Cancha') as HTMLSelectElement
+    const names = Array.from(court.options).map((option) => option.textContent)
+    expect(names).toContain('Piscina 1')
+    expect(names).not.toContain('Piscina 2')
+  })
+
+  it('editar el cruce guarda sobre el mismo partido', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Editar Cruce de ida' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar partido' })
+    // El cruce se abre con lo que ya tiene: cambiar un dato no reescribe los demás.
+    expect(within(dialog).getByLabelText('Local')).toHaveValue('team-1')
+    expect(within(dialog).getByLabelText('Nombre')).toHaveValue('Cruce de ida')
+
+    await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'update_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'update_custom_match')?.args,
+    ).toMatchObject({
+      p_match_id: 'c1',
+      p_round: 1,
+      p_home_team_id: 'team-3',
+      p_away_team_id: 'team-2',
+      p_title: 'Cruce de ida',
+      p_court_id: 'court-1',
+      p_scheduled_at: '2027-03-14T09:00',
+    })
+  })
+
+  it('borrar el cruce pide confirmación en la misma ventana', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Editar Fecha 2' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar partido' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar partido' }))
+    // Nada se borra con un toque: primero la confirmación, con su salida.
+    expect(client.rpcCalls.some((call) => call.name === 'delete_custom_match')).toBe(false)
+    expect(within(dialog).getByRole('button', { name: 'No' })).toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar baja' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'delete_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'delete_custom_match')?.args,
+    ).toMatchObject({ p_match_id: 'c2' })
+  })
+
+  it('quien no administra ve el cuadro sin alta, sin edición y sin baja', async () => {
+    mocks.client = customClient('scorer')
+
+    renderDetail()
+
+    const map = await openMap()
+    expect(map.getByText('Cruce de ida')).toBeInTheDocument()
+    expect(map.queryByRole('button', { name: 'Agregar partido' })).not.toBeInTheDocument()
+    expect(map.queryByRole('button', { name: /^Editar / })).not.toBeInTheDocument()
+  })
+
+  it('el rechazo del servidor se explica sin código', async () => {
+    mocks.client = customClient('owner', {
+      create_custom_match: { error: { code: 'KR052', message: 'team_busy' } },
+    })
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Visitante'), 'team-4')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    expect(
+      await within(dialog).findByText(
+        'Uno de los equipos ya juega a esa hora. Cambiá el horario o el equipo.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('sin partidos, el lienzo invita a armar el primero', async () => {
+    mocks.client = customClient('owner', {}, [])
+
+    renderDetail()
+
+    const map = await openMap()
+    expect(map.getByText('Todavía no hay partidos. Agregá el primero.')).toBeInTheDocument()
+    expect(map.getByRole('button', { name: 'Agregar partido' })).toBeInTheDocument()
+  })
+
+  it('sin equipos, el alta dice dónde se cargan', async () => {
+    mocks.client = createFakeSupabase({
+      tables: {
+        my_tournaments: [{ ...customTournament, my_role: 'owner' }],
+        teams: [],
+        matches: [],
+        tournament_courts: courts,
+        profiles: [{ id: 'user-ana', display_name: 'Ana' }],
+      },
+    })
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    expect(
+      await screen.findByText(
+        'Necesitás dos equipos en el torneo para armar un cruce: se cargan en la pestaña Equipos.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('dos equipos iguales no llegan al servidor', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Visitante'), 'team-3')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    expect(
+      await within(dialog).findByText('Un equipo no puede jugar contra sí mismo.'),
+    ).toBeInTheDocument()
+    expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(false)
   })
 })

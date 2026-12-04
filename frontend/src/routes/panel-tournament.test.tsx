@@ -226,6 +226,57 @@ describe('partidos del torneo', () => {
   })
 })
 
+describe('partidos de un torneo personalizado', () => {
+  it('la fase se llama por lo que es: un cruce armado a mano', async () => {
+    mocks.session = session
+    mocks.client = createFakeSupabase({
+      tables: {
+        my_tournaments: [{ ...tournament, format: 'custom' }],
+        profiles: [{ id: 'user-ana', display_name: 'Ana', locale: 'es' }],
+        platform_admins: [],
+        teams: [
+          { id: 'team-1', tournament_id: 't1', name: 'Tiburones' },
+          { id: 'team-2', tournament_id: 't1', name: 'Delfines' },
+        ],
+        match_overview: [
+          {
+            id: 'match-1',
+            tournament_id: 't1',
+            clock_state: 'idle',
+            home_team_id: 'team-1',
+            away_team_id: 'team-2',
+            home_label: null,
+            away_label: null,
+            home_source_match_id: null,
+            away_source_match_id: null,
+            home_score: null,
+            away_score: null,
+            elapsed_ms: 0,
+            period: 1,
+            scheduled_at: '2026-03-14T09:00:00',
+            started_at: null,
+            finished_at: null,
+            court_id: null,
+            court_name: 'Piscina 1',
+            group_name: null,
+            phase: 'custom',
+            round: 1,
+            slot: 4,
+          },
+        ],
+      },
+    })
+
+    renderDetail()
+
+    const row = (await screen.findByRole('link', { name: /Tiburones/ })).closest('tr')
+    expect(row).not.toBeNull()
+    // Un cruce personalizado no tiene serie: decir «Todos contra todos» sería mentir.
+    expect(row).toHaveTextContent('Personalizado · Fecha 1')
+    expect(row).not.toHaveTextContent('Todos contra todos')
+  })
+})
+
 describe('estadísticas del torneo', () => {
   const statsPlayer = {
     id: 'p1',

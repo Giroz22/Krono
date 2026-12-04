@@ -279,24 +279,27 @@ estados. Un panel dentro de otro panel nunca es correcto.
 
 **Cabecera con banner.** La parte de arriba de una pantalla de torneo, equipo, deportista o
 perfil cuando hay imagen: la foto ocupa **todo el ancho disponible** —en la ficha pública, el
-ancho de la ventana (`100vw`); en el panel, el ancho del contenido, porque el riel es una columna
-opaca y no puede tapar el borde del banner— y se muestra **completa**, con el alto que le da su propia
-proporción (`height: auto`), sin recorte. La vuelta y el control de la imagen van en un renglón
-**arriba de la foto**, sobre la página; la información —nombre, estado, línea de datos— va
-**debajo**, alineada a la grilla de 24 px. Nada se apoya sobre la imagen: un banner puede traer su
-propio texto y no admite otro encima. **La visibilidad —el ojo y su palabra— va a la derecha del
+ancho de la ventana; en el panel, el ancho menos el riel— y se muestra **completa**, con su propia
+proporción (`object-fit: contain`, anclada arriba) sobre una franja del alto de la foto. Arranca en
+el borde de arriba: se descuenta el aire que la página ya puso (`--page-block-start`). La
+información —nombre, estado, línea de datos— va **dentro de la franja**, apoyada en su borde
+inferior, en pantallas de 640 px o más; en el teléfono va debajo de la foto, sobre la página,
+alineada a la grilla de 24 px. **La visibilidad —el ojo y su palabra— va a la derecha del
 nombre**, y el **estado** (borrador, publicado, en curso, finalizado, cancelado) va con la línea de
 datos como un dato más: icono y texto, sin chip. Son dos cosas distintas y no se mezclan. La
 visibilidad se nombra según el estado: en borrador todavía no es efectiva y se dice *Será público*
 o *Será privado*; publicada, se dice *Público* o *Privado*. El selector de estado ofrece los cinco
 estados, pero sólo deja elegir un paso válido del ciclo de vida. La línea entera usa la misma pieza —icono + texto, sin
 cajas ni bordes—, incluida la acción **Ajustar**; el control sobre la foto es **solo la imagen**. La vuelta va en el
-renglón de arriba, con el control de la imagen en el extremo opuesto. **La vuelta es una flecha sola**
+**borde superior** de la foto, con el control de la imagen en el extremo opuesto, y los dos sobre
+un velo corto que los hace legibles sobre cualquier foto. **La vuelta es una flecha sola**
 —44 px de objetivo, `aria-label` *Volver*, sin texto visible—: retrocede en el historial y, cuando
 no lo hay (enlace compartido, pestaña nueva), va al destino de respaldo que declara cada pantalla.
-Sin banner cargado no hay foto: la vuelta y el control de la imagen forman un renglón más de la
-página. Con banner, el renglón es el mismo y la foto va debajo, completa; `--banner-tail` (36 px)
-deja aire antes de las secciones. La barra de
+Sin banner cargado no hay foto ni velo: la vuelta y el control de la imagen forman un renglón más
+de la página, en el flujo. **La foto no se funde con un color**: se desvanece con una máscara de
+opacidad, así el fondo real de la página —con su luz de pileta— se ve a través del borde inferior
+y no queda una costura ni un choque de azules al scrollear. `--banner-tail` (36 px) deja aire
+debajo y el texto lleva una sombra suave de refuerzo. La barra de
 secciones del torneo **no vive sobre la imagen**: va debajo, centrada y sobre la página. La línea
 de datos no lleva el rol de quien mira: en su lugar va la acción **Ajustar** (quien administra). Sin banner
 cargado no hay hueco ni recuadro gris: la pantalla es la de siempre, con su titular y su línea de

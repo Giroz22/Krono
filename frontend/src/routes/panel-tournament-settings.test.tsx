@@ -266,6 +266,48 @@ describe('configuración del torneo', () => {
     expect(await screen.findByText('Sin staff todavía.')).toBeInTheDocument()
   })
 
+  it('en formato personalizado el fixture no se genera: se arma a mano', async () => {
+    mocks.client = settingsClient({ ...tournament, format: 'custom' })
+
+    await renderEdit()
+    await openSection('Fixture')
+
+    expect(
+      await screen.findByText(
+        'En formato personalizado el cuadro se arma a mano desde la pestaña Fixture.',
+      ),
+    ).toBeInTheDocument()
+    // Ofrecer un botón que la base va a rechazar (KR043) es peor que no ofrecerlo.
+    expect(screen.queryByRole('button', { name: /Generar fixture|Regenerar fixture/ })).toBeNull()
+  })
+
+  it('en los formatos automáticos el fixture se genera', async () => {
+    mocks.client = settingsClient()
+
+    await renderEdit()
+    await openSection('Fixture')
+
+    expect(await screen.findByRole('button', { name: 'Generar fixture' })).toBeInTheDocument()
+  })
+
+  it('cambiar de o hacia personalizado con partidos se explica sin código', async () => {
+    mocks.client = settingsClient(tournament, {
+      update_tournament: { error: { code: 'KR048', message: 'format_needs_empty_fixture' } },
+    })
+
+    await renderEdit()
+    await openSection('Fixture')
+
+    const region = await screen.findByRole('region', { name: 'Formato del torneo' })
+    await userEvent.selectOptions(within(region).getByLabelText('Formato'), 'custom')
+
+    expect(
+      await screen.findByText(
+        'El torneo ya tiene partidos: vaciá el cuadro personalizado antes de cambiar de formato.',
+      ),
+    ).toBeInTheDocument()
+  })
+
   it('crea el link de staff con su RPC', async () => {
     const client = settingsClient()
     mocks.client = client

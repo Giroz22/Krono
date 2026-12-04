@@ -28,6 +28,7 @@ export function TournamentMatches({
   tournamentId,
   slug,
   scope = 'panel',
+  custom = false,
 }: {
   tournamentId: string
   /** Slug del torneo: cada fila lleva a la página del partido. */
@@ -37,6 +38,8 @@ export function TournamentMatches({
    * (solo lo mira). Es la única diferencia entre las dos superficies, así que comparten componente.
    */
   scope?: 'panel' | 'public'
+  /** Torneo de formato personalizado: los cruces se arman a mano, no se generan. */
+  custom?: boolean
 }) {
   const matches = useQuery(matchesOverviewQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
@@ -92,7 +95,9 @@ export function TournamentMatches({
 
       {list.length === 0 ? (
         <p className="mt-4 text-sm text-frost-dim">
-          Todavía no hay partidos: se generan con el fixture.
+          {custom
+            ? 'Todavía no hay partidos: se agregan desde la pestaña Fixture.'
+            : 'Todavía no hay partidos: se generan con el fixture.'}
         </p>
       ) : (
         <div className="panel mt-3 overflow-hidden">
@@ -196,10 +201,11 @@ function rowElapsed(match: MatchOverview, sampledAt: number, now: number): numbe
 function phaseLabel(match: MatchOverview): string {
   if (match.phase === 'group') return 'Grupos'
   if (match.phase === 'playoff') return 'Playoff'
+  if (match.phase === 'custom') return 'Personalizado'
   return 'Todos contra todos'
 }
 
-/** Fase y ronda en una celda: `Grupo A · Fecha 2`, `Playoff · Semifinal 1`, `Playoff · Final`. */
+/** Fase y ronda en una celda: `Grupo A · Fecha 2`, `Playoff · Semifinal 1`, `Personalizado · Fecha 1`. */
 function stageLabel(match: MatchOverview, lastRound: number): string {
   if (match.phase === 'playoff') {
     if (match.round === lastRound) return 'Playoff · Final'
@@ -207,6 +213,9 @@ function stageLabel(match: MatchOverview, lastRound: number): string {
     if (match.round === lastRound - 2) return `Playoff · Cuarto ${match.slot}`
     return `Playoff · Ronda ${match.round}`
   }
+  // Un cruce personalizado no tiene grupo ni serie: su fecha es todo lo que se puede decir de la
+  // etapa, y decir «Todos contra todos» sería mentir sobre cómo se armó el cuadro.
+  if (match.phase === 'custom') return `Personalizado · Fecha ${match.round}`
   const phase =
     match.phase === 'group'
       ? match.group_name
@@ -218,6 +227,7 @@ function stageLabel(match: MatchOverview, lastRound: number): string {
 
 /** Nombre corto del cruce, para citarlo desde el partido siguiente. */
 function roundLabel(match: MatchOverview, lastRound: number): string {
+  if (match.phase === 'custom') return `Fecha ${match.round}`
   if (match.phase !== 'playoff') return `fecha ${match.round}`
   if (match.round === lastRound) return 'la final'
   if (match.round === lastRound - 1) return `Semifinal ${match.slot}`

@@ -20,6 +20,7 @@ const formatLabels: Record<Database['public']['Enums']['tournament_format'], str
   round_robin: 'Todos contra todos',
   single_elimination: 'Eliminación directa',
   groups_playoff: 'Grupos y playoff',
+  custom: 'Personalizado',
 }
 
 /**
@@ -41,6 +42,7 @@ export const TOURNAMENT_FORMATS = [
   'round_robin',
   'single_elimination',
   'groups_playoff',
+  'custom',
 ] as const satisfies readonly Database['public']['Enums']['tournament_format'][]
 
 const statusLabels: Record<Database['public']['Enums']['tournament_status'], string> = {
@@ -225,6 +227,23 @@ export function wallClockDate(value: string | null): Date | null {
 export function scheduleTimeLabel(value: string | null): string {
   const date = wallClockDate(value)
   return date ? scheduleTimeFormatter.format(date) : 'Sin programar'
+}
+
+const scheduleClockFormatter = new Intl.DateTimeFormat('es', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: 'UTC',
+})
+
+/**
+ * `09:00`, solo la hora de la sede.
+ *
+ * En el mapa del torneo la hora sola alcanza: el día ya lo dice la fecha del cruce, y repetirlo en
+ * cada nodo agrega un dato que nadie compara. Es la misma hora de pared que el resto del sistema.
+ */
+export function scheduleClockLabel(value: string | null): string | null {
+  const date = wallClockDate(value)
+  return date ? scheduleClockFormatter.format(date) : null
 }
 
 /** `14 mar`, solo el día: el historial de un deportista no necesita el minuto. */

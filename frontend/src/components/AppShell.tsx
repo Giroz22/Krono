@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import { SiteHeader } from '@/components/SiteHeader'
 
 /**
@@ -92,18 +92,17 @@ export function AppShell({
       {footer ? (
         <footer className="mt-16 pb-8">
           <hr className="rule" />
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-frost-dim">
-              Krono — gestión de torneos de hockey subacuático
-            </p>
-            <a
-              href="https://github.com/Giroz22/Krono"
-              className="link-quiet inline-flex items-center gap-1.5 text-sm"
-            >
-              Código fuente
-              <ArrowUpRight aria-hidden className="icon" size={14} />
-            </a>
-          </div>
+          <p className="mt-5 flex items-center justify-center gap-1.5 text-sm text-frost-dim">
+            Made with
+            <Heart
+              aria-label="love"
+              role="img"
+              className="icon text-danger"
+              size={14}
+              fill="currentColor"
+            />
+            by KoreV1
+          </p>
         </footer>
       ) : null}
     </div>

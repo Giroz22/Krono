@@ -36,8 +36,7 @@
   --detail-alt: #b45bff;
 
   --page-light: radial-gradient(1200px 600px at 50% -10%, rgba(0, 207, 203, 0.07), transparent 70%),
-    radial-gradient(1000px 520px at 50% 104%, rgba(0, 168, 79, 0.07), transparent 70%),
-    radial-gradient(700px 420px at 94% 86%, rgba(6, 60, 64, 0.5), transparent 70%);
+    radial-gradient(1000px 520px at 50% 104%, rgba(0, 168, 79, 0.07), transparent 70%);
 
   --panel-border: color-mix(in srgb, var(--accent-line) 32%, transparent);
   --panel-inset: inset 0 1px 0 color-mix(in srgb, var(--accent) 12%, transparent);
@@ -2290,6 +2289,79 @@
     background-color: transparent;
   }
 
+  /* --- Cruce personalizado: la misma caja con cancha y hora -------------- */
+
+  /* El nodo del cuadro personalizado es el del playoff con una fila más: no recibe ni emite
+     flechas —lo ubica una persona—, así que su alto no depende de la geometría del cuadro. El
+     título puede ser un nombre largo y la cabecera es de una línea: se recorta, no se parte. */
+  .node__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Editar el cruce vive en la cabecera, junto al tirador: es la acción del nodo, no del mapa. */
+  .node__action {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-inline-end: -0.25rem;
+    border-radius: var(--radius-control);
+    color: var(--text-dim);
+    transition: color 160ms ease, background-color 160ms ease;
+  }
+
+  .node__action:hover {
+    color: var(--text-strong);
+    background-color: var(--control-bg-hover);
+  }
+
+  /* Cancha y horario: el dato que decide si el cruce se puede jugar. Va en un renglón propio, con
+     iconos, porque en la cabecera competiría con el nombre del cruce. */
+  .node__meta {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-height: 26px;
+    padding-inline: 0.5rem;
+    border-block-start: 1px solid color-mix(in srgb, var(--panel-border) 60%, transparent);
+    overflow: hidden;
+    font-size: 0.6875rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .node__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .node__meta-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Lienzo vacío: el mapa ya está —es donde se arma el cuadro— y el texto dice qué falta. */
+  .board__empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    font-size: 0.875rem;
+    color: var(--text-dim);
+    text-align: center;
+    pointer-events: none;
+  }
+
   /* El equipo que se está arrastrando sigue al puntero: dice qué se mueve y desde dónde. */
   .board__ghost {
     position: fixed;
@@ -2326,7 +2398,10 @@
     display: flex;
     flex-direction: column;
     width: min(34rem, 100%);
-    max-height: min(42rem, 100%);
+    /* El alto máximo deja entrar un formulario de seis campos en un teléfono sin obligarlo a
+       scrollear desde el principio; si no cabe, el cuerpo scrollea y las acciones se pegan al pie
+       (ver `.dialog__actions`). */
+    max-height: min(48rem, 100%);
     border: 1px solid var(--panel-border);
     border-radius: var(--radius-panel);
     background-color: var(--surface-raised);
@@ -2393,6 +2468,28 @@
   .dialog__body {
     overflow-y: auto;
     padding: 1.25rem;
+  }
+
+  /* Acciones del formulario, pegadas al pie de la ventana.
+
+     En el celular el cuerpo scrollea —seis campos no entran en un teléfono— y el botón que guarda
+     no puede quedar debajo del pliegue: se llega a él sin bajar. El margen negativo cancela el
+     relleno del cuerpo para que la franja llegue a los bordes de la ventana, y el error del envío
+     vive acá, junto a la acción que lo produjo. */
+  .dialog__actions {
+    position: sticky;
+    /* Se pega un poco más abajo que el borde del cuerpo: así la franja llega al pie de la ventana
+       —cancelando el relleno de abajo— sin comerse el aire que separa el último campo. */
+    inset-block-end: -1.25rem;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-block-end: -1.25rem;
+    margin-inline: -1.25rem;
+    padding: 0.75rem 1.25rem 1.25rem;
+    border-block-start: 1px solid var(--panel-border);
+    background-color: var(--surface-raised);
   }
 
   /* --- Fila que abre una ventana ------------------------------------------ */
@@ -2718,53 +2815,171 @@
 }
 
   /* Cabecera con banner (DESIGN.md § Cabecera con banner).
-     La foto se muestra **completa**: ocupa el ancho de la ventana y el alto que le da su propia
-     proporción (`height: auto`), sin recorte ni velo encima. La vuelta y el control de la imagen
-     van en un renglón arriba, sobre la página; la información va debajo. La franja se sale del
-     ancho de contenido con `100vw`; en el área privada se descuenta el riel (`--rail-offset`) para
-     que quede centrada en la ventana y no corrida. */
+     La foto es una franja a **todo el ancho de la ventana** que ocupa el alto de la parte superior
+     y la información se apoya en el borde de abajo. El degradado arranca **con la información**
+     —su misma altura— y termina en el fondo de la página, así el texto nunca queda sobre la foto
+     desnuda. La franja se sale del ancho de contenido con `100vw`; en el área privada se descuenta
+     el riel (`--rail-offset`) para que quede centrada en la ventana y no corrida. */
   .banner-header {
     --banner-tail: 1.25rem;
+    position: relative;
     display: flex;
     flex-direction: column;
+    justify-content: flex-end;
+    /* El alto de la franja es el de la foto: un banner 3:1 entra entero a lo ancho, y la
+       información va debajo, sobre la página. El degradado solo roza el borde inferior. */
+    padding-block-start: calc((100vw - var(--rail-offset, 0px)) / 3);
     padding-block-end: var(--banner-tail);
-  }
-
-  .banner-header__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    /* Aire entre la vuelta y la foto. */
-    padding-block-end: 1rem;
+    /* La franja arranca en el borde de arriba: se descuenta el aire que la página ya puso. */
+    margin-block-start: calc(-1 * var(--page-block-start, 2.5rem));
+    isolation: isolate;
   }
 
   .banner-header__band {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: -2;
     width: 100vw;
     margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
     overflow: hidden;
   }
 
   .banner-header__image {
-    display: block;
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
+    height: 100%;
+    /* La foto se ve entera, apoyada arriba; el resto de la franja queda para la información. */
+    object-fit: contain;
+    object-position: top;
   }
 
-  /* En el panel el riel es una columna opaca: si la franja pasara por debajo, taparía el borde
-     izquierdo del banner. Dentro del contenido se ve completo; la ficha pública, sin riel, sigue
-     a todo el ancho de la ventana. */
+  /* En el panel el riel es una columna opaca: la franja arranca en su borde, no debajo. Así la
+     foto se ve entera y a todo el ancho disponible; la ficha pública, sin riel, va a 100vw. */
   .panel-main .banner-header__band {
-    width: 100%;
-    margin-inline-start: 0;
+    width: calc(100vw - var(--rail-offset, 0px));
+    margin-inline-start: calc(50% - (100vw - var(--rail-offset, 0px)) / 2);
+  }
+
+  /* Velo corto arriba: la vuelta y el control de la imagen viven sobre la foto y necesitan un
+     fondo que no dependa de lo que haya debajo. */
+  .banner-header__band::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 7rem;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent);
+    pointer-events: none;
   }
 
   .banner-header__content {
+    position: relative;
+    /* En pantalla angosta la información va debajo de la foto; desde 640 px se apoya sobre su
+       borde inferior, dentro de la franja, como el encabezado de siempre. */
     padding-block-start: 1.5rem;
+    /* La foto puede ser clara: una sombra suave sostiene el texto sin taparla. */
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
+  }
+
+  @media (min-width: 640px) {
+    /* La información vive dentro de la foto: el texto se apoya en el borde inferior de la franja
+       y el degradado —de abajo hacia arriba— le da contraste sin velar la imagen entera. */
+    .banner-header__content {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-end: var(--banner-tail);
+      padding-block-start: 0;
+      z-index: 1;
+    }
+
+    /* La foto se desvanece con una máscara, no con un color: abajo queda el fondo real de la
+       página —con su luz— así no hay costura ni choque de azules al scrollear. */
+    .banner-header__image {
+      -webkit-mask-image: linear-gradient(to top, transparent 0, #000 16rem);
+      mask-image: linear-gradient(to top, transparent 0, #000 16rem);
+    }
+
+    .banner-header__content::before {
+      content: none;
+    }
+  }
+
+  /* La vuelta vive en el borde de arriba de la foto, alineada con la grilla. Sobre la imagen el
+     enlace sube de tono: el gris apagado no se lee sobre una foto clara. */
+  .banner-header__top {
+    position: absolute;
+    inset-block-start: 1.25rem;
+    inset-inline: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.65);
+  }
+
+  .banner-header__top .link-quiet {
+    color: var(--text-strong);
+  }
+
+  /* Sobre la foto el control de la imagen necesita su propio fondo: el borde del sistema se
+     pierde en una imagen clara. */
+  .banner-header__top .icon-action {
+    color: var(--text-strong);
+    border-color: rgb(255 255 255 / 0.22);
+    background-color: rgb(0 0 0 / 0.38);
+    backdrop-filter: blur(4px);
+  }
+
+  .banner-header__top .icon-action:hover {
+    background-color: rgb(0 0 0 / 0.58);
+    border-color: rgb(255 255 255 / 0.4);
+  }
+
+  /* El velo de la información: la foto se funde con la página desde donde arranca el texto. */
+  .banner-header__content::before {
+    content: "";
+    position: absolute;
+    /* El velo roza apenas el borde inferior de la foto: el contenido de la imagen se ve entero. */
+    inset-block: -2rem calc(-1 * var(--banner-tail));
+    inset-inline-start: 0;
+    z-index: -1;
+    width: 100vw;
+    margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
+    background: linear-gradient(to bottom, transparent, var(--surface-base) 70%);
+    pointer-events: none;
   }
 
   @media (max-width: 639px) {
     .banner-header {
       --banner-tail: 1rem;
+      padding-block-start: clamp(190px, 54vw, 340px);
+    }
+
+    .banner-header__content::before {
+      inset-block-start: -1rem;
+    }
+
+    .banner-header__band::after {
+      height: 4.5rem;
+    }
+
+    /* En el teléfono la foto también se desvanece contra el fondo real de la página. La máscara
+       se ancla al alto que ocupa la foto (100vw/3): la última franja queda transparente y no hay
+       costura ni choque con la luz del fondo. */
+    .banner-header__image {
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        #000 calc((100vw - var(--rail-offset, 0px)) / 3 - 3rem),
+        transparent calc((100vw - var(--rail-offset, 0px)) / 3)
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        #000 calc((100vw - var(--rail-offset, 0px)) / 3 - 3rem),
+        transparent calc((100vw - var(--rail-offset, 0px)) / 3)
+      );
     }
   }
+

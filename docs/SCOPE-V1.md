@@ -230,6 +230,30 @@ simple, grupos + playoff), el organizador puede elegir **formato personalizado**
 cuadro a mano: nodos con nombre, cruces entre equipos y rondas según lo que decida el torneo.
 Un torneo personalizado no valida el cuadro contra un algoritmo: lo dibuja quien lo organiza.
 
+Contrato de implementación (5/12):
+
+- `tournament_format` suma `custom`, ofrecido en el alta y en el editor de formato. En ese
+  formato `generate_fixture` no genera: rechaza con `KR043` y el cuadro se arma a mano.
+- Un partido personalizado es **un partido real**: fase `custom`, fecha (`round`), nombre
+  opcional, dos equipos del torneo, cancha y horario opcionales. Comparte con el resto la mesa,
+  el reloj, la programación y la tabla: no es una capa aparte. La tabla de posiciones lo cuenta
+  en una sola tabla, sin grupo.
+- **Quién arma**: dueño, staff `admin` y administración de plataforma (`app.can_manage_tournament`),
+  por tres RPCs: `create_custom_match`, `update_custom_match` y `delete_custom_match`. El resto
+  lee el mapa, igual que hoy.
+- **Las opciones viven en el canva**: agregar partido, editar el cruce, cancha y horario, y
+  borrarlo. Los nodos se arrastran como los del playoff y los equipos se intercambian entre
+  cruces como en cualquier otro partido.
+- **Invariantes en la base**: los dos equipos y la cancha pertenecen al torneo; un equipo no se
+  enfrenta a sí mismo ni juega dos partidos a la misma hora; una cancha no se pisa; un partido
+  jugado o con el reloj andando no se edita ni se borra (`KR051`).
+- **La frontera del personalizado exige el cuadro vacío** (`KR048`): entrar al formato
+  personalizado con partidos cargados —o salir de él con cruces a mano— superpondría dos cuadros en
+  el mismo mapa. Entre formatos automáticos el cambio sigue permitido: el generador reemplaza el
+  cuadro y se niega si hay resultados (`KR042`).
+- Fuera del alcance: encadenar un partido personalizado con el ganador de otro (siembras
+  derivadas). Eso se sigue resolviendo con los formatos automáticos.
+
 ## Preguntas abiertas
 
 Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposición.

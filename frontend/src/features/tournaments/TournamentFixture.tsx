@@ -7,9 +7,12 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { GripVertical, Maximize2, Minimize2 } from 'lucide-react'
+import { Clock3, GripVertical, MapPin, Maximize2, Minimize2, Pencil, Plus } from 'lucide-react'
 import { lockScroll } from '@/lib/scrollLock'
+import type { Database } from '@/lib/database.types'
+import { scheduleClockLabel } from '@/lib/labels'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { CustomMatchDialog } from './CustomMatchDialog'
 import {
   matchesQuery,
   saveMatchPositions,
@@ -18,9 +21,13 @@ import {
   type MatchSide,
 } from './fixture'
 import { teamsQuery } from './teams'
+import { tournamentCourtsQuery } from './schedule'
 
 const NODE_W = 232
 const NODE_H = 96
+// El cruce personalizado es la misma caja con una fila más —cancha y hora—, y no tiene flechas que
+// entren ni salgan: su alto propio no toca la geometría del playoff.
+const NODE_CUSTOM_H = 118
 const CARD_W = 300
 // Geometría del nodo, igual a la del CSS: cabecera de 26 px y dos casillas que se reparten el
 // resto. Las flechas terminan en el centro de la casilla, no en el borde del nodo.
@@ -53,6 +60,10 @@ type Point = { x: number; y: number }
  * clasificados. Así el cuadro se lee de izquierda a derecha —grupos, después playoff— sin un
  * ovillo de líneas.
  *
+ * Un torneo **personalizado** no tiene algoritmo que dibuje el cuadro: los cruces son nodos
+ * sueltos —sin flechas— que se agregan, se editan y se borran desde el mismo lienzo. Es el único
+ * formato donde el mapa es también el editor del cuadro.
+ *
  * El lienzo no tiene barras de scroll: se **arrastra con el mouse o el dedo** y la vista se mueve
  * con una traslación. En la esquina superior derecha se puede **expandir a pantalla completa**
  * para trabajar cómodo.
@@ -64,13 +75,20 @@ type Point = { x: number; y: number }
 export function TournamentFixture({
   tournamentId,
   canManage,
+  format,
 }: {
   tournamentId: string
   canManage: boolean
+  /** El formato del torneo: solo el personalizado se arma a mano desde acá. */
+  format: Database['public']['Enums']['tournament_format']
 }) {
   const queryClient = useQueryClient()
   const matches = useQuery(matchesQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
+  const customizable = format === 'custom'
+  // Las canchas se leen cuando el cuadro se arma a mano: cada nodo dice dónde se juega su cruce y
+  // el editor solo ofrece las activas. La RLS decide qué canchas existen para quien mira.
+  const courts = useQuery({ ...tournamentCourtsQuery(tournamentId), enabled: customizable })
   const notice = useFeedback()
 
   const boardRef = useRef<HTMLDivElement>(null)
@@ -82,6 +100,8 @@ export function TournamentFixture({
   const [positions, setPositions] = useState<Record<string, Point>>({})
   const [picked, setPicked] = useState<{ match: string; side: Side } | null>(null)
   const [ghost, setGhost] = useState<{ x: number; y: number; text: string } | null>(null)
+  // `null` cerrado; `{ match: null }` es alta y `{ match }` es edición del cruce.
+  const [editing, setEditing] = useState<{ match: Match | null } | null>(null)
 
   const list = matches.data ?? []
   const names = useMemo(
@@ -89,6 +109,10 @@ export function TournamentFixture({
     [teams.data],
   )
   const byId = useMemo(() => new Map(list.map((match) => [match.id, match])), [list])
+  const courtNames = useMemo(
+    () => new Map((courts.data ?? []).map((court) => [court.id, court.name])),
+    [courts.data],
+  )
 
   const swap = useMutation({
     mutationFn: (input: { from: Match; fromSide: Side; to: Match; toSide: Side }) =>
@@ -294,10 +318,52 @@ export function TournamentFixture({
     swap.mutate({ from, fromSide: picked.side, to: match, toSide: side })
   }
 
-  if (matches.isPending || matches.isError || list.length === 0) return null
+  /**
+   * Una casilla del nodo: botón si tiene equipo y quien mira administra —se puede arrastrar o
+   * tocar para intercambiar—, y texto si no. Es la misma pieza en el playoff y en el cruce
+   * personalizado: en los dos, el equipo se cambia de la misma forma.
+   */
+  function slotNode(match: Match, side: Side) {
+    const movable =
+      canManage && Boolean(side === 'home' ? match.home_team_id : match.away_team_id)
+    const isPicked = picked?.match === match.id && picked.side === side
+
+    return movable ? (
+      <button
+        key={side}
+        type="button"
+        className="node__slot"
+        data-picked={isPicked ? 'true' : undefined}
+        data-slot-match={match.id}
+        data-slot-side={side}
+        aria-pressed={isPicked}
+        onPointerDown={(event) => slotDown(event, match, side)}
+      >
+        {sideText(match, side)}
+      </button>
+    ) : (
+      <span
+        key={side}
+        className="node__slot node__slot--static"
+        data-slot-match={match.id}
+        data-slot-side={side}
+      >
+        {sideText(match, side)}
+      </span>
+    )
+  }
+
+  if (matches.isPending || matches.isError) return null
+
+  // Un torneo personalizado sin partidos no es un mapa vacío: es el lugar donde se arma el
+  // primero, así que quien administra ve el lienzo y la invitación.
+  const buildFromZero = customizable && canManage && list.length === 0
+  if (list.length === 0 && !buildFromZero) return null
 
   const playoff = list.filter((m) => m.phase === 'playoff')
+  const custom = list.filter((m) => m.phase === 'custom')
   const lastRound = playoff.length > 0 ? Math.max(...playoff.map((m) => m.round)) : 0
+  const nextRound = custom.length > 0 ? Math.max(...custom.map((m) => m.round)) : 1
 
   // Una tarjeta por grupo; el round robin es una sola tarjeta.
   const stages: { key: string; title: string; matches: Match[] }[] = []
@@ -348,7 +414,7 @@ export function TournamentFixture({
   }
 
   // El color se asigna por caja en orden de lectura: primero las tarjetas de grupo, después los
-  // nodos del playoff.
+  // nodos del playoff y al final los cruces personalizados, que no salen de ninguna tarjeta.
   const boxTone = new Map<string, string>()
   let toneIndex = 0
   for (const stage of stages) {
@@ -359,16 +425,22 @@ export function TournamentFixture({
     boxTone.set(match.id, TONES[toneIndex % TONES.length]!)
     toneIndex += 1
   }
+  for (const match of [...custom].sort((a, b) => a.round - b.round || a.slot - b.slot)) {
+    boxTone.set(match.id, TONES[toneIndex % TONES.length]!)
+    toneIndex += 1
+  }
 
   const width = Math.max(
     900,
     ...playoff.map((match) => position(match).x + NODE_W + 80),
+    ...custom.map((match) => position(match).x + NODE_W + 80),
     CARD_W + 120,
   )
   const height = Math.max(
     480,
     stageCursor,
     ...playoff.map((match) => position(match).y + NODE_H + 80),
+    ...custom.map((match) => position(match).y + NODE_CUSTOM_H + 80),
   )
 
   const edges: { key: string; d: string; tone: string }[] = []
@@ -437,6 +509,17 @@ export function TournamentFixture({
         role="region"
       >
         <div className="board__toolbar">
+          {canManage && customizable ? (
+            <button
+              type="button"
+              className="icon-action"
+              aria-label="Agregar partido"
+              title="Agregar partido"
+              onClick={() => setEditing({ match: null })}
+            >
+              <Plus aria-hidden className="icon" size={16} />
+            </button>
+          ) : null}
           <button
             type="button"
             className="icon-action"
@@ -548,46 +631,103 @@ export function TournamentFixture({
                   <span>{nodeLabel(match)}</span>
                 </div>
 
-                {(['home', 'away'] as Side[]).map((side) => {
-                  const movable =
-                    canManage &&
-                    Boolean(side === 'home' ? match.home_team_id : match.away_team_id)
-                  const isPicked = picked?.match === match.id && picked.side === side
+                {(['home', 'away'] as Side[]).map((side) => slotNode(match, side))}
+              </div>
+            )
+          })}
 
-                  return movable ? (
+          {custom.map((match) => {
+            const point = position(match)
+            const title = customTitle(match)
+            const court = match.court_id ? courtNames.get(match.court_id) : null
+            return (
+              <div
+                key={match.id}
+                className="node"
+                style={
+                  {
+                    left: point.x,
+                    top: point.y,
+                    width: NODE_W,
+                    height: NODE_CUSTOM_H,
+                    '--node-tone': boxTone.get(match.id),
+                  } as React.CSSProperties
+                }
+              >
+                <div
+                  className="node__head"
+                  onPointerDown={(event) => startNodeDrag(event, match)}
+                  data-draggable={canManage ? 'true' : undefined}
+                >
+                  {canManage ? <GripVertical aria-hidden className="icon" size={12} /> : null}
+                  <span className="node__title" title={title}>
+                    {title}
+                  </span>
+                  {canManage ? (
                     <button
-                      key={side}
                       type="button"
-                      className="node__slot"
-                      data-picked={isPicked ? 'true' : undefined}
-                      data-slot-match={match.id}
-                      data-slot-side={side}
-                      aria-pressed={isPicked}
-                      onPointerDown={(event) => slotDown(event, match, side)}
+                      className="node__action"
+                      aria-label={`Editar ${title}`}
+                      title="Editar partido"
+                      // La cabecera arrastra el nodo: el botón no comparte el gesto.
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onClick={() => setEditing({ match })}
                     >
-                      {sideText(match, side)}
+                      <Pencil aria-hidden className="icon" size={12} />
                     </button>
-                  ) : (
-                    <span
-                      key={side}
-                      className="node__slot node__slot--static"
-                      data-slot-match={match.id}
-                      data-slot-side={side}
-                    >
-                      {sideText(match, side)}
+                  ) : null}
+                </div>
+
+                {(['home', 'away'] as Side[]).map((side) => slotNode(match, side))}
+
+                <p className="node__meta">
+                  {/* Hora de la sede y cancha son dos datos, no uno: se leen separados. */}
+                  <span className="node__meta-item">
+                    <Clock3 aria-hidden className="icon" size={12} />
+                    <span className="tabular-nums">
+                      {match.scheduled_at
+                        ? scheduleClockLabel(match.scheduled_at)
+                        : 'Sin programar'}
                     </span>
-                  )
-                })}
+                  </span>
+                  {court ? (
+                    <span className="node__meta-item">
+                      <MapPin aria-hidden className="icon" size={12} />
+                      <span className="node__meta-name">{court}</span>
+                    </span>
+                  ) : null}
+                </p>
               </div>
             )
           })}
         </div>
+
+        {/* La invitación no pertenece al plano: no se arrastra con el lienzo y queda centrada en
+            lo que se ve, que es lo único que hay en un mapa sin cruces. */}
+        {buildFromZero ? (
+          <p className="board__empty">Todavía no hay partidos. Agregá el primero.</p>
+        ) : null}
       </div>
 
       {ghost ? (
         <div className="board__ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden>
           {ghost.text}
         </div>
+      ) : null}
+
+      {editing ? (
+        <CustomMatchDialog
+          tournamentId={tournamentId}
+          match={editing.match}
+          teams={teams.data ?? []}
+          courts={(courts.data ?? []).filter((court) => court.is_active)}
+          defaultRound={nextRound}
+          onSaved={(message) => {
+            setEditing(null)
+            notice.announce({ tone: 'success', message })
+          }}
+          onClose={() => setEditing(null)}
+        />
       ) : null}
 
       <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
@@ -617,7 +757,14 @@ function ListTreeIcon() {
 function nodeLabel(match: Match): string {
   if (match.phase === 'group') return `Grupo ${match.group_name} · Fecha ${match.round}`
   if (match.phase === 'round_robin') return `Fecha ${match.round}`
+  if (match.phase === 'custom') return customTitle(match)
   return `Playoff · Ronda ${match.round}`
+}
+
+/** El nombre del cruce personalizado; sin nombre, la fecha del torneo lo identifica. */
+function customTitle(match: Match): string {
+  const title = match.title?.trim()
+  return title ? title : `Fecha ${match.round}`
 }
 
 function swapErrorMessage(failure: unknown): string {
