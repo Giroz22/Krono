@@ -69,6 +69,8 @@ function useTournamentInvalidation(tournamentId: string) {
     void queryClient.invalidateQueries({ queryKey: ['panel', 'my-tournaments'] })
     void queryClient.invalidateQueries({ queryKey: ['panel', 'invites', tournamentId] })
     void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournamentId] })
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'match-overview', tournamentId] })
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'standings', tournamentId] })
   }
 }
 
@@ -928,7 +930,7 @@ export function TournamentInvites({ tournament }: { tournament: TournamentDetail
 /** Formato del torneo: define cómo se arma el cuadro. Va primero en la sección Fixture. */
 export function TournamentFormat({ tournament }: { tournament: TournamentDetail }) {
   const notice = useFeedback()
-  const queryClient = useQueryClient()
+  const invalidateAll = useTournamentInvalidation(tournament.id)
 
   const changeFormat = useMutation({
     mutationFn: (format: string) =>
@@ -941,7 +943,7 @@ export function TournamentFormat({ tournament }: { tournament: TournamentDetail 
         venue: tournament.venue ?? '',
       }),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
+      invalidateAll()
       notice.announce({ tone: 'success', message: 'Guardamos el formato.' })
     },
     onError: (failure) =>
@@ -977,7 +979,10 @@ export function TournamentFormat({ tournament }: { tournament: TournamentDetail 
 function formatChangeErrorMessage(failure: unknown): string {
   const code = (failure as { code?: string })?.code
   if (code === 'KR048') {
-    return 'El torneo ya tiene partidos: vaciá el cuadro personalizado antes de cambiar de formato.'
+    return 'Para pasar a un formato automático, primero borrá los cruces personalizados.'
+  }
+  if (code === 'KR049') {
+    return 'No pudimos convertir el cuadro: hay un cruce sin equipos con resultados o reloj.'
   }
   if (code === 'KR013') return 'Solo quien administra el torneo puede cambiar el formato.'
   return 'No pudimos guardar el formato.'

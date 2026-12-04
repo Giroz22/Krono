@@ -247,10 +247,13 @@ Contrato de implementación (5/12):
 - **Invariantes en la base**: los dos equipos y la cancha pertenecen al torneo; un equipo no se
   enfrenta a sí mismo ni juega dos partidos a la misma hora; una cancha no se pisa; un partido
   jugado o con el reloj andando no se edita ni se borra (`KR051`).
-- **La frontera del personalizado exige el cuadro vacío** (`KR048`): entrar al formato
-  personalizado con partidos cargados —o salir de él con cruces a mano— superpondría dos cuadros en
-  el mismo mapa. Entre formatos automáticos el cambio sigue permitido: el generador reemplaza el
-  cuadro y se niega si hay resultados (`KR042`).
+- **Pasar a personalizado convierte el cuadro** (decisión del usuario, 5/12): los cruces existentes
+  se vuelven nodos editables y conservan equipos, fecha, cancha, horario, marcador y reloj; las
+  siembras y los derivados sin los dos equipos se descartan si no tienen historia (`KR049` si la
+  tienen). Las rondas de grupo se fusionan en una fecha por ronda.
+- **Salir del personalizado exige vaciarlo** (`KR048`): no hay motor que reemplace cruces armados a
+  mano. Entre formatos automáticos el cambio sigue permitido: el generador reemplaza el cuadro y se
+  niega si hay resultados (`KR042`).
 - Fuera del alcance: encadenar un partido personalizado con el ganador de otro (siembras
   derivadas). Eso se sigue resolviendo con los formatos automáticos.
 

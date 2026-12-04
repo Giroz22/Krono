@@ -290,10 +290,9 @@ describe('configuración del torneo', () => {
     expect(await screen.findByRole('button', { name: 'Generar fixture' })).toBeInTheDocument()
   })
 
-  it('cambiar de o hacia personalizado con partidos se explica sin código', async () => {
-    mocks.client = settingsClient(tournament, {
-      update_tournament: { error: { code: 'KR048', message: 'format_needs_empty_fixture' } },
-    })
+  it('pasar a personalizado guarda el formato y deja el cuadro editable', async () => {
+    const client = settingsClient(tournament)
+    mocks.client = client
 
     await renderEdit()
     await openSection('Fixture')
@@ -301,9 +300,28 @@ describe('configuración del torneo', () => {
     const region = await screen.findByRole('region', { name: 'Formato del torneo' })
     await userEvent.selectOptions(within(region).getByLabelText('Formato'), 'custom')
 
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'update_tournament')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'update_tournament')?.args,
+    ).toMatchObject({ p_id: 't1', p_format: 'custom' })
+  })
+
+  it('salir del personalizado con cruces se explica sin código', async () => {
+    mocks.client = settingsClient({ ...tournament, format: 'custom' }, {
+      update_tournament: { error: { code: 'KR048', message: 'format_needs_empty_fixture' } },
+    })
+
+    await renderEdit()
+    await openSection('Fixture')
+
+    const region = await screen.findByRole('region', { name: 'Formato del torneo' })
+    await userEvent.selectOptions(within(region).getByLabelText('Formato'), 'round_robin')
+
     expect(
       await screen.findByText(
-        'El torneo ya tiene partidos: vaciá el cuadro personalizado antes de cambiar de formato.',
+        'Para pasar a un formato automático, primero borrá los cruces personalizados.',
       ),
     ).toBeInTheDocument()
   })
