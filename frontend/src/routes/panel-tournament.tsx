@@ -28,11 +28,8 @@ import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
 import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentStandings } from '@/features/tournaments/TournamentStandings'
 import { TournamentStats } from '@/features/tournaments/TournamentStats'
-import {
-  TournamentTabList,
-  TournamentTabPanel,
-  type TournamentTab,
-} from '@/features/tournaments/TournamentTabs'
+import { TournamentSections } from '@/features/tournaments/TournamentSections'
+import { type TournamentTab } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import { categoryLabel, dateRangeLabel, formatLabel } from '@/lib/labels'
 
@@ -319,20 +316,20 @@ export function PanelTournamentPage() {
       </BannerHeader>
 
       {/* La barra va debajo de la foto, sobre la página: centrada y sin pisar el degradado. */}
-      <div className="mt-4">
-        <TournamentTabList
-          tabs={tabs}
-          active={active}
-          onSelect={(id) => void navigate({ search: { seccion: id }, replace: true })}
-          baseId={tabBaseId}
-        />
-      </div>
+      <TournamentSections
+        tabs={tabs}
+        active={active}
+        // `resetScroll: false`: el scroll lo manda la barra de secciones, no el router.
+        onSelect={(id) =>
+          void navigate({ search: { seccion: id }, replace: true, resetScroll: false })
+        }
+        baseId={tabBaseId}
+      />
 
       {editing ? (
         <TournamentEditDialog tournament={tournament} onClose={() => setEditing(false)} />
       ) : null}
 
-      <TournamentTabPanel tabs={tabs} active={active} baseId={tabBaseId} />
     </div>
   )
 }

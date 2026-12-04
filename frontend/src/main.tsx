@@ -11,8 +11,8 @@ if (!container) {
   throw new Error('Falta el contenedor #root en index.html')
 }
 
-// El navegador no repone el scroll solo: la memoria por URL de `ScrollMemory` lo hace, y las dos
-// cosas a la vez se pelean. `manual` es una línea que también evita el rebote al recargar.
+// El navegador repondría el scroll por su cuenta en el retroceso; `ScrollToTop` es la única voz
+// (siempre arriba), así que la restauración automática se apaga.
 if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
 
 createRoot(container).render(

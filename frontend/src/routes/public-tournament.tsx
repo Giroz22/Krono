@@ -21,11 +21,8 @@ import { TournamentMatches } from '@/features/tournaments/TournamentMatches'
 import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentStandings } from '@/features/tournaments/TournamentStandings'
 import { TournamentStats } from '@/features/tournaments/TournamentStats'
-import {
-  TournamentTabList,
-  TournamentTabPanel,
-  type TournamentTab,
-} from '@/features/tournaments/TournamentTabs'
+import { TournamentSections } from '@/features/tournaments/TournamentSections'
+import { type TournamentTab } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import {
   activeCourtNames,
@@ -180,18 +177,17 @@ export function PublicTournamentPage() {
       <PublicLiveNow tournamentId={data.id} slug={slug} />
 
       {/* La barra va debajo de la foto, sobre la página: centrada y sin pisar el degradado. */}
-      <div className="mt-4">
-        <TournamentTabList
-          tabs={tabs}
-          active={active}
-          // Igual que en el panel: la pestaña vive en la URL, así volver de un partido devuelve
-          // a donde estaba y el link se puede compartir abierto en la sección que importa.
-          onSelect={(id) => void navigate({ search: { seccion: id }, replace: true })}
-          baseId={tabBaseId}
-        />
-      </div>
-
-      <TournamentTabPanel tabs={tabs} active={active} baseId={tabBaseId} />
+      <TournamentSections
+        tabs={tabs}
+        active={active}
+        // Igual que en el panel: la pestaña vive en la URL, así el link se puede compartir
+        // abierto en la sección que importa.
+        // `resetScroll: false`: el scroll lo manda la barra de secciones, no el router.
+        onSelect={(id) =>
+          void navigate({ search: { seccion: id }, replace: true, resetScroll: false })
+        }
+        baseId={tabBaseId}
+      />
     </>,
     false,
   )

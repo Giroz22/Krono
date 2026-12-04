@@ -1,5 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Outlet, notFound } from '@tanstack/react-router'
-import { ScrollMemory } from '@/components/ScrollMemory'
+import { ScrollToTop } from '@/components/ScrollToTop'
 import { parseRedirectSearch } from '@/features/auth/validation'
 import { resolvePlatformAdmin } from '@/features/platformAdmin/access'
 import { AdminPage } from '@/routes/admin'
@@ -33,13 +33,13 @@ const rootRoute = createRootRoute({
 /**
  * Raíz de la aplicación.
  *
- * No dibuja nada visible: monta la memoria de scroll, que devuelve a cada URL al punto donde se
- * dejó (volver de una ficha no puede aterrizar al principio de la página) y deja pasar el router.
+ * No dibuja nada visible: monta el arranque arriba de cada pantalla nueva (el scroll no se
+ * recuerda entre navegaciones) y deja pasar el router.
  */
 function RootLayout() {
   return (
     <>
-      <ScrollMemory />
+      <ScrollToTop />
       <Outlet />
     </>
   )
@@ -240,6 +240,10 @@ export const router = createRouter({
   routeTree,
   basepath: basepath === '' ? '/' : basepath,
   defaultPreload: 'intent',
+  // La restauración del router pelea con la regla del producto: cada pantalla nueva arranca
+  // arriba (`ScrollToTop`) y cambiar de sección deja la barra de secciones a la vista
+  // (`TournamentSections`). Una sola voz manda el scroll.
+  scrollRestoration: false,
 })
 
 declare module '@tanstack/react-router' {

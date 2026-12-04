@@ -299,6 +299,11 @@ redondeadas —176px de alto, `object-fit: cover`— y debajo categoría, nombre
 foto nunca lleva texto encima. Sin banner la tarjeta es solo el texto: el cuadro no se estira ni
 queda un hueco gris.
 
+**Scroll.** Cada pantalla nueva arranca arriba: la posición no se recuerda entre navegaciones
+(no hay memoria por URL). Dentro de un torneo, cambiar de sección **sube la barra de secciones al
+borde superior** y deja la información debajo; el panel de la sección tiene alto mínimo de una
+pantalla, así la barra siempre puede llegar arriba aunque la sección tenga pocas filas.
+
 **Línea de datos.** La forma corta de la ficha: una fila de pares icono + valor —categoría,
 formato, fechas, sede, rol— separados por aire y no por hairlines. El icono dice qué es el dato y
 la palabra queda para el valor; sin rótulos repetidos, sin tarjetas y sin una lista que ocupe
