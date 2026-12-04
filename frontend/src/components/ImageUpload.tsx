@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ImagePlus } from 'lucide-react'
+import { ImagePlus, type LucideIcon } from 'lucide-react'
 import { imageFileError, uploadImage, type MediaBucket } from '@/lib/media'
 
 /**
@@ -17,6 +17,7 @@ export function ImageUpload({
   onUploaded,
   onError,
   compact = false,
+  icon: Icon = ImagePlus,
 }: {
   bucket: MediaBucket
   ownerId: string
@@ -28,6 +29,8 @@ export function ImageUpload({
   onError: (message: string) => void
   /** `true` para un icono solo, dentro de una fila de datos. */
   compact?: boolean
+  /** Icono del control; la imagen es el de por defecto. */
+  icon?: LucideIcon
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -58,7 +61,7 @@ export function ImageUpload({
         disabled={busy}
         onClick={() => input.current?.click()}
       >
-        <ImagePlus aria-hidden className="icon" size={16} />
+        <Icon aria-hidden className="icon" size={16} />
         {compact ? null : busy ? 'Subiendo…' : actionLabel}
       </button>
       <input

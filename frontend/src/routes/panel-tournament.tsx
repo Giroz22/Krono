@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CalendarRange,
   CalendarX,
@@ -15,12 +15,14 @@ import {
   Trophy,
   type LucideIcon,
 } from 'lucide-react'
-import { ActionFeedback } from '@/components/ActionFeedback'
+import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { ImageUpload } from '@/components/ImageUpload'
 import { BannerHeader } from '@/components/BannerHeader'
 import { MEDIA_BUCKETS } from '@/lib/media'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
-import { StatusChip } from '@/components/StatusChip'
 import { BackToTournaments } from '@/features/tournaments/BackToTournaments'
+import { setTournamentBanner } from '@/features/tournaments/media'
+import { TournamentStatusLine } from '@/features/tournaments/TournamentStatusLine'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
 import { TournamentEditDialog } from '@/features/tournaments/TournamentEditDialog'
@@ -78,6 +80,8 @@ export function PanelTournamentPage() {
   const navigate = useNavigate({ from: '/panel/torneos/$slug' })
   const query = useQuery(tournamentBySlugQuery(slug))
   const headingRef = useRef<HTMLHeadingElement>(null)
+  const queryClient = useQueryClient()
+  const imageNotice = useFeedback()
   const [editing, setEditing] = useState(false)
 
   // Al llegar desde el alta, el foco entra en el nombre del torneo recién creado: en una SPA el
@@ -172,6 +176,7 @@ export function PanelTournamentPage() {
   // demás datos. El nombre accesible del icono completa la idea para quien no lo ve.
   const isPublic = tournament.is_public
   const VisibilityIcon = isPublic ? Eye : EyeOff
+  const visibilityWord = isPublic ? 'Público' : 'Privado'
   const visibilityLabel = isPublic ? 'Torneo público' : 'Torneo privado'
 
   // El orden de lectura del torneo: primero lo que se juega, después quiénes juegan, cómo rinde
@@ -241,15 +246,22 @@ export function PanelTournamentPage() {
         top={back}
         topEnd={
           canEdit ? (
-            <button
-              type="button"
-              className="icon-action"
-              aria-label="Cambiar la imagen del torneo"
-              title="Cambiar la imagen del torneo"
-              onClick={() => setEditing(true)}
-            >
-              <Pencil aria-hidden className="icon" size={16} />
-            </button>
+            /* Sólo la imagen del torneo: los ajustes tienen su propia entrada en la línea de datos. */
+            <ImageUpload
+              compact
+              icon={Pencil}
+              bucket={MEDIA_BUCKETS.tournamentBanner}
+              ownerId={tournament.id}
+              label="Cambiar la imagen del torneo"
+              actionLabel="Imagen"
+              onUploaded={async (path) => {
+                await setTournamentBanner(tournament.id, path)
+                void queryClient.invalidateQueries({ queryKey: ['panel', 'tournament'] })
+                void queryClient.invalidateQueries({ queryKey: ['panel', 'my-tournaments'] })
+                imageNotice.announce({ tone: 'success', message: 'Imagen actualizada.' })
+              }}
+              onError={(message) => imageNotice.announce({ tone: 'error', message })}
+            />
           ) : null
         }
       >
@@ -272,20 +284,18 @@ export function PanelTournamentPage() {
         >
           {tournament.name}
         </h1>
-        {/* Solo la visibilidad, al lado derecho del nombre. El estado va con los datos. */}
-        <span className="rise ms-auto inline-flex items-center" style={{ animationDelay: '90ms' }}>
-          <span
-            className="inline-flex items-center"
-            title={visibilityLabel}
-            aria-label={visibilityLabel}
-            role="img"
-          >
-            <VisibilityIcon
-              aria-hidden
-              className={isPublic ? 'icon text-emerald' : 'icon text-frost-dim'}
-              size={16}
-            />
-          </span>
+        {/* Visibilidad al lado del nombre: icono y palabra. El estado va con los datos. */}
+        <span
+          className="rise ms-auto inline-flex items-center gap-2 text-sm text-frost-dim"
+          style={{ animationDelay: '90ms' }}
+          title={visibilityLabel}
+        >
+          <VisibilityIcon
+            aria-hidden
+            className={isPublic ? 'icon text-emerald' : 'icon text-frost-dim'}
+            size={16}
+          />
+          {visibilityWord}
         </span>
       </div>
 
@@ -297,22 +307,27 @@ export function PanelTournamentPage() {
             {text}
           </li>
         ))}
-        <li className="flex items-center gap-2">
-          <StatusChip status={tournament.status} />
+        <li className="flex items-center gap-2 text-sm text-frost-dim">
+          <TournamentStatusLine status={tournament.status} />
         </li>
         {canEdit ? (
           <li>
+            {/* Misma pieza que el resto de la línea: icono y texto, sin borde ni caja. */}
             <button
               type="button"
-              className="control-quiet inline-flex items-center gap-1.5 text-sm"
+              className="inline-flex items-center gap-2 text-sm text-frost-dim transition-colors hover:text-frost"
               onClick={() => setEditing(true)}
             >
-              <SlidersHorizontal aria-hidden className="icon" size={14} />
+              <SlidersHorizontal aria-hidden className="icon shrink-0" size={16} />
               Ajustar
             </button>
           </li>
         ) : null}
       </ul>
+
+      <div className="mt-3">
+        <ActionFeedback feedback={imageNotice.feedback} onDismiss={imageNotice.clear} />
+      </div>
       </BannerHeader>
 
       {/* La barra va debajo de la foto, sobre la página: centrada y sin pisar el degradado. */}

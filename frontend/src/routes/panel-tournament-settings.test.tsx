@@ -119,7 +119,7 @@ async function renderEdit() {
     },
     '/panel/torneos/copa-primavera',
   )
-  await userEvent.click(await screen.findByRole('button', { name: 'Cambiar la imagen del torneo' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Ajustar' }))
   await screen.findByRole('dialog', { name: 'Editar torneo' })
 }
 

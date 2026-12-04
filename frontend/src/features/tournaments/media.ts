@@ -9,6 +9,18 @@ import { getSupabase } from '@/lib/supabase'
  * manda ya viene validada por el bucket: `<id del dueño>/<archivo>`.
  */
 
+/**
+ * Banner del torneo: va directo a `tournaments` porque la RLS ya deja escribir a quien administra
+ * y el constraint valida que la ruta sea de este torneo. Pasar vacío lo quita.
+ */
+export async function setTournamentBanner(tournamentId: string, path: string): Promise<void> {
+  const { error } = await getSupabase()
+    .from('tournaments')
+    .update({ banner_path: path === '' ? null : path })
+    .eq('id', tournamentId)
+  if (error) throw error
+}
+
 export async function setTeamPhoto(teamId: string, path: string): Promise<void> {
   const { error } = await getSupabase().rpc('set_team_photo', {
     p_team_id: teamId,

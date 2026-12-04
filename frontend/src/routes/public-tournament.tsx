@@ -13,7 +13,6 @@ import {
 import { AppShell } from '@/components/AppShell'
 import { BannerHeader } from '@/components/BannerHeader'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
-import { StatusChip } from '@/components/StatusChip'
 import { PublicLiveNow } from '@/features/tournaments/PublicLiveNow'
 import { PublicTournamentsMenu } from '@/features/tournaments/PublicTournamentsMenu'
 import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
@@ -22,6 +21,7 @@ import { TournamentPlayers } from '@/features/tournaments/TournamentPlayers'
 import { TournamentStandings } from '@/features/tournaments/TournamentStandings'
 import { TournamentStats } from '@/features/tournaments/TournamentStats'
 import { TournamentSections } from '@/features/tournaments/TournamentSections'
+import { TournamentStatusLine } from '@/features/tournaments/TournamentStatusLine'
 import { type TournamentTab } from '@/features/tournaments/TournamentTabs'
 import { TournamentTeams } from '@/features/tournaments/TournamentTeams'
 import {
@@ -216,9 +216,9 @@ function PublicTournamentHeader({
           <Fact icon={Network} text={formatLabel(tournament.format)} />
           {tournament.venue ? <Fact icon={MapPin} text={tournament.venue} /> : null}
           <ScheduleFacts tournamentId={tournament.id} />
-          {/* El estado con los datos del torneo: no se mezcla con la visibilidad. */}
+          {/* El estado con los datos del torneo: icono y texto, sin chip. */}
           <li className="flex items-center gap-2 text-sm text-frost-dim">
-            <StatusChip status={tournament.status} />
+            <TournamentStatusLine status={tournament.status} />
           </li>
         </ul>
       </BannerHeader>

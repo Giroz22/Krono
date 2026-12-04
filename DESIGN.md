@@ -279,9 +279,11 @@ el panel, por debajo del riel— y el alto que deja la información: `padding-bl
 clamp(140px, 22vh, 340px)` (`clamp(120px, 20vh, 240px)` en 390) con `object-fit: cover`. Arranca
 en el borde de arriba: se descuenta el aire que la página ya puso (`--page-block-start`). La
 información —nombre, chip de estado, línea de datos— se apoya en el borde de abajo, alineada a la
-grilla de 24 px. **La visibilidad sola —el ojo— va a la derecha del nombre**, y el **chip de
-estado** (borrador, publicado, en curso, finalizado, cancelado) va con la línea de datos: son dos
-cosas distintas y no se mezclan —un borrador puede estar configurado público—. La vuelta va en el
+grilla de 24 px. **La visibilidad —el ojo y su palabra, Público o Privado— va a la derecha del
+nombre**, y el **estado** (borrador, publicado, en curso, finalizado, cancelado) va con la línea de
+datos como un dato más: icono y texto, sin chip. Son dos cosas distintas y no se mezclan —un
+borrador puede estar configurado público—. La línea entera usa la misma pieza —icono + texto, sin
+cajas ni bordes—, incluida la acción **Ajustar**; el control sobre la foto es **solo la imagen**. La vuelta va en el
 **borde superior** de la foto, con el control de la imagen en el extremo opuesto, y los dos sobre
 un velo corto de 7 rem que los hace legibles sobre cualquier foto. El degradado arranca **5 rem antes del bloque de datos** y muere en el
 fondo de la página, con `--banner-tail` (36 px) de aire debajo: el velo es largo a propósito, para
