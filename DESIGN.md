@@ -278,27 +278,25 @@ en SVG con un solo grosor de trazo; no se usan emojis ni glifos Unicode como ico
 estados. Un panel dentro de otro panel nunca es correcto.
 
 **Cabecera con banner.** La parte de arriba de una pantalla de torneo, equipo, deportista o
-perfil cuando hay imagen: la foto ocupa **todo el ancho de la ventana** —sale del ancho de
-contenido con `100vw` y descuenta el riel (`--rail-offset`), así llega a los dos bordes también en
-el panel, por debajo del riel— y el alto que deja la información: `padding-block-start:
-clamp(140px, 22vh, 340px)` (`clamp(120px, 20vh, 240px)` en 390) con `object-fit: cover`. Arranca
-en el borde de arriba: se descuenta el aire que la página ya puso (`--page-block-start`). La
-información —nombre, chip de estado, línea de datos— se apoya en el borde de abajo, alineada a la
-grilla de 24 px. **La visibilidad —el ojo y su palabra— va a la derecha del
+perfil cuando hay imagen: la foto ocupa **todo el ancho disponible** —en la ficha pública, el
+ancho de la ventana (`100vw`); en el panel, el ancho del contenido, porque el riel es una columna
+opaca y no puede tapar el borde del banner— y se muestra **completa**, con el alto que le da su propia
+proporción (`height: auto`), sin recorte. La vuelta y el control de la imagen van en un renglón
+**arriba de la foto**, sobre la página; la información —nombre, estado, línea de datos— va
+**debajo**, alineada a la grilla de 24 px. Nada se apoya sobre la imagen: un banner puede traer su
+propio texto y no admite otro encima. **La visibilidad —el ojo y su palabra— va a la derecha del
 nombre**, y el **estado** (borrador, publicado, en curso, finalizado, cancelado) va con la línea de
 datos como un dato más: icono y texto, sin chip. Son dos cosas distintas y no se mezclan. La
 visibilidad se nombra según el estado: en borrador todavía no es efectiva y se dice *Será público*
 o *Será privado*; publicada, se dice *Público* o *Privado*. El selector de estado ofrece los cinco
 estados, pero sólo deja elegir un paso válido del ciclo de vida. La línea entera usa la misma pieza —icono + texto, sin
 cajas ni bordes—, incluida la acción **Ajustar**; el control sobre la foto es **solo la imagen**. La vuelta va en el
-**borde superior** de la foto, con el control de la imagen en el extremo opuesto, y los dos sobre
-un velo corto de 7 rem que los hace legibles sobre cualquier foto. **La vuelta es una flecha sola**
+renglón de arriba, con el control de la imagen en el extremo opuesto. **La vuelta es una flecha sola**
 —44 px de objetivo, `aria-label` *Volver*, sin texto visible—: retrocede en el historial y, cuando
 no lo hay (enlace compartido, pestaña nueva), va al destino de respaldo que declara cada pantalla.
-Sin banner cargado no hay foto ni velo: la vuelta y el control de la imagen forman un renglón más
-de la página, en el flujo. El degradado arranca **5 rem antes del bloque de datos** y muere en el
-fondo de la página, con `--banner-tail` (36 px) de aire debajo: el velo es largo a propósito, para
-que el texto se lea sobre cualquier foto, y lleva una sombra suave de refuerzo. La barra de
+Sin banner cargado no hay foto: la vuelta y el control de la imagen forman un renglón más de la
+página. Con banner, el renglón es el mismo y la foto va debajo, completa; `--banner-tail` (36 px)
+deja aire antes de las secciones. La barra de
 secciones del torneo **no vive sobre la imagen**: va debajo, centrada y sobre la página. La línea
 de datos no lleva el rol de quien mira: en su lugar va la acción **Ajustar** (quien administra). Sin banner
 cargado no hay hueco ni recuadro gris: la pantalla es la de siempre, con su titular y su línea de

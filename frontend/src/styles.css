@@ -2718,115 +2718,53 @@
 }
 
   /* Cabecera con banner (DESIGN.md § Cabecera con banner).
-     La foto es una franja a **todo el ancho de la ventana** que ocupa el alto de la parte superior
-     y la información se apoya en el borde de abajo. El degradado arranca **con la información**
-     —su misma altura— y termina en el fondo de la página, así el texto nunca queda sobre la foto
-     desnuda. La franja se sale del ancho de contenido con `100vw`; en el área privada se descuenta
-     el riel (`--rail-offset`) para que quede centrada en la ventana y no corrida. */
+     La foto se muestra **completa**: ocupa el ancho de la ventana y el alto que le da su propia
+     proporción (`height: auto`), sin recorte ni velo encima. La vuelta y el control de la imagen
+     van en un renglón arriba, sobre la página; la información va debajo. La franja se sale del
+     ancho de contenido con `100vw`; en el área privada se descuenta el riel (`--rail-offset`) para
+     que quede centrada en la ventana y no corrida. */
   .banner-header {
     --banner-tail: 1.25rem;
-    position: relative;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    /* El alto de la foto es el aire que queda arriba de la información y de la barra de secciones:
-       la franja crece con la pantalla y nunca tapa los datos. */
-    padding-block-start: clamp(220px, 30vh, 440px);
     padding-block-end: var(--banner-tail);
-    /* La franja arranca en el borde de arriba: se descuenta el aire que la página ya puso. */
-    margin-block-start: calc(-1 * var(--page-block-start, 2.5rem));
-    isolation: isolate;
+  }
+
+  .banner-header__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    /* Aire entre la vuelta y la foto. */
+    padding-block-end: 1rem;
   }
 
   .banner-header__band {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-start: 0;
-    z-index: -2;
     width: 100vw;
     margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
     overflow: hidden;
   }
 
   .banner-header__image {
-    position: absolute;
-    inset: 0;
+    display: block;
     width: 100%;
-    height: 100%;
-    object-fit: cover;
+    height: auto;
   }
 
-  /* Velo corto arriba: la vuelta y el control de la imagen viven sobre la foto y necesitan un
-     fondo que no dependa de lo que haya debajo. */
-  .banner-header__band::after {
-    content: "";
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline: 0;
-    height: 7rem;
-    background: linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent);
-    pointer-events: none;
+  /* En el panel el riel es una columna opaca: si la franja pasara por debajo, taparía el borde
+     izquierdo del banner. Dentro del contenido se ve completo; la ficha pública, sin riel, sigue
+     a todo el ancho de la ventana. */
+  .panel-main .banner-header__band {
+    width: 100%;
+    margin-inline-start: 0;
   }
 
   .banner-header__content {
-    position: relative;
-    /* La foto puede ser clara: una sombra suave sostiene el texto sin taparla. */
-    text-shadow: 0 1px 12px rgb(0 0 0 / 0.55);
-  }
-
-  /* La vuelta vive en el borde de arriba de la foto, alineada con la grilla. Sobre la imagen el
-     enlace sube de tono: el gris apagado no se lee sobre una foto clara. */
-  .banner-header__top {
-    position: absolute;
-    inset-block-start: 1.25rem;
-    inset-inline: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    text-shadow: 0 1px 12px rgb(0 0 0 / 0.65);
-  }
-
-  .banner-header__top .link-quiet {
-    color: var(--text-strong);
-  }
-
-  /* Sobre la foto el control de la imagen necesita su propio fondo: el borde del sistema se
-     pierde en una imagen clara. */
-  .banner-header__top .icon-action {
-    color: var(--text-strong);
-    border-color: rgb(255 255 255 / 0.22);
-    background-color: rgb(0 0 0 / 0.38);
-    backdrop-filter: blur(4px);
-  }
-
-  .banner-header__top .icon-action:hover {
-    background-color: rgb(0 0 0 / 0.58);
-    border-color: rgb(255 255 255 / 0.4);
-  }
-
-  /* El velo de la información: la foto se funde con la página desde donde arranca el texto. */
-  .banner-header__content::before {
-    content: "";
-    position: absolute;
-    inset-block: -5rem calc(-1 * var(--banner-tail));
-    inset-inline-start: 0;
-    z-index: -1;
-    width: 100vw;
-    margin-inline-start: calc(50% - 50vw - var(--rail-offset, 0px) / 2);
-    background: linear-gradient(to bottom, transparent, var(--surface-base) 70%);
-    pointer-events: none;
+    padding-block-start: 1.5rem;
   }
 
   @media (max-width: 639px) {
     .banner-header {
       --banner-tail: 1rem;
-      padding-block-start: clamp(180px, 26vh, 320px);
-    }
-
-    .banner-header__content::before {
-      inset-block-start: -3rem;
     }
   }
-
