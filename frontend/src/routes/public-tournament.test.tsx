@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PublicTournamentPage } from '@/routes/public-tournament'
@@ -13,11 +13,23 @@ import { renderRoute } from '@/test/renderRoute'
  * quien entra sin sesión.
  */
 
-const mocks = vi.hoisted(() => ({ client: null as unknown }))
+const mocks = vi.hoisted(() => ({
+  client: null as unknown,
+  session: { status: 'anonymous' } as {
+    status: string
+    user?: { id: string }
+  },
+}))
 
 vi.mock('@/lib/supabase', () => ({
   isSupabaseConfigured: true,
   getSupabase: () => mocks.client,
+}))
+
+vi.mock('@/features/auth/session', () => ({
+  useSession: () => mocks.session,
+  refreshProfile: async () => {},
+  signOutCurrentUser: async () => {},
 }))
 
 const tournament = {
@@ -81,6 +93,8 @@ function pageClient(matchOverview: Record<string, unknown>[]): FakeSupabase {
   return createFakeSupabase({
     tables: {
       tournaments: [tournament],
+      // El rol que expone el panel: la ficha pública lo consulta solo con sesión.
+      my_tournaments: [{ ...tournament, my_role: 'platform_admin' }],
       teams,
       players: [],
       matches: [],
@@ -113,9 +127,21 @@ function renderPage(matchOverview: Record<string, unknown>[] = []) {
 }
 
 describe('ficha pública del torneo', () => {
+  beforeEach(() => {
+    mocks.session = { status: 'anonymous' }
+  })
+
   afterEach(() => {
     cleanup()
     mocks.client = null
+  })
+
+  it('quien administra el torneo tiene el enlace Ajustar al panel', async () => {
+    mocks.session = { status: 'authenticated', user: { id: 'user-ana' } }
+    renderPage()
+
+    const link = await screen.findByRole('link', { name: 'Ajustar' })
+    expect(link).toHaveAttribute('href', '/panel/torneos/copa-primavera')
   })
 
   it('ofrece todas las secciones del torneo y ningún control de edición', async () => {

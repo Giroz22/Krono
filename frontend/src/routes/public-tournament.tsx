@@ -7,12 +7,14 @@ import {
   LayoutGrid,
   MapPin,
   Network,
+  SlidersHorizontal,
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import { BannerHeader } from '@/components/BannerHeader'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
+import { useSession } from '@/features/auth/session'
 import { PublicLiveNow } from '@/features/tournaments/PublicLiveNow'
 import { PublicTournamentsMenu } from '@/features/tournaments/PublicTournamentsMenu'
 import { TournamentFixture } from '@/features/tournaments/TournamentFixture'
@@ -33,6 +35,7 @@ import {
   publicTournamentBySlugQuery,
   type PublicTournament,
 } from '@/features/tournaments/publicTournament'
+import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 import { MEDIA_BUCKETS } from '@/lib/media'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import {
@@ -47,7 +50,9 @@ import {
  * Ficha pública del torneo: lo que ve alguien que abre el link sin cuenta.
  *
  * Muestra **todo lo que la mesa ve** —datos, equipos, fixture, partidos, planteles, posiciones y
- * estadísticas— sin un solo control: operar el torneo vive en el panel, detrás de la sesión. Las
+ * estadísticas— sin controles de operación: operar el torneo vive en el panel, detrás de la sesión.
+ * Para quien administra el torneo (dueño, staff admin o administrador de plataforma), la cabecera
+ * ofrece el enlace *Ajustar* al panel: la ficha pública también es una puerta de entrada. Las
  * piezas son las mismas del panel, montadas en modo lectura (`canManage={false}`), así que una
  * pantalla no dice una cosa y la otra dice otra.
  *
@@ -63,6 +68,18 @@ export function PublicTournamentPage() {
   const { seccion, estadistica } = useSearch({ from: '/torneos/$slug' })
   const navigate = useNavigate({ from: '/torneos/$slug' })
   const tournament = useQuery(publicTournamentBySlugQuery(slug))
+
+  // La ficha pública no inventa permisos: `my_tournaments` (detrás de la sesión) dice si esta
+  // persona administra el torneo, con el mismo `my_role` que usa el panel.
+  const session = useSession()
+  const mine = useQuery({
+    ...tournamentBySlugQuery(slug),
+    enabled: session.status === 'authenticated',
+  })
+  const canManage =
+    mine.data?.my_role === 'owner' ||
+    mine.data?.my_role === 'admin' ||
+    mine.data?.my_role === 'platform_admin'
 
   const back = (
     <Link to="/" className="link-quiet inline-flex items-center gap-1.5 text-sm">
@@ -187,7 +204,11 @@ export function PublicTournamentPage() {
 
   return shell(
     <>
-      <PublicTournamentHeader tournament={data} back={back} />
+      <PublicTournamentHeader
+        tournament={data}
+        back={back}
+        manageTo={canManage ? slug : null}
+      />
       <PublicLiveNow tournamentId={data.id} slug={slug} />
 
       {/* La barra va debajo de la foto, sobre la página: centrada y sin pisar el degradado. */}
@@ -211,9 +232,11 @@ export function PublicTournamentPage() {
 function PublicTournamentHeader({
   tournament,
   back,
+  manageTo,
 }: {
   tournament: PublicTournament
   back: React.ReactNode
+  manageTo: string | null
 }) {
   return (
     <header>
@@ -235,6 +258,19 @@ function PublicTournamentHeader({
           <li className="flex items-center gap-2 text-sm text-frost-dim">
             <TournamentStatusLine status={tournament.status} />
           </li>
+          {manageTo ? (
+            <li>
+              {/* Solo para quien administra: la ficha pública también lleva al panel. */}
+              <Link
+                to="/panel/torneos/$slug"
+                params={{ slug: manageTo }}
+                className="inline-flex items-center gap-2 text-sm text-frost-dim transition-colors hover:text-frost"
+              >
+                <SlidersHorizontal aria-hidden className="icon" size={16} />
+                Ajustar
+              </Link>
+            </li>
+          ) : null}
         </ul>
       </BannerHeader>
     </header>

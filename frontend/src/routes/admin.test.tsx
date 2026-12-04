@@ -195,6 +195,37 @@ describe('/admin', () => {
     expect(screen.getByRole('heading', { name: 'Auditoría' })).toBeInTheDocument()
   })
 
+  it('abre la ficha de cada cuenta para editarla como la propia persona', async () => {
+    mocks.client = createFakeSupabase({
+      tables: {
+        platform_admins: [{ profile_id: 'user-admin' }],
+        profiles: [{ id: 'user-admin', display_name: 'Ana', locale: 'es' }],
+        tournaments: [],
+        admin_audit_log: [],
+      },
+      rpcs: {
+        list_platform_accounts: {
+          data: [
+            {
+              id: 'user-beto',
+              display_name: 'Beto',
+              email: 'beto@krono.test',
+              email_confirmed_at: '2026-01-02T10:00:00Z',
+              created_at: '2026-01-02T10:00:00Z',
+              is_platform_admin: false,
+              tournaments_owned: 0,
+            },
+          ],
+        },
+      },
+    })
+
+    renderAdmin('/admin/cuentas')
+
+    const link = await screen.findByRole('link', { name: 'Beto' })
+    expect(link).toHaveAttribute('href', '/panel/personas/user-beto')
+  })
+
   it('abre cada torneo por su nombre, hacia el detalle del panel', async () => {
     mocks.client = adminClient({ isAdmin: true, tournaments: demoTournaments })
 

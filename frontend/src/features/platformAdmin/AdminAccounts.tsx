@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { TriangleAlert, Users } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
@@ -222,9 +223,15 @@ function AccountRows(props: {
     <>
       <tr>
         <th scope="row" className="cell-lead">
-          <span className="block font-display text-base font-semibold leading-tight text-frost">
+          {/* La cuenta es una persona: el nombre abre su ficha, donde el administrador puede
+              corregir nombre visible, foto y banner como lo haría la propia persona. */}
+          <Link
+            to="/panel/personas/$profileId"
+            params={{ profileId: account.id }}
+            className="row-link inline-flex min-h-[44px] items-center font-display text-base font-semibold leading-tight text-frost underline-offset-4 hover:text-neon hover:underline"
+          >
             {account.display_name}
-          </span>
+          </Link>
           <span className="note mt-1 block">{account.email ?? '—'}</span>
           {props.isSelf ? (
             <span className="note mt-1 block font-semibold">Vos</span>

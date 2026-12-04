@@ -9,7 +9,7 @@
 
 begin;
 
-select plan(10);
+select plan(15);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -28,6 +28,16 @@ values ('11111111-2222-4111-8111-111111111114','ajeno','Copa Ajena','mixed','rou
 insert into public.teams (id, tournament_id, name, created_by)
 values ('22222222-3333-4222-8222-222222222225','11111111-2222-4111-8111-111111111114','Tiburones','a4000000-0000-4000-8000-000000000001');
 
+-- Dos borradores ajenos más: en uno el administrador es staff (el caso de producción) y en el otro
+-- no tiene ninguna relación. Los dos tienen que verlos y administrarlos igual.
+insert into public.tournaments (id, slug, name, category, format, status, is_public, owner_id)
+values
+  ('11111111-3333-4111-8111-111111111115','ajeno-borrador','Copa Borrador Ajena','mixed','round_robin','draft',false,'a4000000-0000-4000-8000-000000000001'),
+  ('11111111-4444-4111-8111-111111111116','ajeno-sin-rol','Copa Sin Rol','mixed','round_robin','draft',false,'a4000000-0000-4000-8000-000000000001');
+
+insert into public.tournament_staff (tournament_id, profile_id, role)
+values ('11111111-3333-4111-8111-111111111115','b4000000-0000-4000-8000-000000000002','scorer');
+
 select has_function('app','is_platform_admin',array[]::text[],'existe app.is_platform_admin');
 
 -- ---------------------------------------------------------------------------
@@ -45,6 +55,26 @@ select is(
   (select my_role from public.my_tournaments where id = '11111111-2222-4111-8111-111111111114'),
   'platform_admin',
   'el torneo aparece en su lista con el rol de plataforma'
+);
+select is(
+  (select my_role from public.my_tournaments where id = '11111111-3333-4111-8111-111111111115'),
+  'platform_admin',
+  'el rol de plataforma gana sobre el rol de staff'
+);
+select is(
+  (select count(*)::int from public.tournaments where id = '11111111-4444-4111-8111-111111111116'),
+  1,
+  've el borrador ajeno aunque no sea dueño, staff ni jugador'
+);
+select is(
+  (select my_role from public.my_tournaments where id = '11111111-4444-4111-8111-111111111116'),
+  'platform_admin',
+  'el borrador ajeno también aparece con el rol de plataforma'
+);
+select is(
+  (select count(*)::int from public.my_tournaments),
+  3,
+  'su lista tiene todos los torneos de la plataforma'
 );
 
 update public.tournaments set name = 'Renombrado por plataforma'
@@ -77,6 +107,11 @@ select is(
   (select count(*)::int from public.my_tournaments where id = '11111111-2222-4111-8111-111111111114'),
   0,
   'ni lo ve en su lista'
+);
+select is(
+  (select count(*)::int from public.tournaments where id = '11111111-4444-4111-8111-111111111116'),
+  0,
+  'una cuenta ajena no ve el borrador de otra persona'
 );
 
 -- Intenta escribir: la RLS no le devuelve filas. Se lee después como dueño de la base, porque

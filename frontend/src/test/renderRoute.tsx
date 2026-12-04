@@ -41,6 +41,8 @@ export type RouteScreens = {
   panelTeam?: ReactNode
   /** Bandeja de invitaciones (`/panel/invitaciones`). */
   panelInvitations?: ReactNode
+  /** Página de la persona (`/panel/personas/$profileId`): la cuenta detrás de una fila del plantel. */
+  panelPerson?: ReactNode
   /** Layout del panel de plataforma (`/admin`): guard, marco y barra de apartados. */
   admin?: ReactNode
   /** Apartado `/admin/torneos`. */
@@ -122,6 +124,11 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     validateSearch: parseTournamentDetailSearch,
     component: screen(screens.panelTournament ?? <p>detalle del torneo</p>),
   })
+  const panelPersonRoute = createRoute({
+    getParentRoute: () => panelLayoutRoute,
+    path: '/personas/$profileId',
+    component: screen(screens.panelPerson ?? <p>persona</p>),
+  })
 
   /* El panel de plataforma es un layout con sus tres apartados, igual que en la app. El índice usa
      el redirect de producción: una prueba de `/admin` no sirve si el árbol de prueba inventa otro
@@ -174,6 +181,7 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
       panelMatchRoute,
       panelTeamsRoute,
       panelTeamRoute,
+      panelPersonRoute,
       panelInvitationsRoute,
     ]),
     createRoute({
