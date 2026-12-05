@@ -65,6 +65,11 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
 - Generación automática del calendario según el formato elegido.
 - Asignación de cancha y horario, con detección de solapamientos.
 - Cruces de playoff derivados de la posición final de grupos.
+- **Quién programa** (decisión del usuario, 5/12): el dueño del torneo, el staff con rol `admin`,
+  el staff con rol `anotador` y el administrador de plataforma. Un capitán, un vicecapitán, un
+  delegado de equipo o cualquier jugador **no** mueven la fecha, la hora ni la cancha de un
+  partido. Mover el partido es lo único del fixture que el `anotador` comparte con quien administra
+  el torneo: el resto de la grilla, los cruces y el alta de partidos piden `admin`.
 
 ### 4.0 Operación en vivo del partido (**reabierto por decisión del usuario**)
 
