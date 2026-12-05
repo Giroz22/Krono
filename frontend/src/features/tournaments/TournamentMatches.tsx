@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Swords } from 'lucide-react'
 import { scheduleTimeLabel } from '@/lib/labels'
+import { useNow } from '@/lib/useNow'
 import { clockLabel } from './liveMatch'
 import { useTournamentMatchesRealtime } from './liveRealtime'
+import { matchStatus, matchStatusLabel, matchStatusTone, startHint } from './matchStatus'
 import { matchesOverviewQuery, type MatchOverview } from './overview'
 import { teamsQuery } from './teams'
 
@@ -23,6 +25,11 @@ import { teamsQuery } from './teams'
  * Mientras hay un partido corriendo, el reloj de esa fila **interpola** entre muestras igual que el
  * tablero: si no, la tabla y la franja *En vivo* de la ficha pública mostrarían dos tiempos distintos
  * del mismo partido.
+ *
+ * El estado de cada partido no se guarda: se deduce del reloj (`matchStatus`). Por eso la tabla late
+ * aunque no pase nada en la cancha —un partido pasa de «programado» a «próximo a iniciar» porque
+ * llegó la hora, no porque alguien lo tocó— y la columna dice también cuánto falta o cuánto atraso
+ * lleva.
  */
 export function TournamentMatches({
   tournamentId,
@@ -50,14 +57,9 @@ export function TournamentMatches({
   const list = matches.data ?? []
   const byId = new Map(list.map((match) => [match.id, match]))
   const anyRunning = list.some((match) => match.clock_state === 'running')
-  const [now, setNow] = useState(() => Date.now())
-
-  useEffect(() => {
-    if (!anyRunning) return
-    setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(timer)
-  }, [anyRunning])
+  // Con un partido en juego el reloj late al segundo; sin nada corriendo, cinco segundos alcanzan
+  // para que el cronograma cambie de tramo cuando corresponde.
+  const now = useNow(anyRunning ? 1_000 : 5_000)
 
   const sampledAt = matches.dataUpdatedAt
   const lastRound = list.some((match) => match.phase === 'playoff')
@@ -130,6 +132,8 @@ export function TournamentMatches({
             <tbody>
               {ordered.map((match) => {
                 const live = match.clock_state === 'running' || match.clock_state === 'paused'
+                const status = matchStatus(match, now)
+                const hint = startHint(match, now)
                 const played =
                   (match.home_score ?? 0) + (match.away_score ?? 0) > 0 ||
                   match.clock_state === 'finished'
@@ -179,16 +183,19 @@ export function TournamentMatches({
                     <td data-label="Estado">
                       {live ? (
                         <span className="flex items-baseline gap-2">
-                          <span className="text-frost">
-                            {match.clock_state === 'running' ? 'En juego' : 'Pausa'}
+                          <span className={matchStatusTone(status)}>
+                            {matchStatusLabel(status)}
                           </span>
                           <span className="tabular-nums text-gold">
                             {clockLabel(rowElapsed(match, sampledAt, now))}
                           </span>
                         </span>
                       ) : (
-                        <span className="text-frost-dim">
-                          {match.clock_state === 'finished' ? 'Finalizado' : 'Programado'}
+                        <span className={matchStatusTone(status)}>
+                          {matchStatusLabel(status)}
+                          {hint ? (
+                            <span className="text-frost-dim"> · {hint}</span>
+                          ) : null}
                         </span>
                       )}
                     </td>

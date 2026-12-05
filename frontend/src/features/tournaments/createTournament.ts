@@ -22,6 +22,8 @@ export type CreateTournamentInput = {
   startsOn: string
   endsOn: string
   venue: string
+  /** Huso IANA de la sede: con él, la hora del calendario se vuelve un instante. */
+  timeZone: string
 }
 
 export async function createTournament(input: CreateTournamentInput): Promise<CreatedTournament> {
@@ -34,6 +36,7 @@ export async function createTournament(input: CreateTournamentInput): Promise<Cr
     p_starts_on: input.startsOn === '' ? undefined : input.startsOn,
     p_ends_on: input.endsOn === '' ? undefined : input.endsOn,
     p_venue: venue === '' ? undefined : venue,
+    p_time_zone: input.timeZone,
   })
 
   if (error) throw error

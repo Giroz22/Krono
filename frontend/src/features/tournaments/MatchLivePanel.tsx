@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Hourglass, Pause, Play, Plus, ShieldAlert, Undo2 } from 'lucide-react'
+import { Hourglass, Pause, Play, Plus, ShieldAlert, Undo2, WifiOff, X } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
 import {
@@ -21,13 +21,40 @@ import {
   remainingTimeouts,
   startMatch,
   type MatchEvent,
-  type MatchEventKind,
 } from './liveMatch'
 import { offensesQuery } from './liveMatch'
 import { useClockBoundary, useMatchRealtime } from './liveRealtime'
+import {
+  isOfflineError,
+  newEventId,
+  useOfflineEvents,
+  type QueuedEvent,
+} from './offlineQueue'
+import { useOnline } from '@/lib/useOnline'
+import { matchStatus, matchStatusLabel, startHint } from './matchStatus'
 import { playersQuery } from './players'
-import type { Match } from './fixture'
+import type { MatchOverview } from './overview'
 import type { Team } from './teams'
+
+/** Lo que manda la mesa al registrar una jugada (los campos de la cola son opcionales). */
+type RecordEventInput = Parameters<typeof recordMatchEvent>[0]
+
+/** Lo que `EventRow` necesita de un evento: sirve igual para los que están en la base y los guardados. */
+type LiveEvent = Pick<
+  MatchEvent,
+  | 'id'
+  | 'kind'
+  | 'clock_ms'
+  | 'player_id'
+  | 'team_id'
+  | 'offense_code'
+  | 'note'
+  | 'is_penalty'
+  | 'is_expulsion'
+  | 'duration_minutes'
+  | 'duration_seconds'
+  | 'annulled_at'
+>
 
 /**
  * Ventana del partido en vivo.
@@ -47,7 +74,7 @@ export function MatchLivePanel({
   timeoutsPerPeriod,
   timeoutSeconds,
 }: {
-  match: Match
+  match: MatchOverview
   home: Team | null
   away: Team | null
   canScore: boolean
@@ -66,6 +93,12 @@ export function MatchLivePanel({
   // El cupo de tiempos muertos de este equipo en este período (14.2.6).
 
   const [actionTeam, setActionTeam] = useState<Team | null>(null)
+  const online = useOnline()
+  /**
+   * Jugadas entregadas en esta sesión. Siguen contando en el marcador hasta que la lista del
+   * servidor las trae: si se quitaran antes, el gol parpadearía al sincronizar.
+   */
+  const [delivered, setDelivered] = useState<QueuedEvent[]>([])
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: matchClockQuery(match.id).queryKey })
@@ -82,27 +115,75 @@ export function MatchLivePanel({
     })
   }
 
+  const queued = useOfflineEvents(
+    match.id,
+    async (event) => {
+      await recordMatchEvent({
+        ...event.input,
+        matchId: event.matchId,
+        eventId: event.id,
+        clockMs: event.clockMs,
+        period: event.period,
+      })
+    },
+    (event) => {
+      setDelivered((current) => [...current, event])
+      invalidate()
+    },
+  )
+
   const start = controlMutation(startMatch)
   const pause = controlMutation(pauseMatch)
 
   const addEvent = useMutation({
-    mutationFn: (input: {
-      matchId: string
-      kind: MatchEventKind
-      teamId: string
-      playerId: string | null
-      durationMinutes: number | null
-      note: string
-      isPenalty?: boolean
-      offenseCode?: string | null
-      isExpulsion?: boolean
-      expulsionMinutes?: number | null
-    }) => recordMatchEvent(input),
+    /**
+     * `networkMode: 'always'`: por defecto React Query **pausa** las mutaciones cuando el navegador
+     * dice que no hay red y las reanuda después. Eso esconde la jugada: la mesa no ve nada, la cola
+     * queda vacía y si se cierra la pestaña se pierde. Acá la jugada tiene que intentarse y fallar
+     * para poder guardarse.
+     */
+    networkMode: 'always',
+    mutationFn: async (input: RecordEventInput) => {
+      // Sin red no se intenta: la jugada va derecho a la cola del navegador y se envía sola.
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        throw new Error('offline')
+      }
+      await recordMatchEvent(input)
+    },
     onSuccess: () => {
       invalidate()
       notice.announce({ tone: 'success', message: 'Evento registrado.' })
     },
-    onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
+    onError: (failure, input) => {
+      if (!isOfflineError(failure)) {
+        notice.announce({ tone: 'error', message: liveErrorMessage(failure) })
+        return
+      }
+
+      queued.enqueue({
+        id: newEventId(),
+        matchId: match.id,
+        tournamentId: match.tournament_id,
+        input: {
+          kind: input.kind,
+          teamId: input.teamId,
+          playerId: input.playerId,
+          durationMinutes: input.durationMinutes,
+          note: input.note,
+          isPenalty: input.isPenalty,
+          offenseCode: input.offenseCode,
+          isExpulsion: input.isExpulsion,
+          expulsionMinutes: input.expulsionMinutes,
+        },
+        // La hora que la mesa está viendo: el reloj del servidor siguió corriendo sin nosotros.
+        clockMs: liveElapsedMs(clock.data, clock.dataUpdatedAt, Date.now()),
+        period: clock.data?.period ?? match.period ?? 1,
+      })
+      notice.announce({
+        tone: 'info',
+        message: 'Sin conexión: la jugada quedó guardada en este dispositivo y se envía sola.',
+      })
+    },
   })
 
   const timeout = useMutation({
@@ -160,22 +241,19 @@ export function MatchLivePanel({
       ? Date.parse(clock.data.timeout_ends_at)
       : null
 
-  // Una sola aguja para todas las cuentas de la pantalla: corre mientras el reloj del partido
-  // avanza o mientras hay una cuenta con hora de fin (entretiempo, tiempo muerto, jueces).
+  // Una sola aguja para todas las cuentas de la pantalla: el reloj de juego, las cuentas con hora de
+  // fin (entretiempo, tiempo muerto, jueces) y el cronograma, que cambia de tramo cuando llega la
+  // hora aunque todavía no esté corriendo nada.
   const [now, setNow] = useState(() => Date.now())
-  const liveRunning = clock.data?.clock_state === 'running'
-  const counting =
-    liveRunning ||
-    refereeStartedAt !== null ||
-    intermissionEndsAt !== null ||
-    teamTimeoutEndsAt !== null
 
   useEffect(() => {
-    if (!counting) return
     setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), clock.data?.clock_state === 'running' ? 250 : 500)
+    const timer = setInterval(
+      () => setNow(Date.now()),
+      clock.data?.clock_state === 'running' ? 250 : 1_000,
+    )
     return () => clearInterval(timer)
-  }, [counting, clock.data?.clock_state])
+  }, [clock.data?.clock_state])
 
   // Reloj interpolado: la última muestra del servidor más lo que pasó desde que llegó. Realtime
   // vuelve a muestrear en cada cambio; el latido cubre lo que se escape.
@@ -247,12 +325,16 @@ export function MatchLivePanel({
 
   const state = clock.data?.clock_state ?? match.clock_state
 
-  // Estado del partido en una línea, arriba y centrado: es lo primero que mira la mesa.
+  // Estado del partido en una línea, arriba y centrado: es lo primero que mira la mesa. Sin empezar
+  // no es un estado único: el cronograma dice si está programado, si ya es la hora o si va con
+  // atraso, y eso es justo lo que la mesa necesita para decidir si arranca.
+  const scheduleStatus = matchStatus({ ...match, clock_state: state }, now)
+  const scheduleHint = startHint({ ...match, clock_state: state }, now)
   const statusLabel =
     state === 'finished'
       ? 'Terminado'
       : state === 'idle'
-        ? 'Sin empezar'
+        ? [matchStatusLabel(scheduleStatus), scheduleHint].filter(Boolean).join(' · ')
         : refereeStartedAt !== null
           ? 'Pausado · Tiempo de jueces'
           : intermissionLeft > 0
@@ -277,14 +359,28 @@ export function MatchLivePanel({
               tone: 'text-emerald',
             }
           : null
-  const period = clock.data?.period ?? match.period
-  const homeScore = clock.data?.home_score ?? 0
-  const awayScore = clock.data?.away_score ?? 0
+  const period = clock.data?.period ?? match.period ?? 0
   const running = state === 'running'
+
+  // Las jugadas guardadas sin conexión cuentan como si estuvieran: la mesa no puede ver un marcador
+  // atrasado. Cada una se cuenta una sola vez: cuando la lista del servidor ya la trae, deja de
+  // sumarse acá.
+  const sentIds = new Set((events.data ?? []).map((event) => event.id))
+  const unsent = [...queued.pending, ...delivered].filter((entry) => !sentIds.has(entry.id))
+  const goalsOf = (teamId: string | undefined) =>
+    (events.data ?? []).filter(
+      (event) => event.kind === 'goal' && event.annulled_at === null && event.team_id === teamId,
+    ).length +
+    unsent.filter((entry) => entry.input.kind === 'goal' && entry.input.teamId === teamId).length
+
+  const homeScore = events.data ? goalsOf(home?.id) : (clock.data?.home_score ?? 0)
+  const awayScore = events.data ? goalsOf(away?.id) : (clock.data?.away_score ?? 0)
   const bySide = (team: Team | null) =>
     (events.data ?? []).filter((event) =>
       team ? event.team_id === team.id : event.team_id === null,
     )
+  const pendingBySide = (team: Team | null) =>
+    unsent.filter((entry) => entry.input.teamId === (team?.id ?? null))
 
   return (
     <section aria-label="Operación del partido">
@@ -344,13 +440,25 @@ export function MatchLivePanel({
           {/* Con el tiempo de jueces en curso el reloj no se reanuda: primero se termina la consulta. */}
           {state === 'idle' ||
           (state === 'paused' && refereeStartedAt === null && intermissionEndsAt === null) ? (
-            <button type="button" className="control" onClick={() => start.mutate()} disabled={start.isPending}>
+            <button
+              type="button"
+              className="control"
+              onClick={() => start.mutate()}
+              disabled={start.isPending || !online}
+              title={online ? undefined : 'Sin conexión: el reloj lo lleva el servidor'}
+            >
               <Play aria-hidden className="icon" size={14} />
               {state === 'idle' ? 'Iniciar' : 'Reanudar'}
             </button>
           ) : null}
           {running ? (
-            <button type="button" className="control" onClick={() => pause.mutate()} disabled={pause.isPending}>
+            <button
+              type="button"
+              className="control"
+              onClick={() => pause.mutate()}
+              disabled={pause.isPending || !online}
+              title={online ? undefined : 'Sin conexión: el reloj lo lleva el servidor'}
+            >
               <Pause aria-hidden className="icon" size={14} />
               Pausar
             </button>
@@ -360,7 +468,8 @@ export function MatchLivePanel({
               type="button"
               className="control"
               onClick={() => refereeTimeout.mutate()}
-              disabled={refereeTimeout.isPending}
+              disabled={refereeTimeout.isPending || !online}
+              title={online ? undefined : 'Sin conexión: el reloj lo lleva el servidor'}
             >
               <Hourglass aria-hidden className="icon" size={14} />
               Tiempo de jueces
@@ -371,13 +480,56 @@ export function MatchLivePanel({
               type="button"
               className="control"
               onClick={() => refereeTimeoutEnd.mutate()}
-              disabled={refereeTimeoutEnd.isPending}
+              disabled={refereeTimeoutEnd.isPending || !online}
+              title={online ? undefined : 'Sin conexión: el reloj lo lleva el servidor'}
             >
               <Hourglass aria-hidden className="icon" size={14} />
               Terminar tiempo de jueces
             </button>
           ) : null}
         </div>
+      ) : null}
+
+      {!online || queued.pending.length > 0 ? (
+        <div
+          className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-gold"
+          role="status"
+        >
+          <span className="flex items-center gap-2">
+            <WifiOff aria-hidden className="icon" size={12} />
+            {queued.pending.length > 0
+              ? `${queued.pending.length} ${
+                  queued.pending.length === 1 ? 'jugada guardada' : 'jugadas guardadas'
+                } en este dispositivo: se ${queued.pending.length === 1 ? 'envía' : 'envían'} al volver la conexión.`
+              : 'Sin conexión: las jugadas se guardan acá; el reloj y los tiempos necesitan el servidor.'}
+          </span>
+          {queued.pending.length > 0 && online ? (
+            <button type="button" className="control-quiet" onClick={() => void queued.flush()}>
+              Reintentar ahora
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {queued.failed.length > 0 ? (
+        <ul className="mt-2 flex flex-col gap-1" aria-label="Jugadas que no se pudieron guardar">
+          {queued.failed.map((entry) => (
+            <li key={entry.id} className="flex items-center justify-center gap-2 text-xs text-danger">
+              <span>
+                No se pudo guardar {entry.input.kind === 'goal' ? 'un gol' : 'una falta'}: {entry.error}
+              </span>
+              <button
+                type="button"
+                className="icon-action"
+                aria-label="Descartar la jugada que no se pudo guardar"
+                title="Descartar"
+                onClick={() => queued.dismiss(entry.id)}
+              >
+                <X aria-hidden className="icon" size={12} />
+              </button>
+            </li>
+          ))}
+        </ul>
       ) : null}
 
       {expulsions.length > 0 ? (
@@ -449,21 +601,36 @@ export function MatchLivePanel({
               ) : null}
             </div>
             <ul className="mt-2 flex flex-col gap-1">
-              {bySide(team).length === 0 ? (
+              {bySide(team).length === 0 && pendingBySide(team).length === 0 ? (
                 <li className="text-sm text-frost-dim">Sin eventos.</li>
               ) : (
-                bySide(team).map((event) => (
-                  <EventRow
-                    key={event.id}
-                    event={event}
-                    playerName={
-                      (players.data ?? []).find((player) => player.id === event.player_id)?.first_name ??
-                      'Sin jugador'
-                    }
-                    canScore={canScore && event.annulled_at === null}
-                    onAnnul={() => annul.mutate(event.id)}
-                  />
-                ))
+                <>
+                  {bySide(team).map((event) => (
+                    <EventRow
+                      key={event.id}
+                      event={event}
+                      playerName={
+                        (players.data ?? []).find((player) => player.id === event.player_id)
+                          ?.first_name ?? 'Sin jugador'
+                      }
+                      canScore={canScore && event.annulled_at === null}
+                      onAnnul={() => annul.mutate(event.id)}
+                    />
+                  ))}
+                  {pendingBySide(team).map((entry) => (
+                    <EventRow
+                      key={entry.id}
+                      event={queuedAsEvent(entry)}
+                      playerName={
+                        (players.data ?? []).find((player) => player.id === entry.input.playerId)
+                          ?.first_name ?? 'Sin jugador'
+                      }
+                      canScore={false}
+                      onAnnul={() => undefined}
+                      pending
+                    />
+                  ))}
+                </>
               )}
             </ul>
           </div>
@@ -783,16 +950,37 @@ function playPeriodEndSound() {
 }
 
 /** Renglón de un evento: tiempo de partido, tipo y jugador; la mesa puede anularlo. */
+/** La jugada guardada, con la forma que la lista de eventos sabe dibujar. */
+function queuedAsEvent(entry: QueuedEvent): LiveEvent {
+  return {
+    id: entry.id,
+    kind: entry.input.kind,
+    clock_ms: entry.clockMs,
+    player_id: entry.input.playerId,
+    team_id: entry.input.teamId,
+    offense_code: entry.input.offenseCode ?? null,
+    note: entry.input.note.trim() === '' ? null : entry.input.note,
+    is_penalty: entry.input.isPenalty ?? false,
+    is_expulsion: entry.input.isExpulsion ?? false,
+    duration_minutes: entry.input.durationMinutes,
+    duration_seconds: null,
+    annulled_at: null,
+  }
+}
+
 function EventRow({
   event,
   playerName,
   canScore,
   onAnnul,
+  pending = false,
 }: {
-  event: MatchEvent
+  event: LiveEvent
   playerName: string
   canScore: boolean
   onAnnul: () => void
+  /** Guardado en este navegador, todavía sin confirmar por la base. */
+  pending?: boolean
 }) {
   const annulled = event.annulled_at !== null
   const label =
@@ -819,6 +1007,7 @@ function EventRow({
         {event.kind === 'foul' && event.offense_code ? ` · ${event.offense_code}` : ''}
         {event.kind === 'foul' && event.note ? ` · ${event.note}` : ''}
         {event.is_expulsion ? ' · expulsión' : ''}
+        {pending ? <span className="text-gold"> · sin enviar</span> : null}
       </span>
       {canScore ? (
         <button

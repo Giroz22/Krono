@@ -532,6 +532,7 @@ export function TournamentSchedule({ tournament }: { tournament: TournamentDetai
         venue: tournament.venue ?? '',
         startsOn: next.startsOn,
         endsOn: next.endsOn,
+        timeZone: tournament.time_zone,
       }),
     onSuccess: () => {
       invalidateAll()
@@ -941,6 +942,7 @@ export function TournamentFormat({ tournament }: { tournament: TournamentDetail 
         startsOn: tournament.starts_on ?? '',
         endsOn: tournament.ends_on ?? '',
         venue: tournament.venue ?? '',
+        timeZone: tournament.time_zone,
       }),
     onSuccess: () => {
       invalidateAll()

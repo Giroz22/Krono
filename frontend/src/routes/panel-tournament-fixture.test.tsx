@@ -44,6 +44,7 @@ const tournament: MyTournament = {
   is_public: true,
   owner_id: 'user-ana',
   venue: null,
+  time_zone: 'America/Argentina/Buenos_Aires',
   banner_path: null,
   starts_on: '2027-03-14',
   ends_on: '2027-03-15',

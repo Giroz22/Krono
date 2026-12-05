@@ -1,4 +1,5 @@
 import type { Database } from '@/lib/database.types'
+import { DEFAULT_TIME_ZONE } from '@/lib/timeZones'
 
 /**
  * Validación de forma del alta de un torneo, en el cliente.
@@ -24,6 +25,12 @@ export type TournamentDraft = {
   startsOn: string
   endsOn: string
   venue: string
+  /**
+   * Huso IANA de la sede. Nace con el del producto (`America/Bogota`) y se corrige en los datos del
+   * torneo. No se valida acá: el servidor rechaza lo que no exista (`KR087`). Es el dato que
+   * convierte la hora del calendario en un instante.
+   */
+  timeZone: string
 }
 
 export type TournamentField = 'name' | 'category' | 'format' | 'dates' | 'venue'
@@ -37,6 +44,8 @@ export const EMPTY_DRAFT: TournamentDraft = {
   startsOn: '',
   endsOn: '',
   venue: '',
+  // El huso del producto, no el del navegador: por ahora todos los torneos son de Bogotá.
+  timeZone: DEFAULT_TIME_ZONE,
 }
 
 export function emptyFieldErrors(): TournamentFieldErrors {

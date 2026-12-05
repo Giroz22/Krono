@@ -68,7 +68,7 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false, gcTime: 0, staleTime: 0 },
-      mutations: { retry: false },
+      mutations: { retry: false, networkMode: 'always' },
     },
   })
 

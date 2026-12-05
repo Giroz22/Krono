@@ -59,6 +59,13 @@ async function control(name: 'start_match' | 'pause_match', matchId: string) {
 export const startMatch = (matchId: string) => control('start_match', matchId)
 export const pauseMatch = (matchId: string) => control('pause_match', matchId)
 
+/**
+ * Registra una jugada.
+ *
+ * `eventId`, `clockMs` y `period` son de la cola sin conexión: el navegador propone el id (reenviar
+ * no duplica) y sella la jugada con el tiempo de partido que vio la mesa, porque el reloj del
+ * servidor siguió corriendo mientras no había red. En línea no se mandan: el servidor estampa.
+ */
 export async function recordMatchEvent(input: {
   matchId: string
   kind: MatchEventKind
@@ -70,6 +77,9 @@ export async function recordMatchEvent(input: {
   offenseCode?: string | null
   isExpulsion?: boolean
   expulsionMinutes?: number | null
+  eventId?: string
+  clockMs?: number
+  period?: number
 }): Promise<void> {
   const { error } = await getSupabase().rpc('record_match_event', {
     p_match_id: input.matchId,
@@ -82,6 +92,9 @@ export async function recordMatchEvent(input: {
     p_offense_code: input.offenseCode ?? undefined,
     p_is_expulsion: input.isExpulsion ?? false,
     p_expulsion_minutes: input.expulsionMinutes ?? undefined,
+    p_event_id: input.eventId ?? undefined,
+    p_clock_ms: input.clockMs ?? undefined,
+    p_period: input.period ?? undefined,
   })
   if (error) throw error
 }

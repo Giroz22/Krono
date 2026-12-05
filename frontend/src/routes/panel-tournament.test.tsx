@@ -45,6 +45,7 @@ const tournament: MyTournament = {
   is_public: false,
   owner_id: 'user-ana',
   venue: 'Pileta del Club',
+  time_zone: 'America/Argentina/Buenos_Aires',
   banner_path: null,
   starts_on: '2026-03-14',
   ends_on: '2026-03-15',
@@ -175,7 +176,10 @@ describe('partidos del torneo', () => {
         teams: [
           { id: 'team-1', tournament_id: 't1', name: 'Tiburones' },
           { id: 'team-2', tournament_id: 't1', name: 'Delfines' },
+          { id: 'team-3', tournament_id: 't1', name: 'Orcas' },
         ],
+        // El estado del partido no está guardado: sale de comparar la hora con el reloj. El primero
+        // está lejos en el futuro (programado); el segundo debía empezar hace rato (retrasado).
         match_overview: [
           {
             id: 'match-1',
@@ -191,7 +195,11 @@ describe('partidos del torneo', () => {
             away_score: null,
             elapsed_ms: 0,
             period: 1,
-            scheduled_at: '2026-03-14T09:00:00',
+            scheduled_at: '2099-03-14T09:00:00',
+            scheduled_at_utc: '2099-03-14T12:00:00+00:00',
+            starts_soon_at: '2099-03-14T11:45:00+00:00',
+            late_at: '2099-03-14T12:05:00+00:00',
+            tournament_time_zone: 'America/Argentina/Buenos_Aires',
             started_at: null,
             finished_at: null,
             court_id: null,
@@ -200,6 +208,34 @@ describe('partidos del torneo', () => {
             phase: 'group',
             round: 1,
             slot: 1,
+          },
+          {
+            id: 'match-2',
+            tournament_id: 't1',
+            clock_state: 'idle',
+            home_team_id: 'team-2',
+            away_team_id: 'team-3',
+            home_label: null,
+            away_label: null,
+            home_source_match_id: null,
+            away_source_match_id: null,
+            home_score: null,
+            away_score: null,
+            elapsed_ms: 0,
+            period: 1,
+            scheduled_at: '2020-03-14T09:00:00',
+            scheduled_at_utc: '2020-03-14T12:00:00+00:00',
+            starts_soon_at: '2020-03-14T11:45:00+00:00',
+            late_at: '2020-03-14T12:05:00+00:00',
+            tournament_time_zone: 'America/Argentina/Buenos_Aires',
+            started_at: null,
+            finished_at: null,
+            court_id: null,
+            court_name: 'Piscina 2',
+            group_name: 'A',
+            phase: 'group',
+            round: 1,
+            slot: 2,
           },
         ],
       },
@@ -223,6 +259,11 @@ describe('partidos del torneo', () => {
     expect(row).toHaveTextContent('Grupo A · Fecha 1')
     expect(row).toHaveTextContent('Programado')
     expect(row).toHaveTextContent('Piscina 1')
+
+    // El que debía empezar hace rato lo dice sin que nadie lo haya marcado a mano.
+    const delayed = (await screen.findByRole('link', { name: /Orcas/ })).closest('tr')
+    expect(delayed).not.toBeNull()
+    expect(delayed).toHaveTextContent('Retrasado')
   })
 })
 

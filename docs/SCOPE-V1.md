@@ -86,6 +86,22 @@ juega:
   consulta pública del partido en vivo se suma con la consulta pública (§6).
 - **Sincronización**: la lectura en vivo va por Realtime sobre `matches` y `match_events`; el
   cliente no calcula el reloj a partir de su propio reloj de pared.
+- **La mesa no pierde jugadas cuando se cae el wifi** (pedido del usuario, 4/12): goles, faltas,
+  penales y expulsiones se guardan en el navegador y se envían solos al volver la conexión. Cada
+  jugada viaja con el `id` que propuso el navegador —reenviar no duplica el gol— y con la **hora de
+  partido que la mesa estaba viendo**, acotada a los dos períodos: el reloj del servidor siguió
+  corriendo durante el corte y la jugada no puede quedar sellada en el minuto en que volvió la red.
+  Mientras tanto la mesa ve el marcador con esas jugadas y una marca de «sin enviar». Los controles
+  del reloj —iniciar, pausar, tiempos— **sí piden conexión**: reenviarlos minutos después no
+  reconstruye lo que pasó y podría reabrir un partido terminado.
+- **El estado del cronograma se deduce del reloj** (pedido del usuario, 4/12): un partido con hora
+  está **programado**, pasa a **próximo a iniciar** 15 minutos antes y a **retrasado** 5 minutos
+  después de la hora si nadie lo arrancó. No lo cambia nadie a mano ni se guarda en una columna:
+  sale de comparar el reloj con la hora del partido, así que cambia solo mientras la pantalla está
+  abierta (mismo criterio que el reloj de juego). Iniciar no se bloquea: la mesa puede adelantar un
+  partido. El calendario es **hora de pared de la sede** y el torneo declara su huso IANA
+  (`tournaments.time_zone`): la base convierte la hora en instante, y dos personas en husos
+  distintos ven el mismo estado.
 
 
 

@@ -257,6 +257,9 @@ describe('/panel/torneos/nuevo', () => {
       p_category: 'mixed',
       p_format: 'round_robin',
       p_venue: 'Pileta del Club',
+      // El huso de la sede lo propone el navegador: sin él, la hora del calendario no sería un
+      // instante y el partido nunca sabría si está por empezar.
+      p_time_zone: expect.any(String),
     })
     expect(Object.keys(call?.args ?? {})).not.toContain('p_owner_id')
     expect(Object.keys(call?.args ?? {})).not.toContain('p_status')

@@ -25,6 +25,7 @@ const valid: TournamentDraft = {
   startsOn: '2026-03-14',
   endsOn: '2026-03-15',
   venue: 'Pileta del Club',
+  timeZone: 'America/Argentina/Buenos_Aires',
 }
 
 describe('nombre del torneo', () => {

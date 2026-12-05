@@ -7,12 +7,13 @@ import { BackButton } from '@/components/BackButton'
 import { Dialog } from '@/components/Dialog'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { MatchLivePanel } from '@/features/tournaments/MatchLivePanel'
-import { matchesQuery } from '@/features/tournaments/fixture'
-import { updateMatchSchedule } from '@/features/tournaments/overview'
+import { matchStatus, matchStatusLabel, matchStatusTone, startHint } from '@/features/tournaments/matchStatus'
+import { matchesOverviewQuery, updateMatchSchedule } from '@/features/tournaments/overview'
 import { tournamentCourtsQuery } from '@/features/tournaments/schedule'
 import { teamsQuery } from '@/features/tournaments/teams'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 import { scheduleTimeLabel } from '@/lib/labels'
+import { useNow } from '@/lib/useNow'
 import { TriangleAlert, CalendarX } from 'lucide-react'
 
 /**
@@ -25,7 +26,9 @@ import { TriangleAlert, CalendarX } from 'lucide-react'
 export function PanelMatchPage() {
   const { slug, matchId } = useParams({ from: '/panel/torneos/$slug/partidos/$matchId' })
   const tournament = useQuery(tournamentBySlugQuery(slug))
-  const matches = useQuery(matchesQuery(tournament.data?.id ?? ''))
+  // La vista de partidos ya trae el reloj deducido y la hora de la sede convertida a instante: es la
+  // misma fila que usa la tabla del torneo, así que las dos pantallas no pueden decir cosas distintas.
+  const matches = useQuery(matchesOverviewQuery(tournament.data?.id ?? ''))
   const teams = useQuery(teamsQuery(tournament.data?.id ?? ''))
   const courts = useQuery(tournamentCourtsQuery(tournament.data?.id ?? ''))
   const [scheduling, setScheduling] = useState(false)
@@ -37,6 +40,10 @@ export function PanelMatchPage() {
   const away = teamList.find((team) => team.id === match?.away_team_id) ?? null
   const courtName =
     (courts.data ?? []).find((court) => court.id === match?.court_id)?.name ?? null
+  // El estado del partido late con el reloj: la hora llega aunque nadie toque nada.
+  const now = useNow(1_000)
+  const status = match ? matchStatus(match, now) : null
+  const hint = match ? startHint(match, now) : null
   const canScore =
     tournament.data?.my_role === 'owner' ||
     tournament.data?.my_role === 'admin' ||
@@ -132,10 +139,16 @@ export function PanelMatchPage() {
         ) : null}
       </div>
 
-      <p className="mt-1 flex items-center gap-2 text-sm text-frost-dim">
+      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-frost-dim">
         <CalendarClock aria-hidden className="icon" size={14} />
         {scheduleTimeLabel(match.scheduled_at)}
         {courtName ? <span className="text-frost">· {courtName}</span> : null}
+        {status ? (
+          <span className={matchStatusTone(status)}>
+            · {matchStatusLabel(status)}
+            {hint ? <span className="text-frost-dim"> · {hint}</span> : null}
+          </span>
+        ) : null}
       </p>
 
       <div className="panel mt-6 px-5 py-6 sm:px-7">

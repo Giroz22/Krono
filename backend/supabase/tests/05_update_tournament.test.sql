@@ -62,27 +62,27 @@ insert into public.tournament_staff (tournament_id, profile_id, role) values
 select has_function(
   'public',
   'update_tournament',
-  array['uuid', 'text', 'public.tournament_category', 'public.tournament_format', 'date', 'date', 'text'],
+  array['uuid', 'text', 'public.tournament_category', 'public.tournament_format', 'date', 'date', 'text', 'text'],
   'existe public.update_tournament con la firma acordada'
 );
 
 select is(
   (select prosecdef from pg_proc
-   where oid = 'public.update_tournament(uuid, text, public.tournament_category, public.tournament_format, date, date, text)'::regprocedure),
+   where oid = 'public.update_tournament(uuid, text, public.tournament_category, public.tournament_format, date, date, text, text)'::regprocedure),
   true,
   'update_tournament es security definer'
 );
 
 select is(
   (select array_to_string(proconfig, ',') from pg_proc
-   where oid = 'public.update_tournament(uuid, text, public.tournament_category, public.tournament_format, date, date, text)'::regprocedure),
+   where oid = 'public.update_tournament(uuid, text, public.tournament_category, public.tournament_format, date, date, text, text)'::regprocedure),
   'search_path=public, pg_temp',
   'update_tournament fija search_path = public, pg_temp'
 );
 
 select is(
   (select prorettype = 'public.tournaments'::regtype from pg_proc
-   where oid = 'public.update_tournament(uuid, text, public.tournament_category, public.tournament_format, date, date, text)'::regprocedure),
+   where oid = 'public.update_tournament(uuid, text, public.tournament_category, public.tournament_format, date, date, text, text)'::regprocedure),
   true,
   'update_tournament devuelve la fila de public.tournaments'
 );

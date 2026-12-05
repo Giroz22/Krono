@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { SelectField, TextField } from '@/components/FormField'
 import { myTournamentsQuery } from '@/features/panel/data'
 import { categoryOptions, formatOptions } from '@/lib/labels'
+import { timeZoneOptions } from '@/lib/timeZones'
 import { createTournament } from './createTournament'
 import { updateTournament } from './updateTournament'
 import { translateCreateTournamentError } from './tournamentErrors'
@@ -30,6 +31,8 @@ export type EditableTournament = {
   starts_on: string | null
   ends_on: string | null
   venue: string | null
+  /** Huso IANA de la sede. Un torneo siempre tiene uno: el alta propone el del navegador. */
+  time_zone: string
 }
 
 type TournamentFormProps =
@@ -71,6 +74,7 @@ function draftKey(input: {
   startsOn: string
   endsOn: string
   venue: string
+  timeZone: string
 }): string {
   return JSON.stringify([
     input.name.trim(),
@@ -79,6 +83,7 @@ function draftKey(input: {
     input.startsOn,
     input.endsOn,
     input.venue.trim(),
+    input.timeZone,
   ])
 }
 
@@ -97,6 +102,7 @@ export function TournamentForm(props: TournamentFormProps) {
           startsOn: props.tournament.starts_on ?? '',
           endsOn: props.tournament.ends_on ?? '',
           venue: props.tournament.venue ?? '',
+          timeZone: props.tournament.time_zone,
         }
       : EMPTY_DRAFT,
   )
@@ -203,6 +209,7 @@ export function TournamentForm(props: TournamentFormProps) {
       startsOn: draft.startsOn,
       endsOn: draft.endsOn,
       venue: draft.venue,
+      timeZone: draft.timeZone,
     }
     const key = draftKey(input)
     if (key === saved.current) return
@@ -237,8 +244,13 @@ export function TournamentForm(props: TournamentFormProps) {
       startsOn: draft.startsOn,
       endsOn: draft.endsOn,
       venue: draft.venue,
+      timeZone: draft.timeZone,
     })
   }
+
+  // La lista de husos se arma una vez: son cientos de opciones y el formulario se vuelve a dibujar
+  // en cada tecla.
+  const zoneOptions = useMemo(() => timeZoneOptions(), [])
 
   const datesErrorId = 'tournament-dates-error'
   const datesMessage = fieldError('dates')
@@ -360,6 +372,20 @@ export function TournamentForm(props: TournamentFormProps) {
           disabled={busy}
           inputRef={venueRef}
         />
+
+        {/* El huso no es un adorno: con él, la hora del calendario se vuelve un instante. El alta
+            toma el del navegador —quien organiza suele organizar donde juega— y acá se corrige
+            cuando la sede está en otra zona. */}
+        {props.mode === 'edit' ? (
+          <SelectField
+            label="Zona horaria"
+            value={draft.timeZone}
+            onChange={(value) => update('timeZone', value)}
+            options={zoneOptions}
+            placeholder="Elegí una zona horaria"
+            disabled={busy}
+          />
+        ) : null}
 
         <ActionFeedback feedback={notice.feedback} focusRef={alertRef} />
 

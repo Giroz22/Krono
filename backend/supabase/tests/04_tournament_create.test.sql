@@ -45,27 +45,27 @@ insert into auth.users (
 select has_function(
   'public',
   'create_tournament',
-  array['text', 'public.tournament_category', 'public.tournament_format', 'date', 'date', 'text'],
+  array['text', 'public.tournament_category', 'public.tournament_format', 'date', 'date', 'text', 'text'],
   'existe public.create_tournament con la firma acordada'
 );
 
 select is(
   (select prosecdef from pg_proc
-   where oid = 'public.create_tournament(text, public.tournament_category, public.tournament_format, date, date, text)'::regprocedure),
+   where oid = 'public.create_tournament(text, public.tournament_category, public.tournament_format, date, date, text, text)'::regprocedure),
   true,
   'create_tournament es security definer'
 );
 
 select is(
   (select array_to_string(proconfig, ',') from pg_proc
-   where oid = 'public.create_tournament(text, public.tournament_category, public.tournament_format, date, date, text)'::regprocedure),
+   where oid = 'public.create_tournament(text, public.tournament_category, public.tournament_format, date, date, text, text)'::regprocedure),
   'search_path=public, pg_temp',
   'create_tournament fija search_path = public, pg_temp'
 );
 
 select is(
   (select prorettype = 'public.tournaments'::regtype from pg_proc
-   where oid = 'public.create_tournament(text, public.tournament_category, public.tournament_format, date, date, text)'::regprocedure),
+   where oid = 'public.create_tournament(text, public.tournament_category, public.tournament_format, date, date, text, text)'::regprocedure),
   true,
   'create_tournament devuelve la fila de public.tournaments'
 );

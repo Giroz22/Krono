@@ -28,6 +28,7 @@ export async function updateTournament(
     p_starts_on: input.startsOn === '' ? undefined : input.startsOn,
     p_ends_on: input.endsOn === '' ? undefined : input.endsOn,
     p_venue: venue === '' ? undefined : venue,
+    p_time_zone: input.timeZone,
   })
 
   if (error) throw error

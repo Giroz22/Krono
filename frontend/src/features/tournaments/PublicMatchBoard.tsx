@@ -11,6 +11,7 @@ import {
   offensesQuery,
 } from './liveMatch'
 import { useClockBoundary, useMatchRealtime } from './liveRealtime'
+import { matchStatus, matchStatusLabel, startHint } from './matchStatus'
 import { playersQuery } from './players'
 
 /**
@@ -41,14 +42,14 @@ export function PublicMatchBoard({
 
   const [now, setNow] = useState(() => Date.now())
   const running = clock.data?.clock_state === 'running'
-  const started = Boolean(clock.data?.started_at)
 
+  // Late siempre: el cronograma cambia de tramo cuando llega la hora, aunque todavía no haya
+  // arrancado nadie.
   useEffect(() => {
-    if (!running && !started) return
     setNow(Date.now())
-    const timer = setInterval(() => setNow(Date.now()), running ? 250 : 1000)
+    const timer = setInterval(() => setNow(Date.now()), running ? 250 : 1_000)
     return () => clearInterval(timer)
-  }, [running, started])
+  }, [running])
 
   const sampledAt = clock.dataUpdatedAt
   // El fin del período y el del partido los deduce el servidor: se pide la muestra justo ahí.
@@ -67,7 +68,12 @@ export function PublicMatchBoard({
     state === 'finished'
       ? 'Terminado'
       : state === 'idle'
-        ? 'Sin empezar'
+        ? [
+            matchStatusLabel(matchStatus({ ...match, clock_state: state }, now)),
+            startHint({ ...match, clock_state: state }, now),
+          ]
+            .filter(Boolean)
+            .join(' · ')
         : state === 'running'
           ? 'Corriendo'
           : clock.data?.intermission_ends_at !== null && clock.data?.intermission_ends_at !== undefined
