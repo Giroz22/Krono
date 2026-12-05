@@ -162,6 +162,42 @@ describe('deportistas del torneo', () => {
     expect(carla.closest('tr')).toHaveTextContent('Suspendido')
   })
 
+  /**
+   * La barra de búsqueda: la tabla se achica mientras se escribe, sin volver a consultar, y el
+   * filtro por equipo usa los equipos del torneo. Lo que no coincide no se esconde en silencio:
+   * lo dice, y se puede limpiar sin recargar.
+   */
+  it('busca por nombre y filtra por equipo, y lo dice cuando no queda nada', async () => {
+    renderDetail()
+    const tab = await openPlayers()
+
+    const field = await tab.findByRole('searchbox', { name: 'Buscar deportista' })
+    await userEvent.type(field, 'carla')
+
+    await waitFor(() => {
+      expect(tab.queryByRole('link', { name: /Ana Gómez/ })).toBeNull()
+    })
+    expect(tab.getByRole('link', { name: /Carla/ })).toBeInTheDocument()
+
+    // Sin coincidencias la tabla desaparece y aparece la salida.
+    await userEvent.clear(field)
+    await userEvent.type(field, 'zzz')
+    await waitFor(() => {
+      expect(tab.getByText(/Ningún deportista coincide/)).toBeInTheDocument()
+    })
+
+    await userEvent.click(tab.getByRole('button', { name: 'Limpiar filtros' }))
+    await waitFor(() => {
+      expect(tab.getByRole('link', { name: /Ana Gómez/ })).toBeInTheDocument()
+    })
+
+    // El filtro por equipo: el plantel de Delfines está vacío en los datos de la prueba.
+    await userEvent.selectOptions(tab.getByRole('combobox', { name: 'Equipo' }), 'Delfines')
+    await waitFor(() => {
+      expect(tab.getByText(/Ningún deportista coincide/)).toBeInTheDocument()
+    })
+  })
+
   it('el detalle del deportista se abre en una ventana con sus datos', async () => {
     renderDetail()
     const tab = await openPlayers()

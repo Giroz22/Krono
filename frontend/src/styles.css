@@ -674,8 +674,19 @@
      su nombre accesible viaja en `aria-label`. */
   .list-filters__select {
     flex: none;
+    /* El campo del sistema ocupa todo el ancho de su columna; acá el ancho lo pone el filtro. */
+    width: auto;
     min-width: 9rem;
     padding-inline-end: 0.5rem;
+  }
+
+  /* En pantalla angosta los filtros se reparten el renglón: dos mitades se leen mejor que dos
+     renglones de control corto con medio renglón vacío al lado. */
+  @media (max-width: 639px) {
+    .list-filters__select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
   }
 
   /* --- Avisos flotantes (toasts) ---------------------------------------- */
