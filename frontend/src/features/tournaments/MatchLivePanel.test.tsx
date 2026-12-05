@@ -125,7 +125,7 @@ function panelClient(config: FakeSupabaseConfig) {
   return createFakeSupabase(config)
 }
 
-function renderPanel() {
+function renderPanel({ canScore = true }: { canScore?: boolean } = {}) {
   return renderRoute(
     {
       panelLayout: (
@@ -133,7 +133,7 @@ function renderPanel() {
           match={match}
           home={alfa}
           away={bravo}
-          canScore
+          canScore={canScore}
           teams={[alfa, bravo]}
           timeoutsPerPeriod={1}
           timeoutSeconds={60}
@@ -282,5 +282,305 @@ describe('la mesa sabe cuándo su pantalla va por latido', () => {
     expect(
       await screen.findByText(/Sin tiempo real: se actualiza cada 15 s/),
     ).toBeInTheDocument()
+  })
+})
+
+/**
+ * Terminar el partido antes de tiempo.
+ *
+ * La base ya sabe cerrarlo (`finish_match`): lo que faltaba era que la mesa pudiera pedirlo cuando
+ * se corta por lluvia, se abandona o el árbitro decide. Como desde la pantalla no se reabre, el
+ * gesto se confirma en dos pasos en la misma fila.
+ */
+describe('la mesa termina el partido antes de tiempo', () => {
+  const finishCalls = (client: ReturnType<typeof createFakeSupabase>) =>
+    client.rpcCalls.filter((call) => call.name === 'finish_match')
+
+  beforeEach(() => {
+    clearQueue()
+  })
+
+  it('con el partido corriendo pide confirmación y recién ahí lo cierra', async () => {
+    const user = userEvent.setup()
+    const client = panelClient({})
+    mocks.client = client
+
+    renderPanel()
+    await user.click(await screen.findByRole('button', { name: 'Terminar el partido' }))
+
+    // Primer toque: la pregunta. Nada sale a la base hasta el segundo.
+    expect(await screen.findByText('¿Terminar el partido?')).toBeInTheDocument()
+    expect(finishCalls(client)).toHaveLength(0)
+
+    await user.click(screen.getByRole('button', { name: 'Confirmar y terminar el partido' }))
+
+    await waitFor(() => expect(finishCalls(client)).toHaveLength(1))
+    expect(finishCalls(client)[0]?.args).toEqual({ p_match_id: 'm1' })
+    expect(await screen.findByText('Partido terminado.')).toBeInTheDocument()
+  })
+
+  it('con el partido pausado también se puede cerrar', async () => {
+    const client = panelClient({
+      rpcs: { match_clock: { data: [{ ...clock, clock_state: 'paused' }] } },
+    })
+    mocks.client = client
+
+    renderPanel()
+    expect(
+      await screen.findByRole('button', { name: 'Terminar el partido' }),
+    ).toBeInTheDocument()
+  })
+
+  it('el paso intermedio se cancela sin llamar a la base', async () => {
+    const user = userEvent.setup()
+    const client = panelClient({})
+    mocks.client = client
+
+    renderPanel()
+    await user.click(await screen.findByRole('button', { name: 'Terminar el partido' }))
+    await user.click(await screen.findByRole('button', { name: 'No, seguir con el partido' }))
+
+    await waitFor(() =>
+      expect(screen.queryByText('¿Terminar el partido?')).not.toBeInTheDocument(),
+    )
+    expect(screen.getByRole('button', { name: 'Terminar el partido' })).toBeInTheDocument()
+    expect(finishCalls(client)).toHaveLength(0)
+  })
+
+  it('un partido sin empezar no ofrece cerrarlo', async () => {
+    const client = panelClient({ rpcs: { match_clock: { data: [{ ...clock, clock_state: 'idle' }] } } })
+    mocks.client = client
+
+    renderPanel()
+    await screen.findByRole('button', { name: 'Iniciar' })
+    expect(screen.queryByRole('button', { name: 'Terminar el partido' })).not.toBeInTheDocument()
+    expect(finishCalls(client)).toHaveLength(0)
+  })
+
+  it('un partido ya terminado no tiene el control', async () => {
+    const client = panelClient({
+      rpcs: { match_clock: { data: [{ ...clock, clock_state: 'finished' }] } },
+    })
+    mocks.client = client
+
+    renderPanel()
+    expect(await screen.findByText('Terminado')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Terminar el partido' })).not.toBeInTheDocument()
+  })
+
+  it('sin permiso de mesa no aparece', async () => {
+    const client = panelClient({})
+    mocks.client = client
+
+    renderPanel({ canScore: false })
+    expect(await screen.findByText('Corriendo')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Terminar el partido' })).not.toBeInTheDocument()
+  })
+
+  it('al terminar, el panel pasa a Terminado y el control se vuelve corrección', async () => {
+    const user = userEvent.setup()
+    const config: FakeSupabaseConfig = {}
+    const client = panelClient(config)
+    mocks.client = client
+
+    renderPanel()
+    expect(
+      await screen.findByRole('button', { name: 'Agregar acción de Alfa' }),
+    ).toBeInTheDocument()
+
+    // El cierre respondió: al refrescar, el reloj del servidor ya viene terminado.
+    config.rpcs!.match_clock = { data: [{ ...clock, clock_state: 'finished' }] }
+    await user.click(await screen.findByRole('button', { name: 'Terminar el partido' }))
+    await user.click(screen.getByRole('button', { name: 'Confirmar y terminar el partido' }))
+
+    expect(await screen.findByText('Terminado')).toBeInTheDocument()
+    // Lo que se va es el cierre —el partido ya está cerrado—, no la carga: lo que faltó anotar se
+    // agrega como corrección.
+    expect(screen.queryByRole('button', { name: 'Terminar el partido' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar acción de Alfa' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar acción de Bravo' })).toBeInTheDocument()
+  })
+})
+
+/**
+ * Corregir un partido ya cerrado.
+ *
+ * El reloj no se reabre: lo que faltó anotar se agrega declarando período y minuto, y el servidor lo
+ * acota al tiempo jugado sellado. En vivo nada de eso se manda: la jugada se sella con el reloj del
+ * servidor.
+ */
+describe('la mesa corrige un partido ya terminado', () => {
+  /** Terminó en el período 2 a los 17:30: el último minuto jugado es el 2:00 del segundo. */
+  const finishedClock = {
+    ...clock,
+    clock_state: 'finished',
+    period: 2,
+    period_ms: 150_000,
+    elapsed_ms: 1_050_000,
+  }
+
+  const events = (client: ReturnType<typeof createFakeSupabase>) =>
+    client.rpcCalls.filter((call) => call.name === 'record_match_event')
+
+  beforeEach(() => {
+    clearQueue()
+  })
+
+  it('ofrece el + de cada equipo y el diálogo pide período y minuto, sin tiempo muerto', async () => {
+    const user = userEvent.setup()
+    mocks.client = panelClient({ rpcs: { match_clock: { data: [finishedClock] } } })
+
+    renderPanel()
+    expect(await screen.findByText('Terminado')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Agregar acción de Alfa' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Acción · Alfa' })
+    // Lo que el reloj no puede ofrecer después del cierre: un tiempo muerto.
+    expect(within(dialog).queryByRole('button', { name: 'Tiempo' })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Gol' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Falta' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'Expulsión' })).toBeInTheDocument()
+
+    // El momento arranca en el último minuto jugado y dice hasta dónde llegó el partido.
+    const period = within(dialog).getByLabelText('Período')
+    const minute = within(dialog).getByLabelText('Minuto')
+    expect(period).toHaveValue('2')
+    expect(minute).toHaveValue(2)
+    expect(within(dialog).getByText(/el partido terminó a los 17:30/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/la jugada se agrega como corrección/)).toBeInTheDocument()
+  })
+
+  it('sigue dejando anular un evento del partido cerrado', async () => {
+    mocks.client = panelClient({
+      rpcs: { match_clock: { data: [finishedClock] } },
+      tables: {
+        match_events: [
+          {
+            id: 'e1',
+            match_id: 'm1',
+            tournament_id: 'tour-1',
+            kind: 'goal',
+            team_id: 't1',
+            player_id: null,
+            period: 1,
+            clock_ms: 120_000,
+            duration_minutes: null,
+            duration_seconds: null,
+            note: null,
+            created_by: 'user-1',
+            created_at: '2099-03-14T14:02:00+00:00',
+            annulled_at: null,
+            annulled_by: null,
+            annul_reason: null,
+            is_penalty: false,
+            offense_code: null,
+            is_expulsion: false,
+            expulsion_minutes: null,
+          },
+        ],
+      },
+    })
+
+    renderPanel()
+    expect(await screen.findByRole('button', { name: 'Anular evento' })).toBeInTheDocument()
+  })
+
+  it('sin permiso de mesa el partido terminado no ofrece el +', async () => {
+    mocks.client = panelClient({ rpcs: { match_clock: { data: [finishedClock] } } })
+
+    renderPanel({ canScore: false })
+    expect(await screen.findByText('Terminado')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar acción de Alfa' })).not.toBeInTheDocument()
+  })
+
+  it('manda el gol con el período y el minuto elegidos', async () => {
+    const user = userEvent.setup()
+    const client = panelClient({ rpcs: { match_clock: { data: [finishedClock] } } })
+    mocks.client = client
+
+    renderPanel()
+    await user.click(await screen.findByRole('button', { name: 'Agregar acción de Alfa' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Acción · Alfa' })
+
+    // Un gol del primer período, al minuto 3: hora 03:00 de partido.
+    await user.selectOptions(within(dialog).getByLabelText('Período'), '1')
+    const minute = within(dialog).getByLabelText('Minuto')
+    await user.clear(minute)
+    await user.type(minute, '3')
+    expect(within(dialog).getByText(/Queda en 03:00/)).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar' }))
+
+    await waitFor(() => expect(events(client)).toHaveLength(1))
+    expect(events(client)[0]?.args).toMatchObject({
+      p_match_id: 'm1',
+      p_kind: 'goal',
+      p_team_id: 't1',
+      p_clock_ms: 180_000,
+      p_period: 1,
+    })
+  })
+
+  it('una corrección se ve en la tabla y en las estadísticas, no solo en el partido', async () => {
+    const user = userEvent.setup()
+    mocks.client = panelClient({ rpcs: { match_clock: { data: [finishedClock] } } })
+
+    const { queryClient } = renderPanel()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    await user.click(await screen.findByRole('button', { name: 'Agregar acción de Alfa' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Acción · Alfa' })
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar' }))
+
+    // Un gol de corrección mueve el marcador sellado y todo lo que deriva de los goles: el panel de
+    // mesa, la lista de partidos, la ficha, la tabla y las dos estadísticas del torneo.
+    await waitFor(() => {
+      for (const key of ['match-overview', 'standings', 'team-stats', 'player-stats']) {
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['panel', key, 'tour-1'] })
+      }
+    })
+  })
+
+  it('sin conexión guarda el minuto elegido, no el del cierre', async () => {
+    const user = userEvent.setup()
+    mocks.client = panelClient({ rpcs: { match_clock: { data: [finishedClock] } } })
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true })
+
+    try {
+      renderPanel()
+      await user.click(await screen.findByRole('button', { name: 'Agregar acción de Alfa' }))
+      const dialog = await screen.findByRole('dialog', { name: 'Acción · Alfa' })
+      await user.selectOptions(within(dialog).getByLabelText('Período'), '1')
+      const minute = within(dialog).getByLabelText('Minuto')
+      await user.clear(minute)
+      await user.type(minute, '3')
+      await user.click(within(dialog).getByRole('button', { name: 'Registrar' }))
+
+      await waitFor(() => expect(readQueue()).toHaveLength(1))
+      // El minuto que eligió la mesa, no el tiempo sellado del cierre (17:30).
+      expect(readQueue()[0]).toMatchObject({ clockMs: 180_000, period: 1 })
+    } finally {
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+    }
+  })
+
+  it('un partido en vivo no declara el momento: el servidor lo estampa', async () => {
+    const user = userEvent.setup()
+    const client = panelClient({})
+    mocks.client = client
+
+    renderPanel()
+    await user.click(await screen.findByRole('button', { name: 'Agregar acción de Alfa' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Acción · Alfa' })
+    // En vivo el tiempo muerto existe y el momento no se pregunta.
+    expect(within(dialog).getByRole('button', { name: 'Tiempo' })).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText('Minuto')).not.toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar' }))
+
+    await waitFor(() => expect(events(client)).toHaveLength(1))
+    const args = events(client)[0]?.args as Record<string, unknown>
+    expect(args.p_clock_ms).toBeUndefined()
+    expect(args.p_period).toBeUndefined()
   })
 })

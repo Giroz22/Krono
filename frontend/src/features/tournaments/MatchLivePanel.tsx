@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Hourglass, Pause, Play, Plus, ShieldAlert, Undo2, WifiOff, X } from 'lucide-react'
+import { Hourglass, Pause, Play, Plus, ShieldAlert, Square, Undo2, WifiOff, X } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Dialog } from '@/components/Dialog'
 import {
@@ -14,6 +14,7 @@ import {
   endRefereeTimeout,
   recordRefereeTimeout,
   expulsionRemainingMs,
+  finishMatch,
   liveElapsedMs,
   livePeriodMs,
   liveTotalMs,
@@ -32,6 +33,7 @@ import {
   type QueuedEvent,
 } from './offlineQueue'
 import { useOnline } from '@/lib/useOnline'
+import { CapColorSwatch } from './capColor'
 import { matchStatus, matchStatusLabel, startHint } from './matchStatus'
 import { playersQuery } from './players'
 import type { MatchOverview } from './overview'
@@ -64,6 +66,11 @@ type LiveEvent = Pick<
  * columnas con sus eventos, y la mesa suma goles, penales y expulsiones. Un evento no se edita: se
  * anula con motivo y queda el rastro.
  *
+ * El partido **terminado** no cierra la pantalla: el reloj no se reabre, pero la mesa sigue
+ * agregando lo que faltó anotar declarando período y minuto —una corrección posterior, no un
+ * evento en vivo—. Por eso el `+` de cada equipo sigue ahí después del cierre y el diálogo pide el
+ * **momento** de la jugada; el servidor lo acota al tiempo jugado y recalcula el marcador sellado.
+ *
  * La operación en vivo se reabrió como decisión de producto (`docs/SCOPE-V1.md` §4.0).
  */
 export function MatchLivePanel({
@@ -94,6 +101,11 @@ export function MatchLivePanel({
   // El cupo de tiempos muertos de este equipo en este período (14.2.6).
 
   const [actionTeam, setActionTeam] = useState<Team | null>(null)
+  /** El cierre anticipado se confirma en la misma fila: un toque de más sellaría el marcador. */
+  const [confirmingFinish, setConfirmingFinish] = useState(false)
+  const finishRef = useRef<HTMLButtonElement>(null)
+  const confirmFinishRef = useRef<HTMLButtonElement>(null)
+  const wasConfirming = useRef(false)
   const online = useOnline()
   /**
    * Jugadas entregadas en esta sesión. Siguen contando en el marcador hasta que la lista del
@@ -101,10 +113,21 @@ export function MatchLivePanel({
    */
   const [delivered, setDelivered] = useState<QueuedEvent[]>([])
 
+  /**
+   * Lo que cambia al agregar o anular una jugada. Una corrección post-partido mueve el marcador
+   * sellado, así que además del panel de mesa hay que refrescar la ficha y lo que deriva de los
+   * goles: la tabla, los equipos y los deportistas del torneo.
+   */
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: matchClockQuery(match.id).queryKey })
     void queryClient.invalidateQueries({ queryKey: matchEventsQuery(match.id).queryKey })
     void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', match.tournament_id] })
+    void queryClient.invalidateQueries({
+      queryKey: ['panel', 'match-overview', match.tournament_id],
+    })
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'standings', match.tournament_id] })
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'team-stats', match.tournament_id] })
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'player-stats', match.tournament_id] })
   }
 
   function controlMutation(run: (id: string) => Promise<void>) {
@@ -135,6 +158,21 @@ export function MatchLivePanel({
 
   const start = controlMutation(startMatch)
   const pause = controlMutation(pauseMatch)
+
+  /**
+   * Cerrar el partido antes del tiempo reglamentario: se corta por lluvia, se abandona, el árbitro
+   * decide. El servidor liquida el reloj y sella el marcador con lo que haya; el panel se entera por
+   * el `invalidate` y pasa solo a «Terminado».
+   */
+  const finish = useMutation({
+    mutationFn: () => finishMatch(match.id),
+    onSuccess: () => {
+      setConfirmingFinish(false)
+      invalidate()
+      notice.announce({ tone: 'success', message: 'Partido terminado.' })
+    },
+    onError: (failure) => notice.announce({ tone: 'error', message: liveErrorMessage(failure) }),
+  })
 
   const addEvent = useMutation({
     /**
@@ -176,9 +214,11 @@ export function MatchLivePanel({
           isExpulsion: input.isExpulsion,
           expulsionMinutes: input.expulsionMinutes,
         },
-        // La hora que la mesa está viendo: el reloj del servidor siguió corriendo sin nosotros.
-        clockMs: liveElapsedMs(clock.data, clock.dataUpdatedAt, Date.now()),
-        period: clock.data?.period ?? match.period ?? 1,
+        // La hora que la mesa vio. Si la jugada venía con un momento elegido a mano —una
+        // corrección sobre un partido ya cerrado— se conserva ese minuto y no se reescribe con el
+        // reloj de ahora, que en un partido terminado no es una hora de juego.
+        clockMs: input.clockMs ?? liveElapsedMs(clock.data, clock.dataUpdatedAt, Date.now()),
+        period: input.period ?? clock.data?.period ?? match.period ?? 1,
       })
       notice.announce({
         tone: 'info',
@@ -255,6 +295,19 @@ export function MatchLivePanel({
     )
     return () => clearInterval(timer)
   }, [clock.data?.clock_state])
+
+  // El paso de confirmación reemplaza al botón que tenía el foco: si el foco no se mueve, cae al
+  // principio de la página y la mesa pierde su lugar. Al cancelar, vuelve a donde estaba.
+  useEffect(() => {
+    if (confirmingFinish) {
+      confirmFinishRef.current?.focus()
+      wasConfirming.current = true
+    } else if (wasConfirming.current) {
+      wasConfirming.current = false
+      // Después de terminar el partido el botón ya no existe: el aviso es el que da la noticia.
+      finishRef.current?.focus()
+    }
+  }, [confirmingFinish])
 
   // Reloj interpolado: la última muestra del servidor más lo que pasó desde que llegó. Realtime
   // vuelve a muestrear en cada cambio; el latido cubre lo que se escape.
@@ -362,6 +415,15 @@ export function MatchLivePanel({
           : null
   const period = clock.data?.period ?? match.period ?? 0
   const running = state === 'running'
+  // Solo se cierra lo que ya empezó: en `idle` no hay nada que terminar (la base lo rechaza con
+  // KR073) y en `finished` ya está cerrado.
+  const started = running || state === 'paused'
+
+  // Corrección posterior: cerrado el partido, la mesa todavía agrega lo que faltó anotar. El reloj
+  // no se reabre; lo que cambia es que la jugada declara cuándo pasó.
+  const finished = state === 'finished'
+  // Tiempo jugado sellado por el servidor: el último minuto que existió y el techo de la corrección.
+  const sealedElapsedMs = clock.data?.elapsed_ms ?? match.elapsed_ms ?? 0
 
   // Las jugadas guardadas sin conexión cuentan como si estuvieran: la mesa no puede ver un marcador
   // atrasado. Cada una se cuenta una sola vez: cuando la lista del servidor ya la trae, deja de
@@ -394,14 +456,18 @@ export function MatchLivePanel({
         <PollingNote seconds={state === 'running' ? 15 : 30} />
       ) : null}
 
-      {/* Marcador: el nombre del equipo arriba y su goles abajo, en dos columnas simétricas. */}
+      {/* Marcador: el nombre del equipo arriba y su goles abajo, en dos columnas simétricas. Cada
+          nombre lleva el color de su gorro: el de la izquierda y el de la derecha, no un rótulo que
+          haya que cruzar con la columna. */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-4">
-        <p className="truncate text-end font-display text-lg font-semibold text-frost">
-          {home?.name ?? 'Local'}
+        <p className="flex items-center justify-end gap-0 font-display text-lg font-semibold text-frost">
+          <CapColorSwatch side="home" whiteSide={match.white_side} size={12} />
+          <span className="truncate">{home?.name ?? 'Local'}</span>
         </p>
         <span />
-        <p className="truncate font-display text-lg font-semibold text-frost">
-          {away?.name ?? 'Visitante'}
+        <p className="flex items-center font-display text-lg font-semibold text-frost">
+          <CapColorSwatch side="away" whiteSide={match.white_side} size={12} />
+          <span className="truncate">{away?.name ?? 'Visitante'}</span>
         </p>
         <p className="text-end font-display text-6xl font-bold leading-none tabular-nums text-frost">
           {homeScore}
@@ -492,6 +558,50 @@ export function MatchLivePanel({
               <Hourglass aria-hidden className="icon" size={14} />
               Terminar tiempo de jueces
             </button>
+          ) : null}
+          {/* Cerrar el partido no se reabre: el gesto es reversible hasta el segundo toque. El tono
+              `danger` lo separa en la fila del tiempo de jueces, que solo pausa. */}
+          {started ? (
+            confirmingFinish ? (
+              <span className="flex items-center gap-3">
+                <span className="note">¿Terminar el partido?</span>
+                <button
+                  ref={confirmFinishRef}
+                  type="button"
+                  className="link-quiet text-sm"
+                  style={{ color: 'var(--danger)' }}
+                  aria-label="Confirmar y terminar el partido"
+                  onClick={() => finish.mutate()}
+                  disabled={finish.isPending || !online}
+                  aria-busy={finish.isPending}
+                >
+                  Confirmar
+                </button>
+                <button
+                  type="button"
+                  className="link-quiet text-sm"
+                  aria-label="No, seguir con el partido"
+                  onClick={() => setConfirmingFinish(false)}
+                  disabled={finish.isPending}
+                >
+                  No
+                </button>
+              </span>
+            ) : (
+              <button
+                ref={finishRef}
+                type="button"
+                className="control"
+                data-tone="danger"
+                aria-label="Terminar el partido"
+                onClick={() => setConfirmingFinish(true)}
+                disabled={finish.isPending || !online}
+                title={online ? undefined : 'Sin conexión: el reloj lo lleva el servidor'}
+              >
+                <Square aria-hidden className="icon" size={14} />
+                Terminar
+              </button>
+            )
           ) : null}
         </div>
       ) : null}
@@ -594,7 +704,9 @@ export function MatchLivePanel({
           <div key={team?.id ?? 'none'}>
             <div className="flex items-center justify-between gap-2">
               <p className="label text-frost-dim">{team?.name ?? 'Equipo'}</p>
-              {canScore && state !== 'finished' && team ? (
+              {/* Terminado el partido el `+` sigue: lo que no se anotó a tiempo se agrega como
+                  corrección, con su período y su minuto. */}
+              {canScore && team ? (
                 <button
                   type="button"
                   className="icon-action"
@@ -648,6 +760,10 @@ export function MatchLivePanel({
           team={actionTeam}
           players={(players.data ?? []).filter((player) => player.team_id === actionTeam.id)}
           busy={addEvent.isPending || timeout.isPending}
+          finished={finished}
+          sealedElapsedMs={sealedElapsedMs}
+          periodMinutes={periodMinutes}
+          finalPeriod={Math.max(1, period)}
           timeoutsLeft={remainingTimeouts(
             events.data ?? [],
             actionTeam.id,
@@ -656,7 +772,7 @@ export function MatchLivePanel({
           )}
           timeoutSeconds={timeoutSeconds}
           onClose={() => setActionTeam(null)}
-          onGoal={(playerId) => {
+          onGoal={(playerId, moment) => {
             addEvent.mutate({
               matchId: match.id,
               kind: 'goal',
@@ -664,6 +780,7 @@ export function MatchLivePanel({
               playerId,
               durationMinutes: null,
               note: '',
+              ...(moment ?? {}),
             })
             setActionTeam(null)
           }}
@@ -679,10 +796,11 @@ export function MatchLivePanel({
               offenseCode: input.offenseCode,
               isExpulsion: input.isExpulsion,
               expulsionMinutes: input.expulsionMinutes,
+              ...(input.moment ?? {}),
             })
             setActionTeam(null)
           }}
-          onExpulsion={(playerId) => {
+          onExpulsion={(playerId, moment) => {
             addEvent.mutate({
               matchId: match.id,
               kind: 'expulsion',
@@ -690,6 +808,7 @@ export function MatchLivePanel({
               playerId,
               durationMinutes: null,
               note: '',
+              ...(moment ?? {}),
             })
             setActionTeam(null)
           }}
@@ -723,16 +842,41 @@ export function MatchLivePanel({
 }
 
 /**
+ * Momento de una jugada declarada a mano: el período y el milisegundo de partido en que pasó.
+ *
+ * Es lo que manda la mesa cuando corrige un partido ya cerrado: el reloj no corre, así que la
+ * jugada no se puede sellar con «ahora». El servidor lo acota al tiempo jugado sellado.
+ */
+type CorrectionMoment = { clockMs: number; period: number }
+
+/** Dentro de qué período y minuto cae un tiempo de partido, en minutos enteros. */
+function periodMinuteOf(elapsedMs: number, periodMinutes: number, finalPeriod: number) {
+  const periodMs = periodMinutes * 60_000
+  if (elapsedMs <= 0) return { period: 1, minute: 0 }
+  const period = Math.min(Math.floor(elapsedMs / periodMs) + 1, Math.max(finalPeriod, 1))
+  const minute = Math.floor(Math.max(0, elapsedMs - (period - 1) * periodMs) / 60_000)
+  return { period, minute: Math.min(minute, periodMinutes) }
+}
+
+/**
  * Acción de un equipo: primero qué pasó, después los datos que hacen falta.
  *
  * Un gol no pide nada más. La falta pide jugador, infracción del catálogo, y lo que decidió el
  * árbitro: penal y expulsión. El tiempo muerto informa cuántos le quedan al equipo en el período
  * (`timeouts_per_period`); el tiempo de jueces no se registra acá.
+ *
+ * Con el partido **terminado** cambia una cosa y solo una: el tiempo muerto no existe después del
+ * cierre, y toda jugada declara su **momento** —período y minuto—, porque se está corrigiendo un
+ * partido que ya se jugó. Los campos son los mismos: lo agregado se anula igual que en vivo.
  */
 function TeamActionDialog({
   team,
   players,
   busy,
+  finished,
+  sealedElapsedMs,
+  periodMinutes,
+  finalPeriod,
   timeoutsLeft,
   timeoutSeconds,
   onGoal,
@@ -744,9 +888,17 @@ function TeamActionDialog({
   team: Team
   players: { id: string; cap_number: number | null; first_name: string }[]
   busy: boolean
+  /** El partido ya cerró: la jugada es una corrección con período y minuto declarados. */
+  finished: boolean
+  /** Tiempo jugado sellado por el servidor: techo de la corrección. */
+  sealedElapsedMs: number
+  /** Duración reglamentaria de un período, del torneo. */
+  periodMinutes: number
+  /** Período en que terminó el partido: el último que se puede declarar. */
+  finalPeriod: number
   timeoutsLeft: number
   timeoutSeconds: number
-  onGoal: (playerId: string | null) => void
+  onGoal: (playerId: string | null, moment: CorrectionMoment | null) => void
   onFoul: (input: {
     playerId: string | null
     offenseCode: string | null
@@ -754,8 +906,9 @@ function TeamActionDialog({
     isPenalty: boolean
     isExpulsion: boolean
     expulsionMinutes: number | null
+    moment: CorrectionMoment | null
   }) => void
-  onExpulsion: (playerId: string | null) => void
+  onExpulsion: (playerId: string | null, moment: CorrectionMoment | null) => void
   onTimeout: () => void
   onClose: () => void
 }) {
@@ -768,6 +921,30 @@ function TeamActionDialog({
   const [isExpulsion, setIsExpulsion] = useState(false)
   const [expulsionMinutes, setExpulsionMinutes] = useState('')
 
+  // El momento arranca en el último minuto jugado: el caso normal es que la jugada que falta sea
+  // la última del partido (el gol del cierre que no llegó a anotarse).
+  const start = periodMinuteOf(sealedElapsedMs, periodMinutes, finalPeriod)
+  const [momentPeriod, setMomentPeriod] = useState(String(start.period))
+  const [momentMinute, setMomentMinute] = useState(String(start.minute))
+
+  const periodMs = periodMinutes * 60_000
+  const chosenPeriod = Math.min(Math.max(Number(momentPeriod) || 1, 1), Math.max(finalPeriod, 1))
+  /** Último minuto declarable: el reglamentario, salvo en el período final, donde manda lo jugado. */
+  const minuteCeilingFor = (period: number) =>
+    period < finalPeriod
+      ? periodMinutes
+      : Math.min(
+          periodMinutes,
+          Math.floor(Math.max(0, sealedElapsedMs - (finalPeriod - 1) * periodMs) / 60_000),
+        )
+  const chosenMinute = Math.min(
+    Math.max(Number(momentMinute) || 0, 0),
+    minuteCeilingFor(chosenPeriod),
+  )
+  const momentMs = Math.min((chosenPeriod - 1) * periodMs + chosenMinute * 60_000, sealedElapsedMs)
+  const moment: CorrectionMoment | null = finished
+    ? { clockMs: momentMs, period: chosenPeriod }
+    : null
 
   const player = playerId === '' ? null : playerId
 
@@ -779,7 +956,8 @@ function TeamActionDialog({
             { value: 'goal', label: 'Gol' },
             { value: 'foul', label: 'Falta' },
             { value: 'expulsion', label: 'Expulsión' },
-            { value: 'timeout', label: 'Tiempo' },
+            // Después del cierre no hay tiempo muerto que pedir: el reloj ya no corre.
+            ...(finished ? [] : [{ value: 'timeout', label: 'Tiempo' }]),
           ].map((option) => (
             <button
               key={option.value}
@@ -895,13 +1073,66 @@ function TeamActionDialog({
           </p>
         ) : null}
 
+        {/* Corregir un partido cerrado: el reloj no se reabre, así que la jugada dice **cuándo**
+            pasó. El minuto es del período, no del partido: así se dicta en la pileta. */}
+        {finished ? (
+          <fieldset className="flex flex-col gap-3">
+            <legend className="label">Momento</legend>
+            <p className="note">Partido terminado: la jugada se agrega como corrección.</p>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="field">
+                <span className="label">Período</span>
+                <select
+                  className="field-input"
+                  value={momentPeriod}
+                  aria-describedby="moment-hint"
+                  onChange={(event) => {
+                    const next = Number(event.target.value)
+                    setMomentPeriod(event.target.value)
+                    // El minuto elegido puede no existir en el período nuevo: se acota en el acto.
+                    setMomentMinute((current) =>
+                      String(Math.min(Number(current) || 0, minuteCeilingFor(next))),
+                    )
+                  }}
+                >
+                  {Array.from({ length: Math.max(finalPeriod, 1) }, (_, index) => index + 1).map(
+                    (value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+              <label className="field">
+                <span className="label">Minuto</span>
+                <input
+                  type="number"
+                  className="field-input"
+                  inputMode="numeric"
+                  min={0}
+                  max={minuteCeilingFor(chosenPeriod)}
+                  step={1}
+                  value={momentMinute}
+                  aria-describedby="moment-hint"
+                  onChange={(event) => setMomentMinute(event.target.value)}
+                />
+              </label>
+            </div>
+            <p className="field-hint" id="moment-hint">
+              Queda en {clockLabel(momentMs)} · el partido terminó a los{' '}
+              {clockLabel(sealedElapsedMs)}.
+            </p>
+          </fieldset>
+        ) : null}
+
         <div className="flex items-center gap-3">
           <button
             type="button"
             className="control-primary"
             disabled={busy || (kind === 'foul' && offenseCode === '' && note.trim() === '') || (kind === 'timeout' && timeoutsLeft === 0)}
             onClick={() => {
-              if (kind === 'goal') onGoal(player)
+              if (kind === 'goal') onGoal(player, moment)
               else if (kind === 'foul')
                 onFoul({
                   playerId: player,
@@ -911,8 +1142,9 @@ function TeamActionDialog({
                   isExpulsion,
                   expulsionMinutes:
                     isExpulsion && expulsionMinutes !== '' ? Number(expulsionMinutes) : null,
+                  moment,
                 })
-              else if (kind === 'expulsion') onExpulsion(player)
+              else if (kind === 'expulsion') onExpulsion(player, moment)
               else onTimeout()
             }}
           >

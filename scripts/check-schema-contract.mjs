@@ -33,9 +33,9 @@ const RPC_CALL = /\.rpc\(\s*'([a-z0-9_]+)'/g
 
 /**
  * RPCs que el código llama con el nombre en una variable, así que el escaneo no las ve.
- * `liveMatch.ts` las pasa como `control('start_match' | 'pause_match', …)`.
+ * `liveMatch.ts` las pasa como `control('start_match' | 'pause_match' | 'finish_match', …)`.
  */
-const RPC_FROM_VARIABLES = ['start_match', 'pause_match']
+const RPC_FROM_VARIABLES = ['start_match', 'pause_match', 'finish_match']
 
 /** Un contrato truncado —o una base recién creada— devuelve casi nada: se detecta por volumen. */
 const MIN_CONTRACT_OBJECTS = 10

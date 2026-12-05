@@ -6,7 +6,8 @@ import { getSupabase } from '@/lib/supabase'
  * Operación en vivo del partido.
  *
  * El reloj y el marcador los calcula el servidor (`match_clock`): el cliente solo los muestra y se
- * refresca. Los eventos se registran por RPC y **no se editan**: corregir es anular con motivo.
+ * refresca. Los eventos se registran por RPC y **no se editan**: corregir es anular con motivo y,
+ * cuando el partido ya cerró, **agregar** la jugada que faltó declarando período y minuto.
  */
 
 export type MatchClock = Database['public']['Functions']['match_clock']['Returns'][number]
@@ -46,25 +47,33 @@ export const matchEventsQuery = (matchId: string) =>
     },
   })
 
-async function control(name: 'start_match' | 'pause_match', matchId: string) {
+async function control(name: 'start_match' | 'pause_match' | 'finish_match', matchId: string) {
   const { error } = await getSupabase().rpc(name, { p_match_id: matchId })
   if (error) throw error
 }
 
 /**
- * La mesa solo **arranca y pausa**. El fin de período, el entretiempo, el período siguiente y el
- * final del partido los deduce el servidor del tiempo (`match_clock`), así que no hay botón que
- * apretar ni pantalla que tener abierta para que el reloj cierre bien.
+ * La mesa **arranca, pausa y cierra**. El fin de período, el entretiempo, el período siguiente y el
+ * final por tiempo los deduce el servidor del tiempo (`match_clock`), así que no hay botón que
+ * apretar para que el reloj cierre bien. El cierre anticipado —se corta por lluvia, se abandona, lo
+ * decide el árbitro— sí es una decisión de la mesa: `finish_match` liquida el reloj y sella el
+ * marcador con los goles que haya, aunque falte tiempo reglamentario.
  */
 export const startMatch = (matchId: string) => control('start_match', matchId)
 export const pauseMatch = (matchId: string) => control('pause_match', matchId)
 
+/** Cierra el partido antes de tiempo. No hay RPC para reabrirlo: desde la interfaz es definitivo. */
+export const finishMatch = (matchId: string) => control('finish_match', matchId)
+
 /**
  * Registra una jugada.
  *
- * `eventId`, `clockMs` y `period` son de la cola sin conexión: el navegador propone el id (reenviar
- * no duplica) y sella la jugada con el tiempo de partido que vio la mesa, porque el reloj del
- * servidor siguió corriendo mientras no había red. En línea no se mandan: el servidor estampa.
+ * `eventId`, `clockMs` y `period` sellan la jugada con el tiempo de partido que vio la mesa, en dos
+ * casos que son el mismo: la **cola sin conexión** —el navegador propone el id, así reenviar no
+ * duplica, y guarda la hora porque el reloj del servidor siguió corriendo sin red— y la
+ * **corrección de un partido terminado** —el reloj ya no corre, así que la jugada no se puede sellar
+ * con «ahora»: declara el período y el minuto en que pasó, y el servidor la acota al tiempo jugado
+ * sellado (`elapsed_ms`)—. En un partido en curso y con red no se mandan: el servidor estampa.
  */
 export async function recordMatchEvent(input: {
   matchId: string
@@ -210,7 +219,7 @@ export function clockLabel(ms: number): string {
 
 export function liveErrorMessage(failure: unknown): string {
   const code = (failure as { code?: string })?.code
-  if (code === 'KR071') return 'Ya hay otro partido con el reloj corriendo en este torneo.'
+  if (code === 'KR071') return 'Ya hay otro partido con el reloj corriendo en esta cancha.'
   if (code === 'KR072') return 'El reloj no está corriendo.'
   if (code === 'KR073') return 'El partido todavía no empezó.'
   if (code === 'KR074') return 'El partido ya terminó.'
