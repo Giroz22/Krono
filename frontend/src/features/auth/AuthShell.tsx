@@ -77,7 +77,7 @@ export function AuthShell({ title, blocks, deck, children }: AuthShellProps) {
             size={14}
             fill="currentColor"
           />
-          by KoreV1
+          by Giroz
         </p>
       </footer>
     </div>

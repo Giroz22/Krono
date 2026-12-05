@@ -100,7 +100,7 @@ export function AppShell({
               size={14}
               fill="currentColor"
             />
-            by KoreV1
+            by Giroz
           </p>
         </footer>
       ) : null}
