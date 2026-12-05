@@ -501,7 +501,8 @@ La confirmación se anuncia con `role="status"` y se va sola; el error usa `role
 hasta la acción siguiente. Es el mismo bloque que `.auth-alert` usa en las pantallas de acceso.
 
 **Encabezado (`.site-header`).** Uno solo para el sitio público —portada, torneo y partido—: el
-área privada no lo usa, trae su propia barra (`.panel-topbar`). Tres zonas: a la izquierda la marca
+área privada no lo usa, trae su propia barra (`.panel-topbar`), y la portada lo cambia por esa
+barra en cuanto hay sesión (ver *Barra del área privada*). Tres zonas: a la izquierda la marca
 (KRONO con el punto dorado, como enlace a la portada); en el medio la navegación de torneos
 publicados; a la derecha **una sola pieza**, la entrada de cuenta con o sin sesión. La apariencia
 no es un control suelto del encabezado: vive dentro de esa entrada. Una sola fila de 72 px de
@@ -532,9 +533,14 @@ marca vive en el riel. No lleva destinos de navegación —la navegación es una
 riel— ni texto propio. **Es fija**: se queda en el borde superior del viewport mientras el contenido
 scrollea, porque la persona y la bandeja de invitaciones se preguntan desde cualquier altura —y en
 pantalla angosta es la única puerta al riel—; por eso su fondo es opaco y sin desenfoque: el
-contenido pasa por debajo y no puede leerse a través de ella. A 390 queda el avatar y el nombre
-completo vive en el menú: tres piezas —control, marca y cuenta— no dejan sitio para un nombre
-recortado.
+contenido pasa por debajo y no puede leerse a través de ella. **La portada también la lleva
+cuando hay sesión**: `HomePage` dibuja `PanelFrame` si la sesión está abierta y el `AppShell`
+público si no, así que el marco cambia con la persona y no con la ruta —quien ya está adentro no
+aterriza en una portada con otra navegación—. El contenido es el mismo en los dos casos: los
+torneos publicados, con su titular. Y el encabezado público **no se suma** al riel: la barra ya
+lleva cuenta y bandeja, y la navegación de torneos es el destino *Torneos* del riel. A 390 queda el
+avatar y el nombre completo vive en el menú: tres piezas —control, marca y cuenta— no dejan sitio
+para un nombre recortado.
 
 **Navegación de torneos (`.site-nav`, `.site-nav__trigger`, `.site-nav__menu`).** La misma píldora
 que la entrada de cuenta —icono de copa, la palabra *Torneos*, chevron de 16 px— porque son las dos
@@ -563,9 +569,10 @@ dos estados el menú arranca con la fila *Apariencia*.
 Con sesión, lo que sigue depende del lugar: en la **barra del área privada** el menú no repite
 destinos —el riel ya los tiene a pocos px— y suma *Ajustes* (configuración de la persona, no un
 apartado de trabajo) y *Salir*; en el **encabezado** suma además los destinos que ahí no existen
-—*Mis torneos* y *Administración* si la sesión es administradora—, porque la portada no tiene riel
-y sin ellos no habría puerta al panel. Sin sesión, debajo de la regla van las dos
-puertas: *Entrar* y *Crear cuenta*. Duplicar un destino no es una comodidad: es una decisión que
+—*Mis torneos* y *Administración* si la sesión es administradora—, porque el encabezado aparece
+en las pantallas que no tienen riel y sin ellos no habría puerta al panel. Sin sesión, debajo de
+la regla van las dos puertas: *Entrar* y *Crear cuenta*. Duplicar un destino no es una
+comodidad: es una decisión que
 nadie tomó. `aria-haspopup` y `aria-expanded` en el disparador; el foco entra en el primer
 destino, vuelve al disparador con Escape y el menú se cierra al tabular afuera o al hacer clic en otra
 parte. La lista es un `ul` de enlaces y botones reales: sin `role="menu"` no se promete el patrón

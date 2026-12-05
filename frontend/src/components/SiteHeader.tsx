@@ -3,7 +3,10 @@ import { Brand } from '@/components/Brand'
 import { SessionEntry } from '@/features/auth/SessionEntry'
 
 /**
- * Único encabezado de la aplicación: portada, `/panel` y `/admin` usan este.
+ * Único encabezado del sitio público: portada sin sesión, ficha de torneo, partido y equipo.
+ *
+ * La portada lo usa **sólo sin sesión**: con la sesión abierta se dibuja adentro del área privada,
+ * con la barra y el riel del panel (`HomePage` decide el marco).
  *
  * Tres zonas en el sitio público. A la izquierda el control del riel —solo en las rutas con sesión
  * y solo en pantalla angosta, donde el riel cerrado no tiene dónde poner el suyo— y la marca
