@@ -1639,17 +1639,19 @@
   /* Una sola fila arriba del contenido: la persona a la derecha y, en pantalla angosta, el
      control del riel y la marca a la izquierda. En escritorio la marca vive en el riel y esa
      izquierda no se dibuja, así que la fila es solo la cuenta, alineada al mismo borde que el
-     contenido. Mide lo mismo que el encabezado del sitio —4.5rem— para que las dos superficies
-     compartan la línea de base, y **no es fija**: scrollea con la página, porque la barra de
-     secciones de un torneo se lleva al borde superior del viewport. */
+     contenido. **Es fija**: la cuenta y la bandeja de invitaciones no se van con el scroll, porque
+     son la respuesta a "¿quién está adentro?" y se preguntan desde cualquier altura de la página.
+     En pantalla angosta es además la única puerta al riel, y una puerta que se va scrolleando deja
+     la navegación inalcanzable hasta volver arriba. */
   .panel-topbar {
     /* La **misma superficie que el riel**: es la costura del área privada, no una fila de texto
-       suelta sobre el fondo. Fondo, brillo, desenfoque y luz interior son los del riel, así la
-       barra y la columna se leen como un solo marco. */
-    position: relative;
-    /* La barra crea contexto de apilamiento por el `backdrop-filter`, y sin un nivel propio el
-       contenido de abajo —que también lo crea— la tapaba cuando se abría el menú de la cuenta: el
-       desplegable quedaba **debajo** de la tabla. Un nivel por encima del contenido y por debajo
+       suelta sobre el fondo. El color y la luz interior son los del riel, así la barra y la
+       columna se leen como un solo marco. El relleno va **opaco** y sin desenfoque: el contenido
+       pasa por debajo y no puede leerse a través de la barra. */
+    position: sticky;
+    inset-block-start: 0;
+    /* La barra tiene nivel propio porque el contenido de abajo también lo crea: sin esto el menú
+       de la cuenta quedaba **debajo** de la tabla. Un nivel por encima del contenido y por debajo
        del riel (30) y de sus overlays deja el orden correcto. */
     z-index: 20;
     display: flex;
@@ -1661,9 +1663,11 @@
     padding-block: 0.375rem;
     /* El margen de la página vive acá y no en un envoltorio: así el fondo cruza todo el ancho. */
     padding-inline: 1.25rem;
-    background-color: var(--panel-bg);
+    /* Opaco: la barra ya no es una fila más del papel, es una superficie que el contenido
+       atraviesa por debajo. El 8 % de transparencia del riel y sus 2 px de desenfoque no alcanzan
+       para que el texto no se lea —y el desenfoque, en una superficie opaca, solo cuesta—. */
+    background-color: var(--surface-raised);
     background-image: var(--rail-sheen);
-    backdrop-filter: var(--panel-blur);
     box-shadow: var(--panel-inset);
   }
 

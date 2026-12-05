@@ -28,8 +28,11 @@ import { useWideViewport } from '@/lib/mediaQuery'
  * Lo que **no** trae: el resto de los destinos. La navegación de trabajo es una sola y está en el
  * riel; repetirla acá serían dos piezas para la misma función.
  *
- * La barra **no es fija**: scrollea con la página. La barra de secciones de un torneo se lleva al
- * borde superior del viewport, y una barra fija la dejaría escondida detrás.
+ * La barra **es fija**: se queda en el borde de arriba del viewport mientras el contenido scrollea.
+ * La persona y la bandeja de invitaciones se preguntan desde cualquier altura de la página, y en
+ * pantalla angosta la barra es además la única puerta al riel: una puerta que se va con el scroll
+ * deja la navegación inalcanzable hasta volver arriba. Por eso su superficie es opaca —el contenido
+ * pasa por debajo y no puede leerse a través de ella—.
  */
 export function PanelTopBar({ railToggle }: { railToggle?: ReactNode }) {
   const wide = useWideViewport()

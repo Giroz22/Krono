@@ -12,10 +12,9 @@ import { SiteHeader } from '@/components/SiteHeader'
  * minimizado—. Por eso el encabezado y el contenido no se tapan nunca con el riel —no hay
  * apilamiento, hay dos columnas— y por eso el riel no es un hijo de esta caja.
  *
- * El área privada no usa este encabezado: trae el suyo (`topBar`, `PanelTopBar`), una barra con la
- * persona a la derecha y, abajo de 1024 px, el control del riel y la marca a la izquierda. Se
- * dibuja con la misma estructura que el encabezado —la regla incluida— y **no es fija**: scrollea
- * con la página.
+ * El área privada no usa este encabezado: trae el suyo (`topBar`, `PanelTopBar`), una barra fija
+ * en el borde superior con la persona a la derecha y, abajo de 1024 px, el control del riel y la
+ * marca a la izquierda. Se dibuja con la misma estructura que el encabezado —la regla incluida—.
  *
  * El pie del sitio tampoco entra en el área privada (`footer={false}`): adentro de Krono no hace
  * falta recordar de qué es la aplicación ni ofrecer el código fuente. La pantalla termina en su
