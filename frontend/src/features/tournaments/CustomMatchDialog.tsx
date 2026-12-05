@@ -174,7 +174,9 @@ export function CustomMatchDialog({
       onSaved('Cruce eliminado.')
     },
     onError: (error) =>
-      setFailure(customMatchErrorMessage(error, 'No pudimos borrar el cruce. Probá de nuevo.')),
+      setFailure(
+        customMatchErrorMessage(error, 'No pudimos borrar el cruce. Probá de nuevo.', 'delete'),
+      ),
   })
 
   /** El alta de un equipo desde el mismo cruce: suma y se ofrece en la lista sin cerrar la ventana. */
@@ -193,6 +195,9 @@ export function CustomMatchDialog({
   })
 
   const busy = save.isPending || remove.isPending || addTeam.isPending
+  // Un cruce jugado se borra igual (decisión del usuario, 5/12), pero decirlo antes evita el
+  // «borré un partido sin querer». La fila guarda el marcador sellado: si lo tiene, se jugó.
+  const played = match !== null && (match.clock_state === 'finished' || match.home_score !== null)
 
   function addTeamNow() {
     const value = newTeamName.trim()
@@ -395,7 +400,11 @@ export function CustomMatchDialog({
             {match ? (
               confirming ? (
                 <span className="flex items-center gap-3">
-                  <span className="note">¿Borrar el cruce?</span>
+                  <span className="note">
+                    {played
+                      ? '¿Borrar el partido jugado? Se van el marcador y las jugadas.'
+                      : '¿Borrar el cruce?'}
+                  </span>
                   <button
                     type="button"
                     className="link-quiet text-sm"

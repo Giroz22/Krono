@@ -306,11 +306,13 @@ export async function resolveBracket(tournamentId: string): Promise<number> {
  * Traducción de los rechazos de las tres RPCs del cuadro personalizado. Nunca se muestra el código.
  *
  * Los invariantes que importan están acá porque son la respuesta a una pregunta real: *¿por qué no
- * entra este cruce?* La frase dice el motivo y, cuando lo hay, la salida.
+ * entra este cruce?* La frase dice el motivo y, cuando lo hay, la salida. `action` separa borrar de
+ * guardar: el mismo `KR051` significa «está en juego» al borrar y «ya se jugó» al editar.
  */
 export function customMatchErrorMessage(
   failure: unknown,
   fallback = 'No pudimos guardar el cruce. Probá de nuevo.',
+  action: 'save' | 'delete' = 'save',
 ): string {
   const code = (failure as { code?: string })?.code
   switch (code) {
@@ -333,7 +335,11 @@ export function customMatchErrorMessage(
     case 'KR050':
       return 'Ese cruce ya no existe. Puede que lo hayan borrado.'
     case 'KR051':
-      return 'El partido ya se jugó o el reloj está andando: no se puede editar ni borrar.'
+      return action === 'delete'
+        ? 'Ese partido está en juego: se borra cuando el reloj está detenido.'
+        : 'El partido ya se jugó o está en juego: el cruce no se edita. Corregí las jugadas desde la ficha.'
+    case 'KR089':
+      return 'Ese partido ya definió un cruce que se jugó o está en juego: resolvé ese cruce primero.'
     case 'KR052':
       return 'Uno de los equipos ya juega a esa hora. Cambiá el horario o el equipo.'
     case 'KR053':

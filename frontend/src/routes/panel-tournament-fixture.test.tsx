@@ -951,6 +951,67 @@ describe('fixture personalizado', () => {
     ).toMatchObject({ p_match_id: 'c2' })
   })
 
+  it('borrar un partido jugado avisa que se va el marcador', async () => {
+    const client = customClient('owner', {}, [
+      ...customMatches,
+      match({
+        id: 'c3',
+        phase: 'custom',
+        round: 3,
+        slot: 1,
+        group_name: null,
+        custom_number: 3,
+        home_team_id: 'team-1',
+        away_team_id: 'team-2',
+        clock_state: 'finished',
+        home_score: 3,
+        away_score: 1,
+        position_x: 520,
+        position_y: 360,
+      }),
+    ])
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Editar partido #3' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar partido #3' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar partido' }))
+    // La confirmación dice qué se pierde: el partido se jugó y se lleva sus jugadas.
+    expect(within(dialog).getByText(/Se van el marcador y las jugadas/)).toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar baja' }))
+
+    await waitFor(() => {
+      expect(
+        client.rpcCalls.find((call) => call.name === 'delete_custom_match')?.args,
+      ).toMatchObject({ p_match_id: 'c3' })
+    })
+  })
+
+  it('cuando el borrado ya alimentó un cruce jugado, la ventana lo explica', async () => {
+    const client = customClient('owner', {
+      delete_custom_match: { error: { code: 'KR089', message: 'match_result_in_use' } },
+    })
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Editar partido #2' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Editar partido #2' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar partido' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar baja' }))
+
+    expect(
+      await within(dialog).findByText(/resolvé ese cruce primero/i),
+    ).toBeInTheDocument()
+    expect(within(dialog).queryByText(/KR089/)).not.toBeInTheDocument()
+  })
+
   it('el organizador agrega un grupo desde la barra del lienzo', async () => {
     const client = customClient()
     mocks.client = client
