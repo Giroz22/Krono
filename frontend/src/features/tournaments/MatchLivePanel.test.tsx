@@ -267,3 +267,20 @@ describe('el id del evento', () => {
     for (const id of ids) expect(id).toMatch(/^[0-9a-f-]{36}$/)
   })
 })
+
+describe('la mesa sabe cuándo su pantalla va por latido', () => {
+  it('con el canal en vivo no hay aviso', async () => {
+    mocks.client = panelClient({})
+    renderPanel()
+    await screen.findByRole('button', { name: 'Agregar acción de Alfa' })
+    expect(screen.queryByText(/Sin tiempo real/)).toBeNull()
+  })
+
+  it('si el canal falla avisa que se actualiza cada 15 s mientras corre', async () => {
+    mocks.client = panelClient({ realtimeStatus: 'CHANNEL_ERROR' })
+    renderPanel()
+    expect(
+      await screen.findByText(/Sin tiempo real: se actualiza cada 15 s/),
+    ).toBeInTheDocument()
+  })
+})

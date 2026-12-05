@@ -11,6 +11,7 @@ import {
   offensesQuery,
 } from './liveMatch'
 import { useClockBoundary, useMatchRealtime } from './liveRealtime'
+import { PollingNote } from './PollingNote'
 import { matchStatus, matchStatusLabel, startHint } from './matchStatus'
 import { playersQuery } from './players'
 
@@ -32,7 +33,7 @@ export function PublicMatchBoard({
   home: Team | null
   away: Team | null
 }) {
-  useMatchRealtime(match.id, match.tournament_id)
+  const realtime = useMatchRealtime(match.id, match.tournament_id)
 
   const clock = useQuery(matchClockQuery(match.id))
   const events = useQuery(matchEventsQuery(match.id))
@@ -97,6 +98,9 @@ export function PublicMatchBoard({
         {status}
         {state === 'running' || state === 'paused' ? ` · Período ${period} de 2` : null}
       </p>
+      {/* Sin canal, el tablero se sigue moviendo por el latido del reloj: se dice, para que nadie
+          lea un marcador quieto como un partido detenido. */}
+      {realtime === 'polling' ? <PollingNote seconds={state === 'running' ? 15 : 30} /> : null}
 
       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-end gap-4">
         <p className="truncate text-end font-display text-lg font-semibold text-frost">

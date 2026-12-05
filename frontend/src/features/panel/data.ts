@@ -45,6 +45,11 @@ export const myProfileQuery = (profileId: string) =>
       if (error) throw new Error(error.message)
       return data
     },
+    // El perfil se pide desde varias piezas de la misma pantalla (entrada de cuenta, panel de
+    // ajustes, ficha de la persona): sin `staleTime`, cada montaje vuelve a pedirlo —tres veces en
+    // una sola visita—. Los cambios de perfil ya invalidan esta clave (`ProfilePanel`), así que la
+    // copia no se queda vieja.
+    staleTime: 60_000,
   })
 
 export const PANEL_LOCALES = ['es', 'en'] as const

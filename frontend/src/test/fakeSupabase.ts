@@ -21,6 +21,11 @@ export type FakeSupabaseConfig = {
   updateUser?: { error?: unknown } | null
   /** Error que devuelve cualquier subida a Storage, para probar el fallo de red. */
   storageError?: { message: string } | null
+  /**
+   * Estado que reporta el canal de Realtime al suscribirse. Por defecto `SUBSCRIBED` (todo en vivo);
+   * con `CHANNEL_ERROR` se prueba la pantalla que degrada al latido y tiene que decirlo.
+   */
+  realtimeStatus?: string
 }
 
 export type FakeSupabase = ReturnType<typeof createFakeSupabase>
@@ -137,7 +142,7 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
       const api = {
         on: () => api,
         subscribe(callback?: (status: string) => void) {
-          callback?.('SUBSCRIBED')
+          callback?.(config.realtimeStatus ?? 'SUBSCRIBED')
           return api
         },
       }

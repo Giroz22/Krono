@@ -24,6 +24,7 @@ import {
 } from './liveMatch'
 import { offensesQuery } from './liveMatch'
 import { useClockBoundary, useMatchRealtime } from './liveRealtime'
+import { PollingNote } from './PollingNote'
 import {
   isOfflineError,
   newEventId,
@@ -89,7 +90,7 @@ export function MatchLivePanel({
   const clock = useQuery(matchClockQuery(match.id))
   const events = useQuery(matchEventsQuery(match.id))
   const players = useQuery(playersQuery(match.tournament_id))
-  useMatchRealtime(match.id, match.tournament_id)
+  const realtime = useMatchRealtime(match.id, match.tournament_id)
   // El cupo de tiempos muertos de este equipo en este período (14.2.6).
 
   const [actionTeam, setActionTeam] = useState<Team | null>(null)
@@ -387,6 +388,11 @@ export function MatchLivePanel({
       <p className="mb-4 text-center text-xs uppercase tracking-[0.12em] text-frost-dim">
         {statusLabel}
       </p>
+      {/* La mesa tiene que saber si su pantalla está al día o yendo por el latido: es la diferencia
+          entre ver el partido y ver una foto de hace 15 segundos. */}
+      {realtime === 'polling' ? (
+        <PollingNote seconds={state === 'running' ? 15 : 30} />
+      ) : null}
 
       {/* Marcador: el nombre del equipo arriba y su goles abajo, en dos columnas simétricas. */}
       <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-4">

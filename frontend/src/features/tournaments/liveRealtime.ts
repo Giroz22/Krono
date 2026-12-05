@@ -1,4 +1,4 @@
-import { useEffect, useId } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getSupabase, isSupabaseConfigured } from '@/lib/supabase'
 import { matchClockQuery, matchEventsQuery, nextClockChangeMs, type MatchClock } from './liveMatch'
@@ -21,20 +21,30 @@ import { matchClockQuery, matchEventsQuery, nextClockChangeMs, type MatchClock }
  * para un mismo nombre de canal, y agregarle callbacks cuando ya está suscripto rompe
  * (`cannot add postgres_changes callbacks … after subscribe()`). La ficha pública monta el tablero
  * y la lista al mismo tiempo, así que cada hook estrena su propio nombre con `useId`.
+ *
+ * **Devuelve cómo está la conexión**, para que la pantalla pueda decir que va por latido: `live`
+ * con el canal suscripto, `polling` cuando el canal falló o no hay Realtime configurado, y
+ * `connecting` mientras se abre. Si el canal no contesta en unos segundos se informa `polling`: una
+ * pantalla no puede quedarse muda esperando algo que no va a llegar.
  */
-export function useMatchRealtime(matchId: string, tournamentId: string): void {
+export type RealtimeStatus = 'connecting' | 'live' | 'polling'
+
+export function useMatchRealtime(matchId: string, tournamentId: string): RealtimeStatus {
   const queryClient = useQueryClient()
   const instance = useChannelInstance()
+  const { value, bind, on, watch } = useChannelStatus()
 
   useEffect(() => {
     if (!isSupabaseConfigured) return
     const client = getSupabase()
+    const stop = watch()
 
     const invalidate = () => {
       void queryClient.invalidateQueries({ queryKey: matchClockQuery(matchId).queryKey })
       void queryClient.invalidateQueries({ queryKey: matchEventsQuery(matchId).queryKey })
       void queryClient.invalidateQueries({ queryKey: ['panel', 'match-overview', tournamentId] })
     }
+    bind(invalidate)
 
     const channel = client
       .channel(`match:${matchId}:${instance}`)
@@ -48,14 +58,15 @@ export function useMatchRealtime(matchId: string, tournamentId: string): void {
         { event: '*', schema: 'public', table: 'match_events', filter: `match_id=eq.${matchId}` },
         invalidate,
       )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') invalidate()
-      })
+      .subscribe(on)
 
     return () => {
+      stop()
       void client.removeChannel(channel)
     }
-  }, [matchId, tournamentId, instance, queryClient])
+  }, [matchId, tournamentId, instance, queryClient, bind, on, watch])
+
+  return value
 }
 
 /**
@@ -65,17 +76,20 @@ export function useMatchRealtime(matchId: string, tournamentId: string): void {
  * partido). La RLS decide igual qué llega; el volumen es el de una mesa operando, no el de un
  * tablero público. Un gol cambia el marcador de la lista: sin este segundo canal, esperaría al latido.
  */
-export function useTournamentMatchesRealtime(tournamentId: string): void {
+export function useTournamentMatchesRealtime(tournamentId: string): RealtimeStatus {
   const queryClient = useQueryClient()
   const instance = useChannelInstance()
+  const { value, bind, on, watch } = useChannelStatus()
 
   useEffect(() => {
     if (!isSupabaseConfigured || tournamentId === '') return
     const client = getSupabase()
+    const stop = watch()
 
     const invalidate = () => {
       void queryClient.invalidateQueries({ queryKey: ['panel', 'match-overview', tournamentId] })
     }
+    bind(invalidate)
 
     const channel = client
       .channel(`tournament-matches:${tournamentId}:${instance}`)
@@ -94,14 +108,65 @@ export function useTournamentMatchesRealtime(tournamentId: string): void {
         },
         invalidate,
       )
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') invalidate()
-      })
+      .subscribe(on)
 
     return () => {
+      stop()
       void client.removeChannel(channel)
     }
-  }, [tournamentId, instance, queryClient])
+  }, [tournamentId, instance, queryClient, bind, on, watch])
+
+  return value
+}
+
+/**
+ * Estado del canal para un componente.
+ *
+ * Vive en un hook propio para no repetir en los dos canales la misma conversación de estados:
+ * `SUBSCRIBED` es `live` y vuelve a pedir todo; un error, un timeout o el cierre es `polling`. Las
+ * funciones se crean **una vez**, así los efectos no se re-suscriben en cada render.
+ *
+ * Si el canal no contesta en unos segundos se informa `polling`: una pantalla no puede quedarse muda
+ * esperando algo que no va a llegar. `stop()` apaga la conversación al desmontar.
+ */
+function useChannelStatus() {
+  const [value, setValue] = useState<RealtimeStatus>(() =>
+    isSupabaseConfigured ? 'connecting' : 'polling',
+  )
+  const [handles] = useState(() => {
+    let onSubscribed: (() => void) | null = null
+    let alive = false
+
+    return {
+      /** El `invalidate` de este hook: corre al suscribirse y en cada reconexión. */
+      bind(invalidate: () => void) {
+        onSubscribed = invalidate
+      },
+      on(status: string) {
+        if (!alive) return
+        if (status === 'SUBSCRIBED') {
+          setValue('live')
+          onSubscribed?.()
+          return
+        }
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          setValue('polling')
+        }
+      },
+      watch() {
+        alive = true
+        const timer = setTimeout(() => {
+          if (alive) setValue((current) => (current === 'live' ? current : 'polling'))
+        }, 6000)
+        return () => {
+          alive = false
+          clearTimeout(timer)
+        }
+      },
+    }
+  })
+
+  return { value, ...handles }
 }
 
 /**

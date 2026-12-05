@@ -21,6 +21,11 @@ export const matchesOverviewQuery = (tournamentId: string) =>
       if (error) throw new Error(error.message)
       return data ?? []
     },
+    // La lista la comparten varias piezas de la misma pantalla (franja *En vivo*, tabla de partidos,
+    // tablero). Sin `staleTime`, cada una que se monta vuelve a pedir la misma vista: la ficha
+    // pública pedía `match_overview` tres veces. Con 15 s, la segunda y la tercera leen la copia
+    // fresca; Realtime sigue invalidando en cada cambio, así que el dato no se atrasa por esto.
+    staleTime: 15_000,
     // Realtime avisa de los cambios del partido; el intervalo es solo el latido de respaldo.
     refetchInterval: (query) =>
       (query.state.data ?? []).some((match) => match.clock_state === 'running') ? 15_000 : 60_000,
