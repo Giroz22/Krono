@@ -278,6 +278,8 @@ export function customMatchErrorMessage(
 ): string {
   const code = (failure as { code?: string })?.code
   switch (code) {
+    case 'KR007':
+      return 'El torneo ya no existe: puede que la base se haya reiniciado. Recargá la página.'
     case 'KR043':
       return 'En un torneo personalizado el cuadro se arma a mano, no se genera.'
     case 'KR044':

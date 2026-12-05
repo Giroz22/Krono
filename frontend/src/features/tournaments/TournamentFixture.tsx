@@ -174,8 +174,8 @@ export function TournamentFixture({
   const savePositions = useMutation({
     mutationFn: (batch: { id: string; x: number; y: number }[]) =>
       saveMatchPositions(tournamentId, batch),
-    onError: () =>
-      notice.announce({ tone: 'error', message: 'No pudimos guardar el recorrido del mapa.' }),
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: savePositionsErrorMessage(failure) }),
   })
 
   // Mover una tarjeta es guardar su posición; el nombre viaja igual porque la RPC lo pide y el
@@ -1125,4 +1125,13 @@ function swapErrorMessage(failure: unknown): string {
   if (code === 'KR053') return 'Ese movimiento dejaría un equipo enfrentado a sí mismo.'
   if (code === 'KR056') return 'Ese lado se resuelve con resultados, no se mueve a mano.'
   return 'No pudimos mover el equipo.'
+}
+
+/** El mapa se apoya en el torneo: si la base se reinició, la página quedó huérfana. */
+function savePositionsErrorMessage(failure: unknown): string {
+  const code = (failure as { code?: string })?.code
+  if (code === 'KR007') {
+    return 'El torneo ya no existe: puede que la base se haya reiniciado. Recargá la página.'
+  }
+  return 'No pudimos guardar el recorrido del mapa.'
 }
