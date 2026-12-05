@@ -54,4 +54,4 @@ EVENTS="$ROOT/backend/supabase/demo-events.sql"
 docker exec -i "$CONTAINER" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q -f - < "$EVENTS"
 
 echo "Datos de demostración cargados ($CONTAINER), con fixture generado."
-echo "Cuentas: ana|bruno|carla|diego @krono.test — contraseña krono-demo-2027"
+echo "Cuentas (contraseña krono-demo-2027): nora|ana|emilio|bruno|rita|carla|nadia|lucia|diego @krono.test"

@@ -5,11 +5,17 @@
 -- la nube no los recibe. Requiere un `pnpm db:reset` reciente, porque los tests pgTAP esperan una
 -- base limpia.
 --
--- Cuentas (contraseña para las cuatro: `krono-demo-2027`):
---   ana@krono.test      Ana Gómez      organizadora de los tres torneos
---   bruno@krono.test    Bruno Sosa     staff anotador de la Copa Primavera
---   carla@krono.test    Carla Méndez   delegada de Tiburones
---   diego@krono.test    Diego Ferreyra sin rol: mira la plataforma desde afuera
+-- Cuentas (contraseña para todas: `krono-demo-2027`). Hay una por rol, para poder entrar y salir
+-- de cada permiso sin tocar datos a mano:
+--   nora@krono.test     Nora Almeida    administradora de plataforma (no juega ni organiza)
+--   ana@krono.test      Ana Gómez       dueña de los tres torneos (y capitana de Tiburones)
+--   emilio@krono.test   Emilio Duarte   staff `admin` de la Copa Primavera (no juega)
+--   bruno@krono.test    Bruno Sosa      staff `anotador` de la Copa Primavera y capitán de Delfines
+--   rita@krono.test     Rita Sequeira   staff `registrador` de la Copa Primavera (no juega)
+--   carla@krono.test    Carla Méndez    delegada de Tiburones y vicecapitana
+--   nadia@krono.test    Nadia Vidal     capitana de Barracudas, sin rol de staff
+--   lucia@krono.test    Lucía Paz       vicecapitana de Delfines, sin rol de staff
+--   diego@krono.test    Diego Ferreyra  jugador de Tiburones: no administra nada
 --
 -- Links de ejemplo (fijos para poder abrirlos a mano):
 --   staff        /invitacion/11111111111111111111111111111111  (Copa Primavera, registrador)
@@ -40,7 +46,27 @@ insert into auth.users (
   ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000004',
    'authenticated', 'authenticated', 'diego@krono.test',
    extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
-   '{"provider":"email","providers":["email"]}', '{"full_name":"Diego Ferreyra"}', now(), now())
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Diego Ferreyra"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000005',
+   'authenticated', 'authenticated', 'nora@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Nora Almeida"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000006',
+   'authenticated', 'authenticated', 'emilio@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Emilio Duarte"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000007',
+   'authenticated', 'authenticated', 'rita@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Rita Sequeira"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000008',
+   'authenticated', 'authenticated', 'nadia@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Nadia Vidal"}', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', 'a0000000-0000-4000-8000-000000000009',
+   'authenticated', 'authenticated', 'lucia@krono.test',
+   extensions.crypt('krono-demo-2027', extensions.gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{"full_name":"Lucía Paz"}', now(), now())
 on conflict (id) do nothing;
 
 -- GoTrue lee los tokens como texto no nulo: si quedan en NULL, el login falla con un 500 aunque la
@@ -54,7 +80,7 @@ update auth.users u
        phone_change = coalesce(u.phone_change, ''),
        phone_change_token = coalesce(u.phone_change_token, ''),
        reauthentication_token = coalesce(u.reauthentication_token, '')
- where u.email in ('ana@krono.test', 'bruno@krono.test', 'carla@krono.test', 'diego@krono.test');
+ where u.email like '%@krono.test';
 
 -- Identidad de proveedor: sin esta fila GoTrue no puede resolver el login por contraseña, aunque
 -- el usuario exista y la clave sea correcta.
@@ -69,7 +95,7 @@ select
   now(),
   now()
 from auth.users u
-where u.email in ('ana@krono.test', 'bruno@krono.test', 'carla@krono.test', 'diego@krono.test')
+where u.email like '%@krono.test'
 on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
@@ -212,7 +238,7 @@ update public.players p
  where p.id = v.player_id
    and p.nickname is distinct from v.nickname;
 
--- Cuatro de esos deportistas son, además, las cuentas del demo: así la ficha del plantel puede
+-- Seis de esos deportistas son, además, las cuentas del demo: así la ficha del plantel puede
 -- llevar a la página de la persona (`/panel/personas/$id`) y se puede ver el camino completo. Va
 -- como `update` y no dentro del `insert` para que también alcance a un stack que ya tenía el demo
 -- cargado: `on conflict do nothing` no toca las filas que ya existen.
@@ -222,17 +248,32 @@ update public.players p
     ('f0000000-0000-4000-8000-000000000001'::uuid, 'a0000000-0000-4000-8000-000000000001'::uuid),
     ('f0000000-0000-4000-8000-000000000002'::uuid, 'a0000000-0000-4000-8000-000000000003'::uuid),
     ('f0000000-0000-4000-8000-000000000003'::uuid, 'a0000000-0000-4000-8000-000000000004'::uuid),
-    ('f0000000-0000-4000-8000-000000000004'::uuid, 'a0000000-0000-4000-8000-000000000002'::uuid)
+    ('f0000000-0000-4000-8000-000000000004'::uuid, 'a0000000-0000-4000-8000-000000000002'::uuid),
+    ('f0000000-0000-4000-8000-000000000005'::uuid, 'a0000000-0000-4000-8000-000000000009'::uuid),
+    ('f0000000-0000-4000-8000-000000000008'::uuid, 'a0000000-0000-4000-8000-000000000008'::uuid)
   ) as u(player_id, id)
  where p.id = u.player_id
    and p.user_id is distinct from u.id;
+
+-- ---------------------------------------------------------------------------
+-- Rol global
+-- ---------------------------------------------------------------------------
+-- El administrador de plataforma se siembra por SQL, igual que el bootstrap
+-- (`snippets/bootstrap-first-admin.sql`): `grant_platform_admin` exige que quien otorgue ya sea
+-- administrador. Nora no juega ni organiza: sirve para mirar el panel de plataforma desde afuera.
+
+insert into public.platform_admins (profile_id) values
+  ('a0000000-0000-4000-8000-000000000005')
+on conflict (profile_id) do nothing;
 
 -- ---------------------------------------------------------------------------
 -- Staff y links
 -- ---------------------------------------------------------------------------
 
 insert into public.tournament_staff (tournament_id, profile_id, role) values
-  ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'scorer')
+  ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'scorer'),
+  ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000006', 'admin'),
+  ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000007', 'registrar')
 on conflict (tournament_id, profile_id) do nothing;
 
 insert into public.tournament_invites (
