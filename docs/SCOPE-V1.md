@@ -234,7 +234,14 @@ persona también, con reglas acotadas y verificadas en la base.
   con **cuentas registradas**. Para vincular, quien administra el equipo pide el correo, el
   sistema busca la cuenta en la plataforma y la persona **decide en su bandeja** si quiere entrar
   al torneo. Nadie queda vinculado por decisión de otro.
-- **El deportista vinculado edita su propia fila**: gorro y foto, en ese torneo.
+- **El deportista vinculado edita su propia fila**: gorro, foto y **apodo**, en ese torneo.
+- **Apodo del torneo**: cada fila del plantel puede declarar un apodo (`players.nickname`, opcional,
+  1..30) que no reemplaza el nombre del acta. Lo edita la persona vinculada o quien administra el
+  torneo; el capitán y el delegado no. El nombre público de la cuenta sigue siendo
+  `profiles.display_name`.
+- **La foto del torneo cae a la de la cuenta**: si la fila del plantel no tiene foto propia y está
+  vinculada a un perfil, se muestra la foto de perfil (`profiles.avatar_path`). No se copia la ruta:
+  se resuelve al leer, así sigue a la persona cuando la cambia.
 - **La categoría del perfil es opcional**: el perfil de la persona puede declarar la categoría en
   la que juega. Al aceptar una invitación, si el perfil no la tenía, se completa con la del torneo.
 - **Imágenes de identidad**: banner para torneo, equipo, deportista y perfil de usuario; foto de

@@ -22,8 +22,9 @@ export type PersonProfile = Pick<
 >
 
 export type PersonTournament = {
-  /** Fila del plantel: es la que dice el gorro y el equipo de ese torneo. */
+  /** Fila del plantel: es la que dice el gorro, el apodo y el equipo de ese torneo. */
   playerId: string
+  nickname: string | null
   capNumber: number | null
   teamName: string | null
   tournamentId: string
@@ -55,7 +56,7 @@ export const personTournamentsQuery = (profileId: string) =>
 
       const { data: rows, error: playersError } = await supabase
         .from('players')
-        .select('id, cap_number, team_id, tournament_id')
+        .select('id, nickname, cap_number, team_id, tournament_id')
         .eq('user_id', profileId)
         .order('cap_number', { ascending: true })
 
@@ -93,6 +94,7 @@ export const personTournamentsQuery = (profileId: string) =>
           const tournament = tournamentById.get(row.tournament_id) ?? null
           return {
             playerId: row.id,
+            nickname: row.nickname,
             capNumber: row.cap_number,
             teamName: row.team_id ? (teamById.get(row.team_id)?.name ?? null) : null,
             tournamentId: row.tournament_id,

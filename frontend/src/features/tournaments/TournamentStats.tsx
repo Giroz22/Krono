@@ -4,7 +4,7 @@ import { ChartColumn, Goal, ShieldCheck, Whistle } from 'lucide-react'
 import { Avatar } from '@/components/Avatar'
 import { StatePanel } from '@/components/StatePanel'
 import { MEDIA_BUCKETS } from '@/lib/media'
-import { playersQuery, type Player } from './players'
+import { playersQuery, playerPhoto, type Player } from './players'
 import { teamsQuery } from './teams'
 import {
   bestDefense,
@@ -218,8 +218,8 @@ function PlayerTable({
                 <td data-label="Foto">
                   <Avatar
                     name={name}
-                    path={row.player.photo_path}
-                    bucket={MEDIA_BUCKETS.playerPhoto}
+                    path={playerPhoto(row.player)?.path}
+                    bucket={playerPhoto(row.player)?.bucket}
                     alt=""
                   />
                 </td>

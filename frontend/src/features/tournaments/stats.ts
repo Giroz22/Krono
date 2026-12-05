@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Database } from '@/lib/database.types'
 import { getSupabase } from '@/lib/supabase'
-import type { Player } from './players'
+import type { PlayerWithProfile } from './players'
 
 /**
  * Estadísticas del torneo.
@@ -41,14 +41,14 @@ export const teamStatsQuery = (tournamentId: string) =>
   })
 
 /** Una fila del ranking: el deportista, su equipo y el número que ordena la tabla. */
-export type PlayerRankRow = { player: Player; teamName: string; value: number }
+export type PlayerRankRow = { player: PlayerWithProfile; teamName: string; value: number }
 
 /**
  * Arma el ranking de una estadística de deportista. Solo entra quien tiene algo que mostrar: una
  * tabla de veinte ceros no informa nada.
  */
 export function rankPlayers(
-  players: Player[],
+  players: PlayerWithProfile[],
   stats: PlayerStats[],
   teams: { id: string; name: string }[],
   pick: (row: PlayerStats) => number,
@@ -72,7 +72,7 @@ export function rankPlayers(
 
 /** Una fila de disciplina: las faltas y las expulsiones de un deportista, en una sola tabla. */
 export type DisciplineRow = {
-  player: Player
+  player: PlayerWithProfile
   teamName: string
   fouls: number
   expulsions: number
@@ -87,7 +87,7 @@ export type DisciplineRow = {
  * ninguna, igual que los demás rankings.
  */
 export function rankDiscipline(
-  players: Player[],
+  players: PlayerWithProfile[],
   stats: PlayerStats[],
   teams: { id: string; name: string }[],
   limit = 5,
@@ -115,8 +115,8 @@ export function rankDiscipline(
 function compareRanking(
   aValue: number,
   bValue: number,
-  aPlayer: Player,
-  bPlayer: Player,
+  aPlayer: PlayerWithProfile,
+  bPlayer: PlayerWithProfile,
 ): number {
   if (aValue !== bValue) return bValue - aValue
   return `${aPlayer.last_name ?? ''} ${aPlayer.first_name}`.localeCompare(
@@ -153,12 +153,12 @@ export const playerDetailQuery = (tournamentId: string, playerId: string) =>
       const [players, teams, stats] = await Promise.all([
         getSupabase()
           .from('players')
-          .select('*')
+          .select('*, profiles ( avatar_path, display_name )')
           .eq('tournament_id', tournamentId)
           .order('cap_number', { ascending: true })
           .then(({ data, error }) => {
             if (error) throw new Error(error.message)
-            return data ?? []
+            return (data ?? []) as PlayerWithProfile[]
           }),
         getSupabase()
           .from('teams')

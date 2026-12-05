@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -15,6 +15,7 @@ import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
 import { BackButton } from '@/components/BackButton'
 import { BannerHeader } from '@/components/BannerHeader'
+import { TextField } from '@/components/FormField'
 import { ImageUpload } from '@/components/ImageUpload'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { useSession } from '@/features/auth/session'
@@ -28,6 +29,11 @@ import {
   playerMatchHistoryQuery,
   uploadPlayerPhoto,
 } from '@/features/tournaments/stats'
+import {
+  playerErrorMessage,
+  playerPhoto,
+  setPlayerNickname,
+} from '@/features/tournaments/players'
 import { teamsQuery } from '@/features/tournaments/teams'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
 
@@ -58,6 +64,7 @@ export function PanelPlayerPage() {
   const queryClient = useQueryClient()
   const fileInput = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
+  const [editingNickname, setEditingNickname] = useState(false)
 
   // La cuenta detrás del deportista, para nombrar la puerta a su página. Solo se pide cuando la
   // fila del plantel tiene `user_id`: sin cuenta no hay persona a la que ir.
@@ -69,6 +76,20 @@ export function PanelPlayerPage() {
     tournament.data?.my_role === 'admin' ||
     tournament.data?.my_role === 'delegate' ||
     tournament.data?.my_role === 'platform_admin'
+
+  const nickname = useMutation({
+    mutationFn: (value: string | null) => setPlayerNickname(playerId, value),
+    onSuccess: () => {
+      setEditingNickname(false)
+      void detail.refetch()
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'players'] })
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'person'] })
+      void queryClient.invalidateQueries({ queryKey: ['team'] })
+      notice.announce({ tone: 'success', message: 'Guardamos el apodo.' })
+    },
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: playerErrorMessage(failure) }),
+  })
 
   const photo = useMutation({
     mutationFn: (file: File) => uploadPlayerPhoto(playerId, file),
@@ -261,8 +282,8 @@ export function PanelPlayerPage() {
           <div className="relative flex-none">
             <Avatar
               name={fullName}
-              path={player.photo_path}
-              bucket="player-photos"
+              path={playerPhoto(player)?.path}
+              bucket={playerPhoto(player)?.bucket}
               size={96}
               alt={`Foto de ${fullName}`}
             />
@@ -309,6 +330,9 @@ export function PanelPlayerPage() {
               {player.cap_number ? `Gorro #${player.cap_number}` : 'Sin gorra todavía'}
             </p>
             <h1 className="screen-title rise mt-1">{fullName}</h1>
+            {player.nickname ? (
+              <p className="rise mt-1 text-sm text-frost-dim">«{player.nickname}»</p>
+            ) : null}
 
             <ul className="rise mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
               <li className="flex items-center gap-2 text-sm text-frost-dim">
@@ -323,6 +347,18 @@ export function PanelPlayerPage() {
                 <li className="flex items-center gap-2 text-sm text-frost-dim">
                   <Shield aria-hidden className="icon shrink-0" size={16} />
                   {player.is_captain ? 'Capitán' : 'Vicecapitán'}
+                </li>
+              ) : null}
+              {canEdit ? (
+                <li>
+                  <button
+                    type="button"
+                    className="inline-flex items-center gap-2 text-sm text-frost-dim transition-colors hover:text-frost"
+                    onClick={() => setEditingNickname(true)}
+                  >
+                    <Pencil aria-hidden className="icon shrink-0" size={16} />
+                    {player.nickname ? 'Editar apodo' : 'Agregar apodo'}
+                  </button>
                 </li>
               ) : null}
               {/* La puerta a la persona: solo cuando el plantel apunta a una cuenta. */}
@@ -342,6 +378,15 @@ export function PanelPlayerPage() {
           </div>
         </header>
       </BannerHeader>
+
+      {editingNickname && canEdit ? (
+        <NicknameForm
+          nickname={player.nickname ?? ''}
+          busy={nickname.isPending}
+          onSave={(value) => nickname.mutate(value)}
+          onCancel={() => setEditingNickname(false)}
+        />
+      ) : null}
 
       <section aria-label="Estadísticas del deportista" className="mt-8">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -457,6 +502,55 @@ export function PanelPlayerPage() {
         )}
       </section>
     </div>
+  )
+}
+
+/** Corrección del apodo, en el lugar: es una línea y no justifica una ventana. */
+function NicknameForm({
+  nickname,
+  busy,
+  onSave,
+  onCancel,
+}: {
+  nickname: string
+  busy: boolean
+  onSave: (nickname: string | null) => void
+  onCancel: () => void
+}) {
+  const [value, setValue] = useState(nickname)
+
+  useEffect(() => setValue(nickname), [nickname])
+
+  return (
+    <form
+      className="panel mt-6 flex flex-col gap-4 px-5 py-5 sm:px-6"
+      onSubmit={(event) => {
+        event.preventDefault()
+        const next = value.trim()
+        if (next === nickname) {
+          onCancel()
+          return
+        }
+        onSave(next === '' ? null : next)
+      }}
+    >
+      <TextField
+        label="Apodo"
+        value={value}
+        onChange={setValue}
+        placeholder="Pulpo"
+        maxLength={30}
+        disabled={busy}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className="control-primary" disabled={busy} aria-busy={busy}>
+          {busy ? 'Guardando…' : 'Guardar apodo'}
+        </button>
+        <button type="button" className="control-quiet" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
+    </form>
   )
 }
 

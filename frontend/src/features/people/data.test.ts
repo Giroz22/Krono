@@ -11,6 +11,7 @@ import { personSummary, type PersonTournament } from '@/features/people/data'
 function row(tournamentId: string, capNumber: number | null, playerId = `${tournamentId}-${capNumber}`): PersonTournament {
   return {
     playerId,
+    nickname: null,
     capNumber,
     teamName: 'Tiburones',
     tournamentId,

@@ -17,6 +17,8 @@ export const MEDIA_BUCKETS = {
   playerPhoto: 'player-photos',
   playerBanner: 'player-banners',
   profileBanner: 'profile-banners',
+  /** Foto de la cuenta: la misma que cae como respaldo en la ficha del torneo. */
+  profileAvatar: 'avatars',
 } as const
 
 export type MediaBucket = (typeof MEDIA_BUCKETS)[keyof typeof MEDIA_BUCKETS]

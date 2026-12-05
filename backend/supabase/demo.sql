@@ -199,6 +199,19 @@ insert into public.players (
    'd0000000-0000-4000-8000-000000000007', 'Julián', 'Ortiz', 12, false, true, 'enabled')
 on conflict (id) do nothing;
 
+-- Apodos de torneo: el nombre del plantel es el del acta; el apodo es el de la pileta.
+update public.players p
+   set nickname = v.nickname
+  from (values
+    ('f0000000-0000-4000-8000-000000000002'::uuid, 'Carla M.'),
+    ('f0000000-0000-4000-8000-000000000003'::uuid, 'Dieguito'),
+    ('f0000000-0000-4000-8000-000000000004'::uuid, 'Bruno'),
+    ('f0000000-0000-4000-8000-000000000005'::uuid, 'Lu'),
+    ('f0000000-0000-4000-8000-000000000008'::uuid, 'Nadi')
+  ) as v(player_id, nickname)
+ where p.id = v.player_id
+   and p.nickname is distinct from v.nickname;
+
 -- Cuatro de esos deportistas son, además, las cuentas del demo: así la ficha del plantel puede
 -- llevar a la página de la persona (`/panel/personas/$id`) y se puede ver el camino completo. Va
 -- como `update` y no dentro del `insert` para que también alcance a un stack que ya tenía el demo

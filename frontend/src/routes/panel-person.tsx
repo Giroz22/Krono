@@ -291,13 +291,14 @@ export function PanelPersonPage() {
           <div className="panel mt-3 overflow-hidden">
             <table className="data-table data-table--stack">
               <caption className="sr-only">
-                Torneos en los que jugó, con su equipo y su número de gorro en cada uno
+                Torneos en los que jugó, con su apodo, su equipo y su número de gorro en cada uno
               </caption>
               <thead>
                 <tr>
                   <th scope="col" className="cell-lead">
                     Torneo
                   </th>
+                  <th scope="col">Apodo</th>
                   <th scope="col">Equipo</th>
                   <th scope="col" className="cell-num cell-end">
                     Gorro
@@ -323,6 +324,9 @@ export function PanelPersonPage() {
                         </span>
                       )}
                     </th>
+                    <td data-label="Apodo">
+                      {row.nickname ? `«${row.nickname}»` : '—'}
+                    </td>
                     <td data-label="Equipo">{row.teamName ?? '—'}</td>
                     <td data-label="Gorro" className="cell-num cell-end">
                       {row.capNumber ?? '—'}

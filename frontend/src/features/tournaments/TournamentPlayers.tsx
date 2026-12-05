@@ -4,7 +4,6 @@ import { Link } from '@tanstack/react-router'
 import { Pencil, Plus, UserRound } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
-import { MEDIA_BUCKETS } from '@/lib/media'
 import {
   PLAYER_STATUS_LABELS,
   deletePlayer,
@@ -12,6 +11,7 @@ import {
   playerErrorMessage,
 } from './players'
 import { PlayerDialog, PlayerForm, playerName, roleLabel } from './PlayerEditor'
+import { playerPhoto } from './players'
 import { teamsQuery } from './teams'
 
 /**
@@ -139,8 +139,8 @@ export function TournamentPlayers({
                   <td data-label="Foto">
                     <Avatar
                       name={playerName(player)}
-                      path={player.photo_path}
-                      bucket={MEDIA_BUCKETS.playerPhoto}
+                      path={playerPhoto(player)?.path}
+                      bucket={playerPhoto(player)?.bucket}
                       alt=""
                     />
                   </td>
@@ -153,6 +153,9 @@ export function TournamentPlayers({
                     >
                       {playerName(player)}
                     </Link>
+                    {player.nickname ? (
+                      <span className="ms-2 text-xs text-frost-dim">«{player.nickname}»</span>
+                    ) : null}
                   </th>
                   <td data-label="Categoría">{player.category ?? '—'}</td>
                   <td data-label="Equipo">

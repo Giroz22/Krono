@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { PanelPlayerPage } from '@/routes/panel-player'
 import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
 import { renderPanelDeepRoute } from '@/test/renderPanelDeepRoute'
@@ -53,6 +54,7 @@ const player = {
   is_captain: false,
   is_vice_captain: false,
   status: 'enabled',
+  nickname: 'Pulpo',
   user_id: 'user-carla' as string | null,
   photo_path: null,
   banner_path: null,
@@ -122,6 +124,9 @@ function client(
         { id: 'user-carla', display_name: 'carla.m', avatar_path: null, banner_path: null, locale: 'es', created_at: '', updated_at: '' },
       ],
     },
+    rpcs: {
+      set_player_nickname: { data: { ...player, nickname: 'Pulpo' } },
+    },
   }) as FakeSupabase
 }
 
@@ -156,6 +161,7 @@ describe('/panel/torneos/$slug/jugadores/$playerId', () => {
       '/panel/torneos/copa-primavera-2027?seccion=deportistas',
     )
     expect(screen.getByText('Gorro #9')).toBeInTheDocument()
+    expect(screen.getByText('«Pulpo»')).toBeInTheDocument()
     expect(screen.getByText('Tiburones')).toBeInTheDocument()
     // El apodo de `profiles.display_name` es la puerta a la página de la persona.
     expect(await screen.findByRole('link', { name: 'carla.m' })).toHaveAttribute(
@@ -233,6 +239,27 @@ describe('/panel/torneos/$slug/jugadores/$playerId', () => {
     const reads = (mocks.client as { reads: { table: string }[] }).reads.map((r) => r.table)
     expect(reads).not.toContain('players')
     expect(reads).not.toContain('player_match_history')
+  })
+
+  it('el deportista vinculado edita su apodo desde su ficha', async () => {
+    const fake = client()
+    mocks.client = fake
+    mocks.session = {
+      status: 'authenticated',
+      user: { id: 'user-carla', email: 'carla@krono.test', displayName: 'Carla', avatarPath: null },
+    }
+    renderPlayer()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar apodo' }))
+    const field = screen.getByLabelText('Apodo')
+    await userEvent.clear(field)
+    await userEvent.type(field, 'Pulpo II')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar apodo' }))
+
+    expect(fake.rpcCalls.some((call) => call.name === 'set_player_nickname')).toBe(true)
+    expect(
+      fake.rpcCalls.find((call) => call.name === 'set_player_nickname')?.args,
+    ).toMatchObject({ p_player_id: 'p1', p_nickname: 'Pulpo II' })
   })
 
   it('quien mira sin rol ni ser el deportista no ve ningún control de imagen', async () => {

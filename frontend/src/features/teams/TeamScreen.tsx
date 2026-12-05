@@ -37,6 +37,7 @@ import {
 import {
   deletePlayer,
   playerErrorMessage,
+  playerPhoto,
   setPlayerCap,
   updateTeam,
   type Player,
@@ -505,8 +506,8 @@ export function TeamScreen({
                         <span className="flex items-center gap-3">
                           <Avatar
                             name={name}
-                            path={player.photo_path}
-                            bucket={MEDIA_BUCKETS.playerPhoto}
+                            path={playerPhoto(player)?.path}
+                            bucket={playerPhoto(player)?.bucket}
                             size={32}
                             alt=""
                           />
@@ -526,6 +527,9 @@ export function TeamScreen({
                               {name}
                             </span>
                           )}
+                          {player.nickname ? (
+                            <span className="text-xs text-frost-dim">«{player.nickname}»</span>
+                          ) : null}
                           {player.is_captain || player.is_vice_captain ? (
                             <span className="player-badge">
                               {player.is_captain ? 'C' : 'V'}

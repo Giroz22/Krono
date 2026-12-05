@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Database } from '@/lib/database.types'
+import { MEDIA_BUCKETS, type MediaBucket } from '@/lib/media'
 import { getSupabase } from '@/lib/supabase'
 
 /**
@@ -13,20 +14,48 @@ import { getSupabase } from '@/lib/supabase'
 export type Player = Database['public']['Tables']['players']['Row']
 export type PlayerStatus = Database['public']['Enums']['player_status']
 
+/** La cuenta vinculada a la fila del plantel, con lo que el torneo toma de ella. */
+export type PlayerProfile = {
+  avatar_path: string | null
+  display_name: string
+}
+
+/** Fila del plantel con su cuenta: la foto y el apodo público viajan con el deportista. */
+export type PlayerWithProfile = Player & { profiles?: PlayerProfile | null }
+
 export const playersQuery = (tournamentId: string) =>
   queryOptions({
     queryKey: ['panel', 'players', tournamentId],
-    queryFn: async (): Promise<Player[]> => {
+    queryFn: async (): Promise<PlayerWithProfile[]> => {
       const { data, error } = await getSupabase()
         .from('players')
-        .select('*')
+        .select('*, profiles ( avatar_path, display_name )')
         .eq('tournament_id', tournamentId)
         .order('cap_number', { ascending: true })
 
       if (error) throw new Error(error.message)
-      return data ?? []
+      return (data ?? []) as PlayerWithProfile[]
     },
   })
+
+/**
+ * La foto que se muestra: la de la fila del torneo y, si no tiene, la de la cuenta.
+ *
+ * Son buckets distintos (`player-photos` y `avatars`): la ruta de una no sirve en el otro, así que
+ * el respaldo viaja con su bucket. La foto de perfil nunca se copia a la fila; se resuelve al leer
+ * y sigue a la persona cuando la cambia.
+ */
+export type PlayerPhoto = { bucket: MediaBucket; path: string }
+
+export function playerPhoto(player: PlayerWithProfile): PlayerPhoto | null {
+  if (player.photo_path) {
+    return { bucket: MEDIA_BUCKETS.playerPhoto, path: player.photo_path }
+  }
+  if (player.profiles?.avatar_path) {
+    return { bucket: MEDIA_BUCKETS.profileAvatar, path: player.profiles.avatar_path }
+  }
+  return null
+}
 
 export type PlayerInput = {
   /** Vacío = registrado en el torneo, todavía sin equipo: el gorro tampoco existe. */
@@ -86,6 +115,25 @@ export async function deletePlayer(playerId: string): Promise<void> {
 }
 
 /**
+ * Apodo del deportista en el torneo. Vacío lo borra.
+ *
+ * La puerta es angosta a propósito: la persona vinculada edita el suyo y quien administra el
+ * torneo edita el de cualquiera. El nombre del plantel no cambia.
+ */
+export async function setPlayerNickname(
+  playerId: string,
+  nickname: string | null,
+): Promise<Player> {
+  const { data, error } = await getSupabase().rpc('set_player_nickname', {
+    p_player_id: playerId,
+    p_nickname: nickname ?? '',
+  })
+  if (error) throw error
+  if (!data) throw new Error('set_player_nickname_no_row')
+  return data
+}
+
+/**
  * El gorro, solo el gorro: la puerta del capitán y del vice, y la de la propia persona.
  *
  * `update_player` mueve de equipo, cambia capitanías y el estado, y exige administrar el torneo;
@@ -134,6 +182,7 @@ export function playerErrorMessage(failure: unknown): string {
   if (code === 'KR067') return 'El equipo elegido no pertenece a este torneo.'
   if (code === 'KR068') return 'Ese nombre de equipo ya existe en el torneo.'
   if (code === 'KR098') return 'El torneo ya terminó y no se edita.'
+  if (code === 'KR099') return 'El apodo admite hasta 30 caracteres.'
   if (code === 'KR013') return 'Solo quien administra el torneo puede cambiar el plantel.'
   return 'No pudimos guardar el cambio.'
 }

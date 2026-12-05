@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Database } from '@/lib/database.types'
 import { getSupabase } from '@/lib/supabase'
+import type { PlayerWithProfile } from '@/features/tournaments/players'
 
 /**
  * Equipos de la persona y la página de un equipo.
@@ -17,7 +18,7 @@ import { getSupabase } from '@/lib/supabase'
 
 export type MyTeam = Database['public']['Views']['my_teams']['Row']
 export type TeamRow = Database['public']['Tables']['teams']['Row']
-export type TeamPlayer = Database['public']['Tables']['players']['Row']
+export type TeamPlayer = PlayerWithProfile
 
 /** Lo mínimo del torneo para volver a él desde la página del equipo. */
 export type TeamTournament = Pick<
@@ -61,12 +62,12 @@ export const teamPlayersQuery = (teamId: string) =>
     queryFn: async (): Promise<TeamPlayer[]> => {
       const { data, error } = await getSupabase()
         .from('players')
-        .select('*')
+        .select('*, profiles ( avatar_path, display_name )')
         .eq('team_id', teamId)
         .order('cap_number', { ascending: true })
 
       if (error) throw new Error(error.message)
-      return data ?? []
+      return (data ?? []) as TeamPlayer[]
     },
   })
 
