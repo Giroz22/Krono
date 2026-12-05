@@ -78,6 +78,20 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
   delegado de equipo o cualquier jugador **no** mueven la fecha, la hora ni la cancha de un
   partido. Mover el partido es lo único del fixture que el `anotador` comparte con quien administra
   el torneo: el resto de la grilla, los cruces y el alta de partidos piden `admin`.
+- **Cada partido tiene un lado blanco y un lado negro** (pedido del usuario, 5/12): son los gorros
+  que viste cada equipo, no una propiedad del equipo. El color pertenece al cruce (`matches.white_side`,
+  `home` o `away`), así que un mismo equipo puede jugar de blanco un partido y de negro el
+  siguiente. `home`/`away` siguen siendo los lados del marcador y del orden de lectura; el color es
+  un atributo aparte. Lo muestra el fixture, el cronograma y el tablero del partido.
+  - **El generador reparte los colores**: recorre los cruces en orden estable y le da blanco al
+    equipo que menos veces vistió de blanco hasta ese momento (empate: `home`), para que nadie
+    juegue siempre del mismo color. Un lado todavía sin resolver queda blanco en `home`.
+  - **El organizador lo corrige** antes de que el partido arranque, desde el fixture o el
+    cronograma (`set_match_white_side`). Mover un equipo de casilla no mueve el color: el color es
+    de la casilla, y si el intercambio dejó un color incómodo se cambia a mano. Un cruce
+    personalizado nace con `home` de blanco salvo que se elija lo contrario al armarlo.
+  - **No se toca después de arrancar**: un partido en juego o terminado conserva el color con el
+    que se jugó (`KR051`), igual que su cancha y su horario.
 
 ### 4.0 Operación en vivo del partido (**reabierto por decisión del usuario**)
 
@@ -91,13 +105,32 @@ juega:
   cumplido el tiempo reglamentario (dos períodos, regla 14.2) el reloj se detiene y el partido
   termina, con la duración sellada en ese instante. Pausar sigue siendo decisión del árbitro
   (15.3.3): un partido pausado no avanza solo.
+- **La mesa puede terminar el partido antes del tiempo** (pedido del usuario, 5/12): una vez
+  iniciado —corriendo o pausado— el partido se cierra desde la mesa sin esperar los dos períodos,
+  porque hay cortes que el reloj no puede adivinar (lluvia, abandono, decisión del árbitro). El
+  cierre no inventa un resultado: liquida el reloj con lo jugado y **sella el marcador con los goles
+  no anulados**, igual que el cierre automático, así que la tabla y el cuadro lo toman como
+  cualquier partido terminado. Se confirma en dos pasos en la misma fila porque desde la interfaz
+  no se reabre; el estado `idle` no ofrece el control (no hay nada que cerrar).
 - **Eventos durante el juego**: gol, penal (con su duración según 17.3) y expulsión, con jugador y
   equipo, sellados con el tiempo de partido del momento.
 - **Nada se edita en silencio**: los eventos son de solo agregado; corregir es **anular** con
   motivo, y la anulación queda visible con quién y cuándo. Un evento anulado no cuenta para el
   marcador ni para la tabla.
+- **Un partido terminado se puede completar** (pedido del usuario, 5/12): la mesa agrega desde su
+  página los goles, faltas y expulsiones que faltaron registrar, aunque el reloj ya esté cerrado.
+  Cada jugada declara el **período y el minuto** en que pasó —no se sella con la hora del cierre— y
+  el servidor la acota al tiempo jugado (`elapsed_ms`): un partido cortado a los 10 minutos no
+  admite una jugada a los 25. El marcador sellado y la tabla se recalculan; el reloj no se reabre y
+  el cuadro automático no se repinta solo. Sigue rigiendo la misma regla: lo agregado por error se
+  anula con motivo, no se edita.
 - **Quién opera**: staff del torneo con rol `anotador` o `administrador`; el resto mira. La
   consulta pública del partido en vivo se suma con la consulta pública (§6).
+- **Un reloj por cancha, no uno por torneo** (pedido del usuario, 5/12): la mesa lleva en paralelo
+  los partidos que hagan falta, uno por cancha; dos relojes corriendo en la misma cancha son un
+  error de operación (`KR071`) y ese partido tiene que terminar antes de arrancar el siguiente. Un
+  partido sin cancha asignada comparte el lugar «sin cancha» con los demás, así que tampoco corre
+  junto a otro sin cancha. Un torneo sin canchas declaradas se comporta como antes: de a un partido.
 - **Sincronización**: la lectura en vivo va por Realtime sobre `matches` y `match_events`; el
   cliente no calcula el reloj a partir de su propio reloj de pared.
 - **La mesa no pierde jugadas cuando se cae el wifi** (pedido del usuario, 4/12): goles, faltas,
@@ -369,6 +402,13 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
   con fecha límite propia. Público lo ve cualquiera; privado, solo el organizador, el staff y las
   personas invitadas que aceptaron. La fecha límite frena a quien llega por el link; el
   organizador sigue cargando equipos y jugadores cuando lo necesite.
+- **Un partido terminado se puede completar** (pedido del usuario, 5/12): goles, faltas y
+  expulsiones faltantes se agregan con período y minuto, acotados al tiempo jugado; el marcador
+  sellado y la tabla se recalculan. No se reabre el reloj ni se edita un evento: se agrega o se
+  anula. Ver §4.0.
+- **Cada partido declara un lado blanco y un lado negro** (pedido del usuario, 5/12): el color es
+  del cruce, no del equipo; el generador lo reparte equilibrado y el organizador lo corrige antes de
+  que el partido arranque. Ver §3.
 - **Dos vías de inscripción conviven, y el organizador elige cuál rige en su torneo:** puede
   repartir él a los jugadores en equipos, o dejar que una persona registre su equipo y sus
   jugadores. En los dos casos conserva el control para corregir a mano.
