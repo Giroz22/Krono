@@ -63,8 +63,9 @@ export function TournamentList(props: { state: TournamentListState }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2">
       {state.tournaments.map((tournament) => {
-        // El banner es la portada del torneo: la tarjeta lo muestra arriba, dentro de su marco, y
-        // el texto queda debajo. La foto nunca lleva texto encima (DESIGN.md § Cabecera con banner).
+        // El banner es el **fondo** de la tarjeta: entra más grande sin empujar el texto, que se
+        // apoya sobre su borde inferior. El velo le da contraste; sin banner no hay velo ni alto
+        // mínimo y la tarjeta es solo el texto (DESIGN.md § Portada de un torneo).
         const cover = mediaUrl(MEDIA_BUCKETS.tournamentBanner, tournament.banner_path)
 
         return (
@@ -74,16 +75,23 @@ export function TournamentList(props: { state: TournamentListState }) {
               params={{ slug: tournament.slug }}
               className="block h-full"
             >
-              <article className="panel flex h-full flex-col overflow-hidden transition-colors duration-200 hover:border-neon/60">
+              <article
+                className={`panel relative flex h-full flex-col justify-end overflow-hidden transition-colors duration-200 hover:border-neon/60${
+                  cover ? ' min-h-64 sm:min-h-72' : ''
+                }`}
+              >
                 {cover ? (
-                  <img
-                    src={cover}
-                    alt=""
-                    aria-hidden
-                    className="h-36 w-full object-cover sm:h-44"
-                  />
+                  <>
+                    <img
+                      src={cover}
+                      alt=""
+                      aria-hidden
+                      className="tournament-card__cover"
+                    />
+                    <span aria-hidden className="tournament-card__veil" />
+                  </>
                 ) : null}
-                <div className="px-5 py-5 sm:px-6">
+                <div className="relative px-5 py-5 sm:px-6">
                   <p className="label text-emerald">{categoryLabel(tournament.category)}</p>
                   <h3 className="mt-2 font-display text-xl font-semibold leading-tight text-frost">
                     {tournament.name}

@@ -651,8 +651,11 @@ expandido. Sin caja hasta el hover: una caja alrededor del control competiría c
 preferencia de escritorio se guarda
 (`localStorage`, `expanded` / `compact`, con `open` / `closed` del esquema anterior leídos como los
 mismos dos estados) y se lee antes del primer render, así cambiar de apartado no muestra el riel
-expandido para achicarlo después; el overlay de pantalla angosta no se persiste y arranca cerrado,
-porque un diálogo que se abre solo tapa lo que la persona vino a ver.
+en una forma para cambiarla después. **Sin preferencia arranca minimizado**: es el estado que deja
+el ancho para el trabajo —un plantel o un cuadro de playoff no caben al lado de 232 px de riel— y
+las etiquetas quedan a un clic, con el `title` y el nombre accesible intactos. El overlay de
+pantalla angosta no se persiste y arranca cerrado, porque un diálogo que se abre solo tapa lo que
+la persona vino a ver.
 
 **Iconografía.** [Lucide](https://lucide.dev) (`lucide-react`, licencia ISC). Un solo trazo de
 1.5px y `currentColor`, sin excepción. Tamaños: 14px junto a texto de etiqueta, 16px en enlaces y

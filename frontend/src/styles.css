@@ -253,6 +253,33 @@
     background: var(--rule-paint);
   }
 
+  /* Portada de un torneo en la lista pública: la foto es el **fondo** de la tarjeta, no una franja
+     arriba. Así entra más grande sin empujar el texto, que se apoya sobre su borde inferior. El
+     velo —del color de la superficie del panel hacia arriba— es el mismo recurso que la cabecera
+     con banner: da contraste sin tapar la imagen. Los dos van en `z-index` negativo para que la
+     tarjeta entera siga siendo el enlace y nada quede encima del foco. */
+  .tournament-card__cover {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .tournament-card__veil {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      to top,
+      var(--surface-raised) 12%,
+      color-mix(in srgb, var(--surface-raised) 74%, transparent) 48%,
+      transparent 88%
+    );
+    pointer-events: none;
+  }
+
   .label {
     font-family: var(--font-display);
     font-size: 0.6875rem;
