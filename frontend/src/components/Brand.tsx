@@ -4,9 +4,9 @@ import { Link } from '@tanstack/react-router'
  * La marca: KRONO con el punto dorado, siempre enlace a la portada.
  *
  * Un solo componente porque la marca aparece en dos lugares y no puede divergir: en el encabezado
- * de las rutas públicas y del acceso, y en el renglón superior del riel del área privada —donde el
- * encabezado ya no la repite—. El nombre accesible es el mismo en los dos: es el camino de vuelta
- * a la portada que el riel no ocupa con un enlace suelto.
+ * de las rutas públicas y del acceso, y en el renglón superior del riel del área privada —o en la
+ * barra de arriba cuando el riel está minimizado y no hay lugar para ella ahí—. El nombre
+ * accesible es el mismo en todos: es el camino de vuelta a la portada.
  */
 export function Brand() {
   return (

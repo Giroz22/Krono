@@ -120,10 +120,11 @@ controles llevan al mismo destino, uno sobra.
 
 **4. El producto no se presenta a sí mismo.** Adentro del área privada no hay encabezado
 institucional ni pie de sitio. Hay **una barra** con la persona a la derecha y, en pantalla
-angosta, el control del riel y la marca a la izquierda; en escritorio esa izquierda no se dibuja,
-porque la marca vive en el riel. La barra no navega ni se presenta: la navegación es el riel, y la
-pantalla termina en su contenido. El encabezado con marca y la navegación de torneos pertenecen a
-la portada y al acceso.
+angosta, el control del riel y la marca a la izquierda. En escritorio esa izquierda está vacía
+mientras el riel muestra la marca; minimizado, el riel es solo el control y la marca pasa a la
+barra. La marca se dibuja **una sola vez**: está en el riel o está en la barra, nunca en las dos.
+La barra no navega ni se presenta: la navegación es el riel, y la pantalla termina en su contenido.
+El encabezado con marca y la navegación de torneos pertenecen a la portada y al acceso.
 
 **5. El estado se dice con forma.** Chip, icono, tinte o línea; la prosa explica el porqué, no
 repite el qué. Nunca un párrafo para decir «esto está en borrador».
@@ -228,7 +229,9 @@ blanco de día— y una línea vertical de 1 px en `emerald` al 20 % con los ext
 separador. En escritorio mide 232 px **expandido** y 72 px **minimizado** (solo iconos); nunca
 desaparece, así que el control que alterna entre las dos formas vive dentro del propio riel, a la
 izquierda de la marca —KRONO con el punto dorado— que encabeza la columna y es el camino de vuelta
-a la portada. En pantalla angosta el control vuelve a la barra de arriba, que ahí sí lleva la
+a la portada. **Minimizado el riel es solo el control** (es lo único que entra en 72 px): la marca
+se muda a la izquierda de la barra de arriba y vuelve al riel al expandirlo, así se dibuja una sola
+vez en cada estado. En pantalla angosta el control vuelve a la barra de arriba, que ahí sí lleva la
 marca.
 **No es una columna dentro del ancho de contenido**: el contenido se corre con
 `padding-inline-start` con el ancho de la forma actual, así el riel no lo tapa y no hace falta

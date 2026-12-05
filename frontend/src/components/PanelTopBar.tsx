@@ -14,10 +14,12 @@ import { useWideViewport } from '@/lib/mediaQuery'
  * el riel se minimiza, se angosta hasta un círculo. Acá se lee de un vistazo, en el mismo lugar
  * en todas las pantallas del panel.
  *
- * Es la fusión de dos barras en una. En escritorio la marca vive en el riel, así que la izquierda
- * queda vacía y la fila es solo la persona. Abajo de 1024 px el riel está fuera de pantalla —lo
- * único que puede abrirlo es el control del encabezado— y ahí la izquierda trae ese control y la
- * marca: no hay dos barras apiladas, hay una sola que cumple las dos tareas.
+ * Es la fusión de dos barras en una. En escritorio la marca vive en el riel —salvo cuando el riel
+ * está **minimizado**: entonces el riel es solo el control y no hay lugar para ella, así que la
+ * marca pasa a la izquierda de la barra y vuelve al riel al expandirlo. Nunca se dibuja dos veces.
+ * Abajo de 1024 px el riel está fuera de pantalla —lo único que puede abrirlo es el control del
+ * encabezado— y ahí la izquierda trae ese control y la marca: no hay dos barras apiladas, hay una
+ * sola que cumple las dos tareas.
  *
  * **Las invitaciones viven acá**, inmediatamente a la izquierda de la cuenta. No son una sección de
  * trabajo más: son una bandeja, y en el riel competían por el mismo renglón que los destinos. Acá
@@ -34,18 +36,28 @@ import { useWideViewport } from '@/lib/mediaQuery'
  * deja la navegación inalcanzable hasta volver arriba. Por eso su superficie es opaca —el contenido
  * pasa por debajo y no puede leerse a través de ella—.
  */
-export function PanelTopBar({ railToggle }: { railToggle?: ReactNode }) {
+export function PanelTopBar({
+  railToggle,
+  withBrand = false,
+}: {
+  railToggle?: ReactNode
+  /** Riel minimizado en escritorio: la marca se muda acá porque el riel es solo el control. */
+  withBrand?: boolean
+}) {
   const wide = useWideViewport()
   const section = useRouterState({ select: (state) => panelSection(state.location.pathname) })
 
+  // La marca se dibuja en un solo lugar: en el riel expandido, o acá cuando el riel no la muestra.
+  const showBrand = !wide || withBrand
+
   return (
     <header className="panel-topbar">
-      {wide ? null : (
+      {showBrand ? (
         <div className="panel-topbar__start">
-          {railToggle}
+          {wide ? null : railToggle}
           <Brand />
         </div>
-      )}
+      ) : null}
 
       <div className="panel-topbar__end">
         <Link

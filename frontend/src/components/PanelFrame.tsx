@@ -11,8 +11,8 @@ import { useWideViewport } from '@/lib/mediaQuery'
  *
  * La barra (`PanelTopBar`) es **una sola** en todos los anchos: lleva la persona a la derecha y,
  * abajo de 1024 px —donde el riel está fuera de pantalla—, el control que lo abre y la marca a la
- * izquierda. En escritorio esa izquierda queda vacía porque la marca vive en el riel: no hay dos
- * barras apiladas ni un encabezado mínimo que se sume al de escritorio.
+ * izquierda. En escritorio esa izquierda está vacía mientras el riel muestra la marca; minimizado,
+ * el riel es solo el control y la marca pasa a la barra. La marca existe una sola vez.
  *
  * Dos formas de navegación, porque son dos cosas distintas:
  *
@@ -67,6 +67,9 @@ export function PanelFrame({ isAdmin, children }: { isAdmin: boolean; children: 
     <AppShell
       topBar={
         <PanelTopBar
+          // Minimizado, el riel es solo el control: la marca se muda a la barra y vuelve al riel
+          // cuando se expande. En pantalla angosta la barra la lleva siempre.
+          withBrand={compact}
           railToggle={
             <PanelNavToggle
               expanded={overlayOpen}

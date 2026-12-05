@@ -138,8 +138,10 @@ export function PanelRail({
         >
           {/* Masthead: la marca en el borde de la grilla (24 px) y el control del riel en el
               extremo derecho de ese mismo renglón, como el control de una ventana. Minimizado
-              queda solo el control, centrado: es lo único que entra en 72 px. En el overlay la
-              marca se dibuja acá —el encabezado está tapado— y la salida visible es la X. */}
+              queda solo el control, centrado: es lo único que entra en 72 px, y la marca se muda
+              a la barra de arriba (`PanelTopBar`), que es la única que la dibuja en ese estado.
+              En el overlay la marca se dibuja acá —el encabezado está tapado— y la salida visible
+              es la X. */}
           <div className="panel-rail__head">
             {compact && !modal ? null : <Brand />}
             {modal ? (

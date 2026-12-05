@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelFrame } from '@/components/PanelFrame'
 import { createFakeSupabase } from '@/test/fakeSupabase'
@@ -8,7 +8,8 @@ import { renderRoute } from '@/test/renderRoute'
 /**
  * La barra del área privada: **una sola fila** arriba del contenido, con la persona a la derecha.
  *
- * En escritorio la izquierda queda vacía —la marca vive en el riel— y la fila es la cuenta. Abajo
+ * En escritorio la izquierda queda vacía mientras el riel muestra la marca —expandido— y la trae
+ * cuando el riel está minimizado, que es solo el control: la marca nunca se dibuja dos veces. Abajo
  * de 1024 px trae además el control del riel y la marca: es la fusión de dos barras en una, así
  * que en ningún ancho hay dos encabezados apilados.
  *
@@ -90,7 +91,8 @@ describe('barra del área privada', () => {
     expect(topBar).toBe(bar())
     expect(topBar).toContainElement(screen.getByRole('button', { name: /menú de acceso/ }))
 
-    // Nada a la izquierda: la marca vive en el riel y el control del riel no se repite arriba.
+    // Nada a la izquierda: el riel expandido ya muestra la marca y el control del riel no se repite
+    // arriba.
     expect(within(topBar).queryByRole('link', { name: 'Krono, ir a la portada' })).toBeNull()
     expect(within(topBar).queryByRole('button', { name: /navegación/i })).toBeNull()
     expect(document.querySelector('.panel-rail')).toContainElement(
@@ -102,6 +104,28 @@ describe('barra del área privada', () => {
     // `hr.rule` aparte —el hairline lo dibuja la propia barra, como el riel—.
     expect(topBar.closest('.mx-auto.max-w-6xl')).toBeNull()
     expect(topBar.nextElementSibling).toHaveClass('mx-auto', 'max-w-6xl')
+  })
+
+  it('con el riel minimizado la marca vive en la barra y el riel no la repite', async () => {
+    // Minimizado es el estado por defecto; se escribe igual para no depender del orden de los tests.
+    window.localStorage.setItem('krono-panel-nav', 'compact')
+    renderFrame()
+
+    const topBar = await screen.findByRole('banner')
+    const rail = document.querySelector('.panel-rail') as HTMLElement
+
+    // La marca existe una sola vez: en la barra, porque el riel de 72 px es solo el control.
+    expect(within(topBar).getByRole('link', { name: 'Krono, ir a la portada' })).toBeInTheDocument()
+    expect(within(rail).queryByRole('link', { name: 'Krono, ir a la portada' })).toBeNull()
+    expect(within(rail).getByRole('button', { name: 'Expandir navegación' })).toBeInTheDocument()
+
+    // Expandir el riel devuelve la marca a la columna y deja la izquierda de la barra vacía.
+    await userEvent.click(within(rail).getByRole('button', { name: 'Expandir navegación' }))
+
+    await waitFor(() =>
+      expect(within(topBar).queryByRole('link', { name: 'Krono, ir a la portada' })).toBeNull(),
+    )
+    expect(within(rail).getByRole('link', { name: 'Krono, ir a la portada' })).toBeInTheDocument()
   })
 
   it('a 390 una sola barra junta el control del riel, la marca y la cuenta', async () => {
