@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 600" role="img" aria-label="Banner por defecto de perfil">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#050908"/>
+      <stop offset="0.55" stop-color="#081a1c"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+    <radialGradient id="glowA" cx="0.28" cy="0.34" r="0.55">
+      <stop offset="0" stop-color="#b45bff" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#b45bff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.78" cy="0.28" r="0.55">
+      <stop offset="0" stop-color="#00cfcb" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#00cfcb" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#b45bff" stop-opacity="0"/>
+      <stop offset="0.35" stop-color="#b45bff" stop-opacity="0.35"/>
+      <stop offset="0.65" stop-color="#00cfcb" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#00cfcb" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+  </defs>
+
+  <rect width="1800" height="600" fill="url(#bg)"/>
+  <rect width="1800" height="600" fill="url(#glowA)"/>
+  <rect width="1800" height="600" fill="url(#glowB)"/>
+
+  <!-- Auroras: cintas suaves, casi topográficas. -->
+  <g fill="none" stroke="url(#aurora)" stroke-linecap="round">
+    <path d="M-80 420 C 260 300, 520 460, 880 360 S 1440 220, 1880 320" stroke-width="46" opacity="0.16" filter="url(#soft)"/>
+    <path d="M-80 420 C 260 300, 520 460, 880 360 S 1440 220, 1880 320" stroke-width="3" opacity="0.7"/>
+    <path d="M-80 470 C 300 360, 580 510, 940 410 S 1480 280, 1880 370" stroke-width="20" opacity="0.14" filter="url(#soft)"/>
+    <path d="M-80 470 C 300 360, 580 510, 940 410 S 1480 280, 1880 370" stroke-width="2" opacity="0.45"/>
+    <path d="M-80 250 C 300 160, 620 300, 960 210 S 1500 110, 1880 190" stroke-width="2" opacity="0.30"/>
+  </g>
+
+  <!-- Nodos: la persona como punto de una red mínima. -->
+  <g fill="none" stroke="#00cfcb" stroke-opacity="0.18">
+    <path d="M1180 300 L1300 230 L1420 300 L1300 372 Z"/>
+    <path d="M1300 230 L1300 372"/>
+  </g>
+  <g fill="#00ff55">
+    <circle cx="1180" cy="300" r="3" opacity="0.7"/>
+    <circle cx="1300" cy="230" r="2.4" opacity="0.55"/>
+    <circle cx="1420" cy="300" r="3" opacity="0.7"/>
+    <circle cx="1300" cy="372" r="2.4" opacity="0.55"/>
+  </g>
+
+  <!-- Acento de oro. -->
+  <circle cx="470" cy="170" r="52" fill="#d9a52e" opacity="0.08" filter="url(#soft)"/>
+  <circle cx="470" cy="170" r="6" fill="#d9a52e" opacity="0.9"/>
+  <circle cx="470" cy="170" r="17" fill="none" stroke="#d9a52e" stroke-opacity="0.30" stroke-width="1.5"/>
+</svg>

@@ -70,17 +70,18 @@ const ana = {
 function teamClient(
   role = 'captain',
   status: 'published' | 'finished' = 'published',
+  photoPath: string | null = null,
 ): FakeSupabase {
   return createFakeSupabase({
     tables: {
-      teams: [team],
+      teams: [{ ...team, photo_path: photoPath }],
       players: [ana],
       my_teams: [
         {
           id: 'team-1',
           tournament_id: 't1',
           name: 'Tiburones',
-          photo_path: null,
+          photo_path: photoPath,
           banner_path: null,
           tournament_slug: 'copa-primavera',
           tournament_name: 'Copa Primavera',
@@ -99,6 +100,7 @@ function teamClient(
       create_player: { data: ana },
       update_player: { data: ana },
       delete_player: { data: null },
+      set_team_photo: { data: { ...team, photo_path: null } },
     },
   })
 }
@@ -174,6 +176,23 @@ describe('página del equipo', () => {
       screen.queryByRole('button', { name: 'Cambiar la imagen del equipo' }),
     ).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Ana Gómez' })).not.toBeInTheDocument()
+  })
+
+  it('la foto del equipo se puede quitar', async () => {
+    const client = teamClient('organizer', 'published', 'team-1/foto.png')
+    mocks.client = client
+
+    renderTeam()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Quitar la foto del equipo' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'set_team_photo')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'set_team_photo')?.args).toMatchObject({
+      p_team_id: 'team-1',
+      p_path: '',
+    })
   })
 
   it('el nombre del equipo se corrige desde su página', async () => {

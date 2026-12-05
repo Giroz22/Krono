@@ -16,7 +16,8 @@ import {
 } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { getSupabase } from '@/lib/supabase'
-import { imageFileError, MEDIA_BUCKETS, uploadImage } from '@/lib/media'
+import { imageFormatError } from '@/lib/image'
+import { MEDIA_BUCKETS, uploadImage } from '@/lib/media'
 import { CalendarClock } from 'lucide-react'
 import { fixtureErrorMessage, generateFixture, matchesQuery } from './fixture'
 import { updateTournament } from './updateTournament'
@@ -88,7 +89,7 @@ export function TournamentBanner({ tournament }: { tournament: TournamentDetail 
   const [busy, setBusy] = useState(false)
 
   async function upload(file: File) {
-    const problem = imageFileError(file)
+    const problem = imageFormatError(file)
     if (problem) {
       notice.announce({ tone: 'error', message: problem })
       return

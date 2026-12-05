@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { mediaUrl, type MediaBucket } from '@/lib/media'
+import { defaultBannerUrl, mediaUrl, type MediaBucket } from '@/lib/media'
 
 /**
  * Cabecera con banner: la imagen ocupa la franja de arriba, a todo el ancho de la ventana, la
@@ -8,8 +8,9 @@ import { mediaUrl, type MediaBucket } from '@/lib/media'
  * `DESIGN.md` § Cabecera con banner. La franja (`.banner-header__band`) sale del ancho de
  * contenido con `100vw` y descuenta el riel con `--rail-offset`, así que llega a los bordes de la
  * ventana también en el panel. El velo arranca **antes** que el bloque de datos, para que el texto
- * se lea sobre cualquier foto, y muere en el fondo de la página. Sin banner cargado no hay hueco:
- * el componente devuelve la vuelta y sus hijos con el espaciado de siempre.
+ * se lea sobre cualquier foto, y muere en el fondo de la página. Cuando la fila no tiene banner,
+ * se dibuja el banner por defecto de esa identidad: la cabecera siempre existe, nunca hay un hueco
+ * que parezca un error de carga.
  */
 export function BannerHeader({
   bucket,
@@ -29,13 +30,13 @@ export function BannerHeader({
   topEnd?: ReactNode
   children: ReactNode
 }) {
-  const url = mediaUrl(bucket, path)
+  const url = mediaUrl(bucket, path) ?? defaultBannerUrl(bucket)
 
   if (!url) {
     return (
       <>
-        {/* Sin foto no hay velo ni franja: el borde superior es un renglón más de la página, en el
-            flujo. La fila absoluta de `.banner-header__top` solo tiene sentido sobre la imagen. */}
+        {/* Solo para buckets sin banner por defecto (fotos): sin imagen no hay velo ni franja y el
+            borde superior es un renglón más de la página, en el flujo. */}
         {top || topEnd ? (
           <div className="flex items-center justify-between gap-4">
             {top}

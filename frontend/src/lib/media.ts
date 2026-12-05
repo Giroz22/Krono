@@ -1,4 +1,5 @@
 import { avatarPublicUrl, AVATAR_MIME_EXTENSIONS } from './avatar'
+import { IMAGE_MAX_BYTES, IMAGE_MAX_DIMENSION, prepareImage } from './image'
 import { getSupabase } from './supabase'
 
 /**
@@ -23,21 +24,22 @@ export const MEDIA_BUCKETS = {
 
 export type MediaBucket = (typeof MEDIA_BUCKETS)[keyof typeof MEDIA_BUCKETS]
 
-export const BANNER_MAX_BYTES = 4 * 1024 * 1024
+/**
+ * Banner por defecto de cada identidad. Son piezas propias, sin texto: el nombre y los datos
+ * siempre vienen del contenido real. Se sirven desde `public/banners` con la base del build, así
+ * también funcionan bajo `/<repo>/` en GitHub Pages.
+ */
+const DEFAULT_BANNERS: Partial<Record<MediaBucket, string>> = {
+  [MEDIA_BUCKETS.tournamentBanner]: 'banners/tournament.svg',
+  [MEDIA_BUCKETS.teamBanner]: 'banners/team.svg',
+  [MEDIA_BUCKETS.playerBanner]: 'banners/player.svg',
+  [MEDIA_BUCKETS.profileBanner]: 'banners/profile.svg',
+}
 
-/** Mensaje del archivo, o `null` si se puede subir. Nombra el problema y la salida. */
-export function imageFileError(
-  file: Pick<File, 'type' | 'size'>,
-  maxBytes: number = BANNER_MAX_BYTES,
-): string | null {
-  if (!AVATAR_MIME_EXTENSIONS[file.type]) {
-    return 'Elegí una imagen PNG, JPEG o WebP. El formato de ese archivo no está permitido.'
-  }
-  if (file.size > maxBytes) {
-    const limit = maxBytes >= 1024 * 1024 ? `${Math.round(maxBytes / (1024 * 1024))} MB` : `${maxBytes / 1024} KB`
-    return `La imagen pasa los ${limit}. Achicá el archivo o elegí otra.`
-  }
-  return null
+export function defaultBannerUrl(bucket: MediaBucket): string | null {
+  const asset = DEFAULT_BANNERS[bucket]
+  if (!asset) return null
+  return `${import.meta.env.BASE_URL ?? '/'}${asset}`
 }
 
 /** URL pública de una imagen, o `null` sin ruta o sin base configurada. */
@@ -54,7 +56,15 @@ export async function uploadImage(
   ownerId: string,
   file: File,
 ): Promise<string> {
-  const extension = AVATAR_MIME_EXTENSIONS[file.type] ?? 'png'
+  // Las fotos que se miran a 96 px no necesitan más de 1024 px; un banner, 2048. El peso lo fija
+  // el bucket: 2 MB para fotos, 4 MB para banners.
+  const isPhoto = bucket === MEDIA_BUCKETS.teamPhoto || bucket === MEDIA_BUCKETS.playerPhoto
+  const prepared = await prepareImage(file, {
+    maxBytes: isPhoto ? IMAGE_MAX_BYTES.photo : IMAGE_MAX_BYTES.banner,
+    maxDimension: isPhoto ? IMAGE_MAX_DIMENSION.photo : IMAGE_MAX_DIMENSION.banner,
+  })
+
+  const extension = AVATAR_MIME_EXTENSIONS[prepared.type] ?? 'jpg'
   const suffix =
     globalThis.crypto && typeof globalThis.crypto.randomUUID === 'function'
       ? globalThis.crypto.randomUUID().slice(0, 8)
@@ -63,8 +73,10 @@ export async function uploadImage(
 
   const { error } = await getSupabase()
     .storage.from(bucket)
-    .upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type })
+    .upload(path, prepared, { cacheControl: '3600', upsert: false, contentType: prepared.type })
 
-  if (error) throw error
+  if (error) {
+    throw new Error('No pudimos subir la imagen. Revisá la conexión e intentá de nuevo.')
+  }
   return path
 }

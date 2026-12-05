@@ -295,17 +295,20 @@ cajas ni bordes—, incluida la acción **Ajustar**; el control sobre la foto es
 un velo corto que los hace legibles sobre cualquier foto. **La vuelta es una flecha sola**
 —44 px de objetivo, `aria-label` *Volver*, sin texto visible—: retrocede en el historial y, cuando
 no lo hay (enlace compartido, pestaña nueva), va al destino de respaldo que declara cada pantalla.
-Sin banner cargado no hay foto ni velo: la vuelta y el control de la imagen forman un renglón más
-de la página, en el flujo. **La foto no se funde con un color**: se desvanece con una máscara de
+Cada identidad tiene un **banner por defecto** —torneo, equipo, deportista y perfil—: una pieza
+propia, abstracta y **sin texto**, que se dibuja cuando la fila no tiene banner. Así la cabecera
+siempre existe y la vuelta y el control de la imagen viven sobre la franja; solo un bucket sin
+banner por defecto cae al renglón en el flujo. **La foto no se funde con un color**: se desvanece con una máscara de
 opacidad, así el fondo real de la página —con su luz de pileta— se ve a través del borde inferior
 y no queda una costura ni un choque de azules al scrollear. `--banner-tail` (36 px) deja aire
 debajo y el texto lleva una sombra suave de refuerzo. La barra de
 secciones del torneo **no vive sobre la imagen**: va debajo, centrada y sobre la página. La línea
-de datos no lleva el rol de quien mira: en su lugar va la acción **Ajustar** (quien administra). Sin banner
-cargado no hay hueco ni recuadro gris: la pantalla es la de siempre, con su titular y su línea de
-datos, y el banner aparece cuando alguien lo sube. **El banner es una foto, no una pieza gráfica**:
-el nombre del torneo lo escribe la interfaz encima, así que una imagen con su propio texto se
-cruza con él.
+de datos no lleva el rol de quien mira: en su lugar va la acción **Ajustar** (quien administra).
+El banner propio reemplaza al por defecto; no se quita, se cambia por otro. **El banner es una
+foto, no una pieza gráfica**: el nombre del torneo lo escribe la interfaz encima, así que una
+imagen con su propio texto se cruza con él. **La subida achica la imagen en el navegador**: se
+limita el lado mayor (2048 px un banner, 1024 px una foto) y se recodifica en JPEG hasta entrar en
+el límite del bucket (4 MB o 2 MB), así una foto de teléfono de 15 MB no falla.
 
 **Portada de un torneo en la portada del sitio.** La lista pública sí es una grilla de cuadros:
 cada torneo es una tarjeta (`.panel`) con su banner arriba, dentro del marco y con las esquinas
@@ -510,8 +513,7 @@ no se toca y ningún nombre se corta.
 
 **Barra del área privada (`.panel-topbar`).** Una sola franja arriba del contenido, **más baja que
 el encabezado del sitio** —56 px contra 72—: adentro de Krono la barra no presenta nada y la persona
-no necesita el mismo aire que en la portada. Lleva **la superficie del riel** —fondo, brillo,
-desenfoque y luz interior, los mismos tokens— y su separador es **el hairline del riel girado**: 1 px
+no necesita el mismo aire que en la portada. Lleva **la superficie del riel** —fondo, brillo y luz interior, los mismos tokens— y su separador es **el hairline del riel girado**: 1 px
 `emerald` al 20 % que se apaga en los extremos, no el borde de un panel. Así la barra y la columna se
 leen como un solo marco y no como una fila de texto suelta. **Cruza todo el ancho disponible** —el
 del cuerpo, que ya descuenta el riel—, no el de la columna de contenido: la barra vive fuera de
@@ -527,9 +529,12 @@ izquierda, en pantalla
 angosta, el control del riel (`.nav-toggle`) antes de la marca, porque el riel está fuera de
 pantalla y es lo único que puede abrirlo; en escritorio **esa izquierda no se dibuja**, porque la
 marca vive en el riel. No lleva destinos de navegación —la navegación es una sola y está en el
-riel— ni texto propio. **No es fija**: scrollea con la página, porque la barra de secciones de un
-torneo se lleva al borde superior del viewport. A 390 queda el avatar y el nombre completo vive en
-el menú: tres piezas —control, marca y cuenta— no dejan sitio para un nombre recortado.
+riel— ni texto propio. **Es fija**: se queda en el borde superior del viewport mientras el contenido
+scrollea, porque la persona y la bandeja de invitaciones se preguntan desde cualquier altura —y en
+pantalla angosta es la única puerta al riel—; por eso su fondo es opaco y sin desenfoque: el
+contenido pasa por debajo y no puede leerse a través de ella. A 390 queda el avatar y el nombre
+completo vive en el menú: tres piezas —control, marca y cuenta— no dejan sitio para un nombre
+recortado.
 
 **Navegación de torneos (`.site-nav`, `.site-nav__trigger`, `.site-nav__menu`).** La misma píldora
 que la entrada de cuenta —icono de copa, la palabra *Torneos*, chevron de 16 px— porque son las dos

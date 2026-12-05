@@ -20,8 +20,8 @@ import { ImageUpload } from '@/components/ImageUpload'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { useSession } from '@/features/auth/session'
 import { personQuery } from '@/features/people/data'
-import { avatarFileError } from '@/lib/avatar'
 import { scheduleDayLabel } from '@/lib/labels'
+import { imageFormatError } from '@/lib/image'
 import { MEDIA_BUCKETS } from '@/lib/media'
 import { mediaErrorMessage, setPlayerBanner } from '@/features/tournaments/media'
 import {
@@ -98,7 +98,11 @@ export function PanelPlayerPage() {
       void queryClient.invalidateQueries({ queryKey: ['panel', 'players'] })
       notice.announce({ tone: 'success', message: 'Foto actualizada.' })
     },
-    onError: () => notice.announce({ tone: 'error', message: 'No pudimos subir la foto.' }),
+    onError: (failure) =>
+      notice.announce({
+        tone: 'error',
+        message: failure instanceof Error ? failure.message : 'No pudimos subir la foto.',
+      }),
     onSettled: () => setUploading(false),
   })
 
@@ -299,7 +303,7 @@ export function PanelPlayerPage() {
                     const file = event.target.files?.[0]
                     event.target.value = ''
                     if (!file) return
-                    const problem = avatarFileError(file)
+                    const problem = imageFormatError(file)
                     if (problem) {
                       notice.announce({ tone: 'error', message: problem })
                       return

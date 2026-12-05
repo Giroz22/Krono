@@ -10,28 +10,13 @@ import { getSupabase, isSupabaseConfigured } from './supabase'
 
 export const AVATAR_BUCKET = 'avatars'
 
-/** El mismo límite que aplica Storage: 2 MiB. Se valida antes de subir para dar un mensaje útil. */
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024
-
-/** Solo estos tres formatos: son los que el bucket acepta (`image/png|jpeg|webp`). */
+/** Solo estos tres formatos: son los que el bucket acepta (`image/png|jpeg|webp`). La subida
+ * recodifica a JPEG cualquier otro formato decodificable, así que el bucket siempre recibe uno de
+ * estos. */
 export const AVATAR_MIME_EXTENSIONS: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
-}
-
-/**
- * Devuelve el mensaje de error del archivo, o `null` si se puede subir.
- * El mensaje nombra el problema y la salida, no el código HTTP.
- */
-export function avatarFileError(file: Pick<File, 'type' | 'size'>): string | null {
-  if (!AVATAR_MIME_EXTENSIONS[file.type]) {
-    return 'Elegí una imagen PNG, JPEG o WebP. El formato de ese archivo no está permitido.'
-  }
-  if (file.size > AVATAR_MAX_BYTES) {
-    return 'La imagen pasa los 2 MB. Achicá el archivo o elegí otra foto.'
-  }
-  return null
 }
 
 /** Iniciales para el fallback: una letra por palabra, dos como máximo. */

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ImagePlus, type LucideIcon } from 'lucide-react'
-import { imageFileError, uploadImage, type MediaBucket } from '@/lib/media'
+import { imageFormatError } from '@/lib/image'
+import { uploadImage, type MediaBucket } from '@/lib/media'
 
 /**
  * Botón de subida de una imagen de identidad —banner o foto— con validación previa.
@@ -13,7 +14,6 @@ export function ImageUpload({
   ownerId,
   label,
   actionLabel,
-  maxBytes,
   onUploaded,
   onError,
   compact = false,
@@ -24,7 +24,6 @@ export function ImageUpload({
   /** Nombre accesible: dice qué imagen cambia. */
   label: string
   actionLabel: string
-  maxBytes?: number
   onUploaded: (path: string) => void | Promise<void>
   onError: (message: string) => void
   /** `true` para un icono solo, dentro de una fila de datos. */
@@ -36,7 +35,7 @@ export function ImageUpload({
   const [busy, setBusy] = useState(false)
 
   async function upload(file: File) {
-    const problem = imageFileError(file, maxBytes)
+    const problem = imageFormatError(file)
     if (problem) {
       onError(problem)
       return
@@ -44,8 +43,8 @@ export function ImageUpload({
     setBusy(true)
     try {
       await onUploaded(await uploadImage(bucket, ownerId, file))
-    } catch {
-      onError('No pudimos subir la imagen. Probá de nuevo.')
+    } catch (failure) {
+      onError(failure instanceof Error ? failure.message : 'No pudimos subir la imagen. Probá de nuevo.')
     } finally {
       setBusy(false)
     }

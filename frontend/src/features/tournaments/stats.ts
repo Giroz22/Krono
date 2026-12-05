@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import type { Database } from '@/lib/database.types'
+import { IMAGE_MAX_BYTES, IMAGE_MAX_DIMENSION, prepareImage } from '@/lib/image'
 import { getSupabase } from '@/lib/supabase'
 import type { PlayerWithProfile } from './players'
 
@@ -188,12 +189,18 @@ export const playerDetailQuery = (tournamentId: string, playerId: string) =>
 /** Sube la foto del deportista y guarda la ruta. Devuelve el jugador actualizado. */
 export async function uploadPlayerPhoto(playerId: string, file: File): Promise<void> {
   const { PLAYER_PHOTO_BUCKET, avatarObjectPath } = await import('@/lib/avatar')
-  const path = avatarObjectPath(playerId, file)
+  const prepared = await prepareImage(file, {
+    maxBytes: IMAGE_MAX_BYTES.photo,
+    maxDimension: IMAGE_MAX_DIMENSION.photo,
+  })
+  const path = avatarObjectPath(playerId, prepared)
 
   const upload = await getSupabase()
     .storage.from(PLAYER_PHOTO_BUCKET)
-    .upload(path, file, { cacheControl: '3600', upsert: false })
-  if (upload.error) throw upload.error
+    .upload(path, prepared, { cacheControl: '3600', upsert: false, contentType: prepared.type })
+  if (upload.error) {
+    throw new Error('No pudimos subir la foto. Revisá la conexión e intentá de nuevo.')
+  }
 
   const { error } = await getSupabase().rpc('set_player_photo', {
     p_player_id: playerId,

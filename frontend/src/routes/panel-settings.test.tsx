@@ -146,7 +146,7 @@ describe('/panel/ajustes', () => {
     expect(await screen.findByRole('status')).toHaveTextContent('Listo: cambiamos tu foto de perfil.')
   })
 
-  it('rechaza un formato que no es imagen del bucket antes de subir', async () => {
+  it('rechaza un archivo que no es una imagen antes de subir', async () => {
     const user = userEvent.setup({ applyAccept: false })
     mocks.client = settingsClient()
     const client = mocks.client as FakeSupabase
@@ -154,14 +154,14 @@ describe('/panel/ajustes', () => {
     renderSettings()
 
     const input = await screen.findByLabelText('Subir foto')
-    await user.upload(input, new File([new Uint8Array(8)], 'anim.gif', { type: 'image/gif' }))
+    await user.upload(input, new File([new Uint8Array(8)], 'notas.txt', { type: 'text/plain' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/PNG, JPEG o WebP/i)
     expect(client.uploads).toHaveLength(0)
     expect(client.writes).toHaveLength(0)
   })
 
-  it('rechaza una imagen de más de 2 MB antes de subir', async () => {
+  it('frena una imagen absurda antes de intentar decodificarla', async () => {
     const user = userEvent.setup({ applyAccept: false })
     mocks.client = settingsClient()
     const client = mocks.client as FakeSupabase
@@ -169,12 +169,11 @@ describe('/panel/ajustes', () => {
     renderSettings()
 
     const input = await screen.findByLabelText('Subir foto')
-    await user.upload(
-      input,
-      new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'grande.png', { type: 'image/png' }),
-    )
+    const huge = new File([new Uint8Array(8)], 'enorme.png', { type: 'image/png' })
+    Object.defineProperty(huge, 'size', { value: 30 * 1024 * 1024 + 1 })
+    await user.upload(input, huge)
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/2 MB/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/30 MB/i)
     expect(client.uploads).toHaveLength(0)
   })
 

@@ -19,7 +19,7 @@ import {
 } from '@/features/people/data'
 import { uploadAvatar } from '@/features/panel/avatarActions'
 import { usePlatformAdminFlag } from '@/features/platformAdmin/access'
-import { avatarFileError } from '@/lib/avatar'
+import { imageFormatError } from '@/lib/image'
 import { MEDIA_BUCKETS } from '@/lib/media'
 import { mediaErrorMessage, setProfileBanner } from '@/features/tournaments/media'
 
@@ -65,7 +65,11 @@ export function PanelPersonPage() {
       refreshPerson()
       notice.announce({ tone: 'success', message: 'Foto actualizada.' })
     },
-    onError: () => notice.announce({ tone: 'error', message: 'No pudimos subir la foto.' }),
+    onError: (failure) =>
+      notice.announce({
+        tone: 'error',
+        message: failure instanceof Error ? failure.message : 'No pudimos subir la foto.',
+      }),
     onSettled: () => {
       if (fileInput.current) fileInput.current.value = ''
     },
@@ -186,7 +190,7 @@ export function PanelPersonPage() {
                     const file = event.target.files?.[0]
                     event.target.value = ''
                     if (!file) return
-                    const problem = avatarFileError(file)
+                    const problem = imageFormatError(file)
                     if (problem) {
                       notice.announce({ tone: 'error', message: problem })
                       return

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 600" role="img" aria-label="Banner por defecto de deportista">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#050908"/>
+      <stop offset="0.6" stop-color="#051814"/>
+      <stop offset="1" stop-color="#04201d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.68" cy="0.42" r="0.5">
+      <stop offset="0" stop-color="#00ff55" stop-opacity="0.26"/>
+      <stop offset="0.5" stop-color="#00cfcb" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#00cfcb" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trail" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#00a84f" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#00ff55" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#7cfc00" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+  </defs>
+
+  <rect width="1800" height="600" fill="url(#bg)"/>
+  <rect width="1800" height="600" fill="url(#glow)"/>
+
+  <!-- Ondas concéntricas: el agua que se abre. -->
+  <g fill="none" stroke="#00cfcb" stroke-opacity="0.22">
+    <ellipse cx="1200" cy="300" rx="170" ry="52"/>
+    <ellipse cx="1200" cy="300" rx="290" ry="92" stroke-opacity="0.16"/>
+    <ellipse cx="1200" cy="300" rx="430" ry="140" stroke-opacity="0.10"/>
+    <ellipse cx="1200" cy="300" rx="600" ry="196" stroke-opacity="0.06"/>
+  </g>
+
+  <!-- Estela: el recorrido del jugador. -->
+  <path d="M-80 560 C 340 470, 620 330, 980 300 S 1520 260, 1880 190" fill="none" stroke="url(#trail)" stroke-width="14" stroke-linecap="round" opacity="0.55"/>
+  <path d="M-80 590 C 360 500, 660 370, 1020 336 S 1540 300, 1880 236" fill="none" stroke="#00ff55" stroke-width="2" stroke-linecap="round" opacity="0.35"/>
+
+  <!-- El disco/puck: un círculo que corta la estela. -->
+  <circle cx="1200" cy="300" r="44" fill="#050908" stroke="#00ff55" stroke-opacity="0.55" stroke-width="2"/>
+  <circle cx="1200" cy="300" r="30" fill="none" stroke="#7cfc00" stroke-opacity="0.35" stroke-width="1.5"/>
+
+  <!-- Acento de oro. -->
+  <circle cx="520" cy="180" r="46" fill="#d9a52e" opacity="0.08" filter="url(#soft)"/>
+  <circle cx="520" cy="180" r="6" fill="#d9a52e" opacity="0.9"/>
+  <circle cx="520" cy="180" r="16" fill="none" stroke="#d9a52e" stroke-opacity="0.30" stroke-width="1.5"/>
+
+  <g fill="#00ff55" opacity="0.45">
+    <circle cx="900" cy="230" r="1.8"/>
+    <circle cx="940" cy="200" r="1.2"/>
+    <circle cx="980" cy="248" r="1.5"/>
+    <circle cx="1440" cy="250" r="1.4"/>
+  </g>
+</svg>

@@ -7,7 +7,7 @@ import { ImageUpload } from '@/components/ImageUpload'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { refreshProfile } from '@/features/auth/session'
 import { MAX_DISPLAY_NAME_LENGTH } from '@/features/auth/validation'
-import { avatarFileError } from '@/lib/avatar'
+import { imageFormatError } from '@/lib/image'
 import { MEDIA_BUCKETS, mediaUrl } from '@/lib/media'
 import { getSupabase } from '@/lib/supabase'
 import { mediaErrorMessage, setProfileBanner } from '@/features/tournaments/media'
@@ -103,10 +103,13 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
       await refreshSavedProfile()
       avatarNotice.announce({ tone: 'success', message: 'Listo: cambiamos tu foto de perfil.' })
     },
-    onError: () => {
+    onError: (failure) => {
       avatarNotice.announce({
         tone: 'error',
-        message: 'No pudimos subir la foto. Revisá la conexión e intentá de nuevo.',
+        message:
+          failure instanceof Error
+            ? failure.message
+            : 'No pudimos subir la foto. Revisá la conexión e intentá de nuevo.',
       })
     },
     onSettled: () => {
@@ -156,7 +159,7 @@ export function ProfilePanel({ profileId }: { profileId: string }) {
     const file = event.target.files?.[0]
     if (!file) return
 
-    const problem = avatarFileError(file)
+    const problem = imageFormatError(file)
     if (problem) {
       // El archivo no se sube: se dice por qué y el input vuelve a su estado vacío.
       event.target.value = ''

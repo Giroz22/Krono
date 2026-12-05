@@ -1,4 +1,5 @@
 import { AVATAR_BUCKET, avatarObjectPath } from '@/lib/avatar'
+import { IMAGE_MAX_BYTES, IMAGE_MAX_DIMENSION, prepareImage } from '@/lib/image'
 import { getSupabase } from '@/lib/supabase'
 
 /**
@@ -15,14 +16,22 @@ export async function uploadAvatar(
   file: File,
   previousPath: string | null,
 ): Promise<string> {
-  const path = avatarObjectPath(profileId, file)
+  // Se achica antes de tocar Storage: una foto de teléfono de 8 MB entra como JPEG de pocos cientos
+  // de KB y el bucket de 2 MB deja de ser el motivo del fallo.
+  const prepared = await prepareImage(file, {
+    maxBytes: IMAGE_MAX_BYTES.photo,
+    maxDimension: IMAGE_MAX_DIMENSION.photo,
+  })
+  const path = avatarObjectPath(profileId, prepared)
   const supabase = getSupabase()
 
   const { error: uploadError } = await supabase.storage
     .from(AVATAR_BUCKET)
-    .upload(path, file, { contentType: file.type, upsert: false })
+    .upload(path, prepared, { contentType: prepared.type, upsert: false })
 
-  if (uploadError) throw new Error(uploadError.message)
+  if (uploadError) {
+    throw new Error('No pudimos subir la foto. Revisá la conexión e intentá de nuevo.')
+  }
 
   const { error: updateError } = await supabase
     .from('profiles')
@@ -32,7 +41,7 @@ export async function uploadAvatar(
   if (updateError) {
     // Sin puntero, el objeto nuevo no lo usa nadie: se descarta para no dejar basura.
     await removeAvatarObjects([path])
-    throw new Error(updateError.message)
+    throw new Error('No pudimos guardar la foto en tu perfil. Probá de nuevo.')
   }
 
   if (previousPath && previousPath !== path) await removeAvatarObjects([previousPath])

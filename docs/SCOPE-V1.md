@@ -244,8 +244,14 @@ persona también, con reglas acotadas y verificadas en la base.
   se resuelve al leer, así sigue a la persona cuando la cambia.
 - **La categoría del perfil es opcional**: el perfil de la persona puede declarar la categoría en
   la que juega. Al aceptar una invitación, si el perfil no la tenía, se completa con la del torneo.
-- **Imágenes de identidad**: banner para torneo, equipo, deportista y perfil de usuario; foto de
-  perfil para el equipo. El banner es la cabecera de la pantalla (ver `DESIGN.md`).
+- **Imágenes de identidad**: banner para torneo, equipo, deportista y perfil de usuario; cada
+  identidad tiene un **banner por defecto** propio (abstracto, sin texto) cuando la fila no tiene
+  uno. La **foto del equipo se puede quitar** y vuelve al marco vacío. El banner es la cabecera de
+  la pantalla (ver `DESIGN.md`).
+- **Las imágenes se achican en el navegador antes de subir**: lado mayor máximo de 2048 px para un
+  banner y 1024 px para una foto, recodificadas en JPEG hasta entrar en el límite del bucket
+  (4 MB/2 MB). Un formato que el navegador no puede abrir (HEIC en algunos casos) se explica con
+  una salida concreta, no con un error genérico.
 - **Página del equipo**: propia pantalla en el panel para quien participa de él, y pública de
   solo lectura cuando el torneo es público.
 - **Una sola lista de torneos**: el apartado *Torneos* del panel reúne los que la persona organiza,

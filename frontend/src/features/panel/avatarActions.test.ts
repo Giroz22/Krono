@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AVATAR_MAX_BYTES, avatarFileError, avatarObjectPath } from '@/lib/avatar'
+import { avatarObjectPath } from '@/lib/avatar'
+import { imageFormatError } from '@/lib/image'
 import { clearAvatar, uploadAvatar } from '@/features/panel/avatarActions'
 import { createFakeSupabase, type FakeSupabase } from '@/test/fakeSupabase'
 
@@ -30,20 +31,16 @@ function client(overrides: Parameters<typeof createFakeSupabase>[0] = {}): FakeS
 }
 
 describe('validación de la foto', () => {
-  it('acepta PNG, JPEG y WebP', () => {
-    expect(avatarFileError(image('a.png', 'image/png'))).toBeNull()
-    expect(avatarFileError(image('a.jpg', 'image/jpeg'))).toBeNull()
-    expect(avatarFileError(image('a.webp', 'image/webp'))).toBeNull()
+  it('acepta cualquier imagen: el formato se normaliza al subir', () => {
+    expect(imageFormatError(image('a.png', 'image/png'))).toBeNull()
+    expect(imageFormatError(image('a.jpg', 'image/jpeg'))).toBeNull()
+    expect(imageFormatError(image('a.webp', 'image/webp'))).toBeNull()
+    expect(imageFormatError(image('a.heic', 'image/heic'))).toBeNull()
   })
 
-  it('rechaza un formato que no es imagen del bucket', () => {
-    const problem = avatarFileError(image('anim.gif', 'image/gif'))
+  it('rechaza un archivo que no es una imagen', () => {
+    const problem = imageFormatError(image('notas.txt', 'text/plain'))
     expect(problem).toMatch(/PNG, JPEG o WebP/i)
-  })
-
-  it('rechaza un archivo de más de 2 MiB', () => {
-    const problem = avatarFileError(image('grande.png', 'image/png', AVATAR_MAX_BYTES + 1))
-    expect(problem).toMatch(/2 MB/)
   })
 
   it('arma la ruta dentro de la carpeta propia', () => {

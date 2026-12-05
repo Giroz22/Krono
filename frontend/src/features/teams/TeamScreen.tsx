@@ -20,12 +20,12 @@ import { ImageUpload } from '@/components/ImageUpload'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { StatusChip } from '@/components/StatusChip'
 import {
-  imageFileError,
   mediaUrl,
   uploadImage,
   MEDIA_BUCKETS,
   type MediaBucket,
 } from '@/lib/media'
+import { imageFormatError } from '@/lib/image'
 import { teamRoleLabel } from '@/lib/labels'
 import { deleteTeam, teamsQuery } from '@/features/tournaments/teams'
 import {
@@ -72,9 +72,6 @@ import {
  * borde superior de la foto y la foto del equipo con su broche de edición encima. El plantel se lee
  * como tabla, no como una lista de renglones.
  */
-
-/** La foto del equipo es un logo, no un banner de cabecera: 2 MiB alcanzan y sobran. */
-const TEAM_PHOTO_MAX_BYTES = 2 * 1024 * 1024
 
 export function TeamScreen({
   teamId,
@@ -199,6 +196,16 @@ export function TeamScreen({
     onSuccess: () => {
       invalidate()
       notice.announce({ tone: 'success', message: 'Guardamos la foto.' })
+    },
+    onError: (failure) => notice.announce({ tone: 'error', message: mediaErrorMessage(failure) }),
+  })
+
+  /** Quitar la foto no borra el objeto de Storage: la fila deja de apuntar a él y listo. */
+  const removeTeamPhoto = useMutation({
+    mutationFn: () => setTeamPhoto(teamId, ''),
+    onSuccess: () => {
+      invalidate()
+      notice.announce({ tone: 'success', message: 'Quitamos la foto del equipo.' })
     },
     onError: (failure) => notice.announce({ tone: 'error', message: mediaErrorMessage(failure) }),
   })
@@ -345,7 +352,7 @@ export function TeamScreen({
                       const file = event.target.files?.[0]
                       event.target.value = ''
                       if (!file) return
-                      const problem = imageFileError(file, TEAM_PHOTO_MAX_BYTES)
+                      const problem = imageFormatError(file)
                       if (problem) {
                         notice.announce({ tone: 'error', message: problem })
                         return
@@ -366,6 +373,20 @@ export function TeamScreen({
                   >
                     <ImagePlus aria-hidden className="icon" size={14} />
                   </button>
+                  {/* Quitar es una acción distinta de cambiar: vive en el vértice opuesto. */}
+                  {photo ? (
+                    <button
+                      type="button"
+                      className="icon-action absolute -top-1 -right-1 rounded-full bg-emerald/15"
+                      aria-label="Quitar la foto del equipo"
+                      title="Quitar la foto del equipo"
+                      disabled={removeTeamPhoto.isPending}
+                      aria-busy={removeTeamPhoto.isPending}
+                      onClick={() => removeTeamPhoto.mutate()}
+                    >
+                      <Trash2 aria-hidden className="icon" size={14} />
+                    </button>
+                  ) : null}
                 </>
               ) : null}
             </div>
@@ -564,7 +585,6 @@ export function TeamScreen({
                               label={`Foto de ${name}`}
                               actionLabel="Foto"
                               compact
-                              maxBytes={TEAM_PHOTO_MAX_BYTES}
                               onUploaded={(path) =>
                                 saveImage.mutateAsync({
                                   bucket: MEDIA_BUCKETS.playerPhoto,
