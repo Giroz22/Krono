@@ -99,6 +99,7 @@ function teamClient(
       delete_team: { data: null },
       create_player: { data: ana },
       update_player: { data: ana },
+      update_team_player: { data: ana },
       delete_player: { data: null },
       set_team_photo: { data: { ...team, photo_path: null } },
     },
@@ -116,9 +117,17 @@ function renderTeam() {
 }
 
 /** La misma pantalla en la consulta pública: `scope` es lo único que cambia. */
-function renderPublicTeam() {
+function renderPublicTeam(profileId: string | null = null) {
   return renderRoute(
-    { publicTeam: <TeamScreen teamId="team-1" scope="public" profileId={null} /> },
+    {
+      publicTeam: (
+        <TeamScreen
+          teamId="team-1"
+          scope={profileId ? 'panel' : 'public'}
+          profileId={profileId}
+        />
+      ),
+    },
     '/torneos/copa-primavera/equipos/team-1',
   )
 }
@@ -262,6 +271,18 @@ describe('página del equipo', () => {
     expect(screen.queryByRole('button', { name: 'Cambiar la foto del equipo' })).not.toBeInTheDocument()
   })
 
+  it('la ficha pública con sesión de organizador ofrece la edición', async () => {
+    mocks.client = teamClient('organizer')
+
+    renderPublicTeam('user-ana')
+
+    expect(await screen.findByRole('heading', { name: 'Tiburones' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Renombrar el equipo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cambiar la imagen del equipo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Agregar deportista' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Editar Ana' })).toBeInTheDocument()
+  })
+
   it('el organizador agrega un deportista al plantel desde el equipo', async () => {
     const client = teamClient('organizer')
     mocks.client = client
@@ -354,16 +375,37 @@ describe('página del equipo', () => {
     })
   })
 
-  it('el capitán no da de alta ni de baja deportistas', async () => {
-    mocks.client = teamClient('captain')
+  it('el capitán edita los datos del plantel pero no da de alta ni de baja', async () => {
+    const client = teamClient('captain')
+    mocks.client = client
 
     renderTeam()
 
     expect(await screen.findByRole('heading', { name: 'Tiburones' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Agregar deportista' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Editar Ana' })).not.toBeInTheDocument()
-    // El gorro y la foto siguen siendo del autoservicio del equipo.
+    // El gorro y la foto son del autoservicio; el lápiz abre la corrección del equipo.
     expect(await screen.findByLabelText('Gorro de Ana Gómez')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Editar Ana' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Ana Gómez' })
+    expect(within(dialog).queryByText('Eliminar del torneo')).not.toBeInTheDocument()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
+    const name = screen.getByLabelText('Nombre')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Ana María')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'update_team_player')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'update_team_player')?.args,
+    ).toMatchObject({
+      p_player_id: 'player-1',
+      p_first_name: 'Ana María',
+      p_category: 'Elite Femenina',
+    })
+    expect(client.rpcCalls.some((call) => call.name === 'update_player')).toBe(false)
   })
 
   it('un torneo terminado ya no se edita', async () => {

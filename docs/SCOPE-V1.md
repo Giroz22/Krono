@@ -222,8 +222,9 @@ Aprobado por el usuario. El organizador deja de ser el único que carga datos: e
 persona también, con reglas acotadas y verificadas en la base.
 
 - **Capitán y vicecapitán administran su equipo**, con cuenta vinculada a su fila del plantel:
-  nombre del equipo, foto y banner del equipo, y el número de gorro y la foto de sus jugadores.
-  **No** dan de alta ni de baja jugadores: eso sigue siendo de quien administra el torneo, y el
+  nombre del equipo, foto y banner del equipo, y **la información de sus jugadores** —nombre,
+  apellido, gorro, categoría, apodo y capitanías—. **No** dan de alta ni de baja jugadores, no los
+  mueven de equipo y no cambian su estado: eso sigue siendo de quien administra el torneo, y el
   organizador siempre conserva el control. El techo es el estado del torneo: un torneo `finished`
   ya no se edita.
 - **El delegado del equipo** existía en el modelo y no en la pantalla; con esta entrega entra en
@@ -252,8 +253,10 @@ persona también, con reglas acotadas y verificadas en la base.
   banner y 1024 px para una foto, recodificadas en JPEG hasta entrar en el límite del bucket
   (4 MB/2 MB). Un formato que el navegador no puede abrir (HEIC en algunos casos) se explica con
   una salida concreta, no con un error genérico.
-- **Página del equipo**: propia pantalla en el panel para quien participa de él, y pública de
-  solo lectura cuando el torneo es público.
+- **Página del equipo**: propia pantalla en el panel para quien participa de él, y pública cuando
+  el torneo es público. Sin sesión es de solo lectura; con sesión muestra los controles que la
+  base permite, también en la ficha pública, para no obligar a adivinar que el equipo se edita
+  entrando por el panel.
 - **Una sola lista de torneos**: el apartado *Torneos* del panel reúne los que la persona organiza,
   los que opera como staff y **aquellos en los que participa** (delegada, capitana, vice o
   jugadora), con su rol. Ver un equipo y no su torneo era una incoherencia del panel, no una regla.

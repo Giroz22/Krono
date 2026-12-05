@@ -9,6 +9,7 @@ import {
   createPlayer,
   playerErrorMessage,
   updatePlayer,
+  updateTeamPlayer,
   type Player,
   type PlayerInput,
   type PlayerStatus,
@@ -45,6 +46,8 @@ export function PlayerDialog({
   teams,
   canManage,
   busy,
+  mode,
+  allowDelete,
   onDelete,
   onSaved,
   onClose,
@@ -54,10 +57,15 @@ export function PlayerDialog({
   teams: Team[]
   canManage: boolean
   busy: boolean
+  /** `team` esconde la baja: el capitán, el vice y el delegado corrigen, no dan de baja. */
+  mode?: 'tournament' | 'team'
+  allowDelete?: boolean
   onDelete: () => void
   onSaved: () => void
   onClose: () => void
 }) {
+  const scope = mode ?? 'tournament'
+  const canDeletePlayer = allowDelete ?? true
   const [editing, setEditing] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const name = playerName(player)
@@ -69,6 +77,7 @@ export function PlayerDialog({
           tournamentId={tournamentId}
           teams={teams}
           player={player}
+          mode={scope}
           onDone={onSaved}
           onCancel={() => setEditing(false)}
         />
@@ -122,7 +131,7 @@ export function PlayerDialog({
                   <Pencil aria-hidden className="icon" size={16} />
                   Editar deportista
                 </button>
-                {confirmingDelete ? (
+                {!canDeletePlayer ? null : confirmingDelete ? (
                   <span className="flex items-center gap-3">
                     <button
                       type="button"
@@ -237,6 +246,7 @@ export function PlayerForm({
   tournamentId,
   teams,
   player,
+  mode = 'tournament',
   presetTeamId = null,
   onDone,
   onCancel,
@@ -244,10 +254,13 @@ export function PlayerForm({
   tournamentId: string
   teams: Team[]
   player?: Player
+  /** `team`: el equipo corrige datos; no mueve de equipo ni cambia el estado. */
+  mode?: 'tournament' | 'team'
   presetTeamId?: string | null
   onDone: () => void
   onCancel: () => void
 }) {
+  const [nickname, setNickname] = useState(player?.nickname ?? '')
   const [draft, setDraft] = useState<PlayerInput & { status: PlayerStatus }>({
     teamId: player?.team_id ?? presetTeamId ?? '',
     firstName: player?.first_name ?? '',
@@ -271,6 +284,17 @@ export function PlayerForm({
         capNumber: teamId ? draft.capNumber : null,
         isCaptain: teamId ? draft.isCaptain : false,
         isViceCaptain: teamId ? draft.isViceCaptain : false,
+      }
+      if (mode === 'team' && player) {
+        return updateTeamPlayer(player.id, {
+          firstName: draft.firstName,
+          lastName: draft.lastName,
+          capNumber: input.capNumber,
+          category: draft.category,
+          nickname,
+          isCaptain: input.isCaptain,
+          isViceCaptain: input.isViceCaptain,
+        })
       }
       return player
         ? updatePlayer(player.id, { ...input, status: draft.status })
@@ -300,24 +324,26 @@ export function PlayerForm({
       }}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField
-          label="Equipo"
-          value={draft.teamId ?? ''}
-          onChange={(value) =>
-            setDraft((current) => ({
-              ...current,
-              teamId: value,
-              // Al quedarse sin equipo, el gorro y las capitanías dejan de tener sentido.
-              capNumber: value ? current.capNumber : null,
-              isCaptain: value ? current.isCaptain : false,
-              isViceCaptain: value ? current.isViceCaptain : false,
-            }))
-          }
-          options={teams.map((team) => ({ value: team.id, label: team.name }))}
-          placeholder="Sin equipo"
-          hint="Se puede asignar más adelante, cuando los equipos estén definidos."
-          disabled={busy}
-        />
+        {mode === 'team' ? null : (
+          <SelectField
+            label="Equipo"
+            value={draft.teamId ?? ''}
+            onChange={(value) =>
+              setDraft((current) => ({
+                ...current,
+                teamId: value,
+                // Al quedarse sin equipo, el gorro y las capitanías dejan de tener sentido.
+                capNumber: value ? current.capNumber : null,
+                isCaptain: value ? current.isCaptain : false,
+                isViceCaptain: value ? current.isViceCaptain : false,
+              }))
+            }
+            options={teams.map((team) => ({ value: team.id, label: team.name }))}
+            placeholder="Sin equipo"
+            hint="Se puede asignar más adelante, cuando los equipos estén definidos."
+            disabled={busy}
+          />
+        )}
         <SelectField
           label="Categoría"
           value={draft.category}
@@ -357,7 +383,18 @@ export function PlayerForm({
           placeholder="Gómez"
           disabled={busy}
         />
-        {player ? (
+        {mode === 'team' ? (
+          <TextField
+            label="Apodo"
+            value={nickname}
+            onChange={setNickname}
+            placeholder="Pulpo"
+            maxLength={30}
+            hint="Opcional. No reemplaza el nombre del plantel."
+            disabled={busy}
+          />
+        ) : null}
+        {player && mode !== 'team' ? (
           <SelectField
             label="Estado"
             value={draft.status}

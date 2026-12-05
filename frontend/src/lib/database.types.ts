@@ -2094,6 +2094,31 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"update_team_player":
+{ Args: { "p_cap_number": number,"p_category": string,"p_first_name": string,"p_is_captain"?: boolean,"p_is_vice_captain"?: boolean,"p_last_name": string,"p_nickname": string,"p_player_id": string }; Returns: {
+              "banner_path": string | null,
+"cap_number": number | null,
+"category": string | null,
+"created_at": string,
+"first_name": string,
+"id": string,
+"is_captain": boolean,
+"is_vice_captain": boolean,
+"last_name": string | null,
+"nickname": string | null,
+"photo_path": string | null,
+"status": Database["public"]['Enums']["player_status"],
+"team_id": string | null,
+"tournament_id": string,
+"updated_at": string,
+"user_id": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "players"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "update_tournament":
 { Args: { "p_category": Database["public"]['Enums']["tournament_category"],"p_ends_on"?: string,"p_format": Database["public"]['Enums']["tournament_format"],"p_id": string,"p_name": string,"p_starts_on"?: string,"p_time_zone"?: string,"p_venue"?: string }; Returns: {
               "banner_path": string | null,

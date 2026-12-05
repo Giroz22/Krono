@@ -109,6 +109,42 @@ export async function updatePlayer(
   return data
 }
 
+/**
+ * Corrección desde el equipo: nombre, apellido, gorro, categoría, apodo y capitanías.
+ *
+ * Es la puerta del capitán, el vice y el delegado (y también del torneo). No mueve de equipo ni
+ * cambia el estado: eso sigue siendo de quien administra el torneo (`update_player`).
+ */
+export type TeamPlayerInput = {
+  firstName: string
+  lastName: string
+  capNumber: number | null
+  category: string
+  nickname: string
+  isCaptain: boolean
+  isViceCaptain: boolean
+}
+
+export async function updateTeamPlayer(
+  playerId: string,
+  input: TeamPlayerInput,
+): Promise<Player> {
+  const { data, error } = await getSupabase().rpc('update_team_player', {
+    p_player_id: playerId,
+    p_first_name: input.firstName.trim(),
+    p_last_name: input.lastName.trim(),
+    // Los tipos generados no reflejan el null del argumento integer; PostgREST lo envía igual.
+    p_cap_number: input.capNumber as number,
+    p_category: input.category.trim(),
+    p_nickname: input.nickname.trim(),
+    p_is_captain: input.isCaptain,
+    p_is_vice_captain: input.isViceCaptain,
+  })
+  if (error) throw error
+  if (!data) throw new Error('update_team_player_no_row')
+  return data
+}
+
 export async function deletePlayer(playerId: string): Promise<void> {
   const { error } = await getSupabase().rpc('delete_player', { p_player_id: playerId })
   if (error) throw error

@@ -511,7 +511,7 @@ export function TeamScreen({
                       Foto
                     </th>
                   ) : null}
-                  {managesRoster ? (
+                  {editable ? (
                     <th scope="col" className="w-16 cell-end">
                       Editar
                     </th>
@@ -599,7 +599,7 @@ export function TeamScreen({
                           </span>
                         </td>
                       ) : null}
-                      {managesRoster ? (
+                      {editable ? (
                         <td data-label="Editar" className="cell-end">
                           <button
                             type="button"
@@ -624,12 +624,14 @@ export function TeamScreen({
         )}
       </section>
 
-      {openPlayer && managesRoster ? (
+      {openPlayer && editable ? (
         <PlayerDialog
           tournamentId={data.tournament_id}
           player={openPlayer}
-          teams={teams.data ?? []}
+          teams={teams.data ?? (team.data ? [team.data] : [])}
           canManage
+          mode={managesRoster ? 'tournament' : 'team'}
+          allowDelete={managesRoster}
           busy={removePlayer.isPending}
           onDelete={() => removePlayer.mutate(openPlayer.id)}
           onSaved={() => {
