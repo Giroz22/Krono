@@ -31,6 +31,7 @@ import {
   customGroupsQuery,
   matchTag,
   matchesQuery,
+  resolveBracket,
   saveMatchPositions,
   swapMatchTeams,
   updateCustomGroup,
@@ -133,6 +134,9 @@ export function TournamentFixture({
   const notice = useFeedback()
 
   const boardRef = useRef<HTMLDivElement>(null)
+  // La puerta de resolución se llama una vez por montaje: abrir el fixture no puede disparar un
+  // bucle de escrituras cuando la consulta se invalida.
+  const bracketResolved = useRef(false)
   const [offset, setOffset] = useState<Point>({ x: 0, y: 0 })
   // El desplazamiento se lee desde un ref dentro del arrastre: si dependiera del estado, cada
   // movimiento volvería a montar los listeners y el gesto se cortaría en el primer píxel.
@@ -151,6 +155,27 @@ export function TournamentFixture({
   const [editingGroup, setEditingGroup] = useState<{ group: CustomGroup | null } | null>(null)
 
   const list = matches.data ?? []
+  /**
+   * El cuadro se resuelve al terminar un partido, pero un partido que el reloj cerró mientras nadie
+   * tocaba la mesa deja la fila en `running`: la ficha ya lo muestra terminado y el cuadro no. Al
+   * abrir el fixture con permiso de administración se materializa ese cierre y se vuelve a resolver.
+   * Es idempotente y no sobreescribe equipos elegidos a mano; si falla, el mapa sigue siendo de
+   * lectura y el próximo resultado resuelve.
+   */
+  useEffect(() => {
+    if (!customizable || !canManage || !matches.isSuccess || list.length === 0) return
+    if (bracketResolved.current) return
+    bracketResolved.current = true
+
+    void resolveBracket(tournamentId)
+      .then(() => {
+        void queryClient.invalidateQueries({ queryKey: matchesQuery(tournamentId).queryKey })
+        void queryClient.invalidateQueries({ queryKey: ['panel', 'match-overview', tournamentId] })
+      })
+      .catch(() => {
+        /* El cuadro se resuelve en el próximo resultado; abrir el mapa no debe fallar por esto. */
+      })
+  }, [canManage, customizable, list.length, matches.isSuccess, queryClient, tournamentId])
   const groups = groupsQuery.data ?? []
   const names = useMemo(
     () => new Map((teams.data ?? []).map((team) => [team.id, team.name])),

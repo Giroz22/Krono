@@ -287,6 +287,22 @@ export async function deleteCustomMatch(matchId: string): Promise<void> {
 }
 
 /**
+ * Materializa los cierres que el reloj ya determinó y vuelve a resolver el cuadro personalizado.
+ *
+ * El cuadro se resuelve solo cuando termina un partido, pero un partido que el reloj cerró mientras
+ * nadie tocaba la mesa deja la fila en `running`: la ficha ya lo muestra terminado y el cuadro no.
+ * Abrir el fixture con permiso de administración llama a esta puerta; es idempotente y no cambia
+ * equipos elegidos a mano. Devuelve cuántos lados completó.
+ */
+export async function resolveBracket(tournamentId: string): Promise<number> {
+  const { data, error } = await getSupabase().rpc('resolve_bracket', {
+    p_tournament_id: tournamentId,
+  })
+  if (error) throw error
+  return data ?? 0
+}
+
+/**
  * Traducción de los rechazos de las tres RPCs del cuadro personalizado. Nunca se muestra el código.
  *
  * Los invariantes que importan están acá porque son la respuesta a una pregunta real: *¿por qué no

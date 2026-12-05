@@ -366,6 +366,12 @@ Contrato de implementación (5/12):
   sortea). Corregir un lado ya resuelto es vaciarlo desde el canva y pedir la resolución de nuevo.
   La tabla de posiciones de la pantalla sigue siendo la general: la del agrupador se calcula para
   resolver el cuadro, no se muestra aparte.
+  - **El cierre lo dice el reloj, no la fila** (defecto de producción, 5/12): un partido que cumplió su
+    tiempo puede quedar guardado como `running` si nadie de la mesa lo volvió a tocar. El cuadro lo
+    cuenta como terminado igual, porque usa el reloj efectivo como la ficha y la tabla. Al abrir el
+    fixture con permiso de administración se materializa ese cierre (`settle_match_clock`) y se vuelve
+    a resolver: el mapa no queda con clasificados viejos. Un empate o un puesto que los criterios no
+    separan siguen sin inventarse.
 
 ## Preguntas abiertas
 

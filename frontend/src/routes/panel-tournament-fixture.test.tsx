@@ -508,6 +508,23 @@ describe('fixture personalizado', () => {
     mocks.client = null
   })
 
+  it('al abrir el mapa materializa los cierres y vuelve a resolver el cuadro', async () => {
+    // Un partido que el reloj cerró sin que la mesa lo tocara deja la fila en running: abrir el
+    // fixture vuelve a resolver para que el mapa no quede con los clasificados viejos.
+    const client = customClient('owner', { resolve_bracket: { data: 2 } })
+    mocks.client = client
+
+    renderDetail()
+    await openMap()
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'resolve_bracket')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'resolve_bracket')?.args).toEqual({
+      p_tournament_id: 't1',
+    })
+  })
+
   it('el nodo muestra el nombre del cruce y cuándo y dónde se juega', async () => {
     renderDetail()
 
