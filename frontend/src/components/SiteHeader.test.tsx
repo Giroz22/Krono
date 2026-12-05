@@ -135,9 +135,11 @@ describe('SiteHeader', () => {
     await mountHeader()
 
     const trigger = accountTrigger()
-    await userEvent.click(trigger)
+    trigger.focus()
+    await userEvent.keyboard('{Enter}')
 
-    // Al abrir, el foco entra en el primer elemento: la fila de apariencia.
+    // Con el teclado, al abrir el foco entra en el primer elemento: la fila de apariencia. Con un
+    // toque no se mueve, para no armar la trampa de foco de iOS.
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Noche' })).toHaveFocus()
     })
@@ -165,7 +167,8 @@ describe('SiteHeader', () => {
     mocks.session = { status: 'authenticated', user }
     await mountHeader()
 
-    await userEvent.click(accountTrigger())
+    accountTrigger().focus()
+    await userEvent.keyboard('{Enter}')
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Noche' })).toHaveFocus()
     })

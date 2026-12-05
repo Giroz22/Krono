@@ -140,6 +140,70 @@ describe('menú de cuenta del riel', () => {
   })
 })
 
+describe('el menú responde al primer toque', () => {
+  beforeEach(() => {
+    mocks.session = session
+    mocks.client = menuClient()
+    mocks.signOut = vi.fn()
+  })
+
+  afterEach(() => {
+    cleanup()
+    mocks.client = null
+  })
+
+  /**
+   * Reproduce el gesto de iOS: `pointerdown` adentro y después el foco a ninguna parte, porque
+   * Safari no le da el foco al elemento que se toca. Era justo lo que desmontaba el menú antes de
+   * que el `click` llegara al ítem, así que el primer toque no hacía nada.
+   */
+  function tapWithoutFocus(element: HTMLElement) {
+    element.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    ;(document.activeElement as HTMLElement | null)?.blur()
+  }
+
+  it('abrir con un toque no mueve el foco adentro del menú', async () => {
+    renderSiteMenu()
+
+    await userEvent.click(await waitFor(() => accountTrigger()))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    expect(document.querySelector('.account-menu')?.contains(document.activeElement)).toBe(false)
+  })
+
+  it('un toque en Salir cierra la sesión en el primer intento', async () => {
+    renderSiteMenu()
+
+    await userEvent.click(await waitFor(() => accountTrigger()))
+    const salir = await screen.findByRole('button', { name: 'Salir' })
+
+    tapWithoutFocus(salir)
+    // El toque no desmonta el menú: el `click` todavía tiene dónde caer.
+    expect(screen.getByRole('button', { name: 'Salir' })).toBeInTheDocument()
+
+    await userEvent.click(salir)
+    expect(mocks.signOut).toHaveBeenCalledTimes(1)
+  })
+
+  it('con teclado el foco entra en el menú y salir de él lo cierra', async () => {
+    renderSiteMenu()
+
+    const trigger = await waitFor(() => accountTrigger())
+    trigger.focus()
+    await userEvent.keyboard('{Enter}')
+
+    // Quien abrió con Enter no vuelve a tabular a ciegas: el foco ya está en el primer ítem.
+    await waitFor(() => {
+      expect(document.querySelector('.account-menu')?.contains(document.activeElement)).toBe(true)
+    })
+
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await waitFor(() => {
+      expect(document.querySelector('.account-menu')).toBeNull()
+    })
+  })
+})
+
 describe('menú de cuenta del encabezado', () => {
   beforeEach(() => {
     mocks.session = session

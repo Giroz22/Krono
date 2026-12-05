@@ -25,6 +25,12 @@ export function PublicTournamentsMenu() {
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  /**
+   * Con qué se abrió y con qué se está navegando. El teclado pierde el foco al salir del menú, y
+   * eso lo cierra; un toque no pierde nada, así que no puede cerrarlo (ver `handleBlur`).
+   */
+  const openedByKeyboard = useRef(false)
+  const lastInput = useRef<'keyboard' | 'pointer'>('pointer')
   const menuId = `tournament-menu-${useId()}`
   const currentSlug = useCurrentTournamentSlug()
 
@@ -42,13 +48,18 @@ export function PublicTournamentsMenu() {
   useEffect(() => {
     if (!open) return
 
-    const frame = requestAnimationFrame(() => items()[0]?.focus())
+    // El foco entra en el primer destino **solo si se abrió con el teclado**. Con un toque no se
+    // mueve: en iOS el foco puesto adentro es el que se pierde al tocar un enlace, y perderlo
+    // cerraba la lista antes de que se despachara el `click` (ver `handleBlur`).
+    const frame = openedByKeyboard.current ? requestAnimationFrame(() => items()[0]?.focus()) : 0
 
     function onPointerDown(event: PointerEvent) {
+      lastInput.current = 'pointer'
       if (root.current && !root.current.contains(event.target as Node)) setOpen(false)
     }
 
     function onKeyDown(event: globalThis.KeyboardEvent) {
+      lastInput.current = 'keyboard'
       if (event.key !== 'Escape') return
       event.stopPropagation()
       close({ toTrigger: true })
@@ -82,8 +93,15 @@ export function PublicTournamentsMenu() {
     nodes[next]?.focus()
   }
 
+  /**
+   * El menú se cierra cuando el foco sale **con el teclado**.
+   *
+   * Un toque no cierra por acá: Safari en iOS no le da el foco al elemento que se toca, así que al
+   * tocar un torneo el foco se iba a `body` y este handler desmontaba la lista antes del `click`.
+   * Con un toque cierra el `pointerdown` de afuera, el disparador o el propio enlace.
+   */
   function handleBlur(event: FocusEvent<HTMLDivElement>) {
-    if (!open) return
+    if (!open || lastInput.current !== 'keyboard') return
     const next = event.relatedTarget as Node | null
     if (next && root.current?.contains(next)) return
     close()
@@ -98,7 +116,13 @@ export function PublicTournamentsMenu() {
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={(event) => {
+          // `detail === 0` es una activación por teclado: Enter o Espacio, sin puntero.
+          openedByKeyboard.current = event.detail === 0
+          lastInput.current = event.detail === 0 ? 'keyboard' : 'pointer'
+          if (open) close()
+          else setOpen(true)
+        }}
       >
         <Trophy aria-hidden className="icon" size={16} />
         <span className="site-nav__label">Torneos</span>

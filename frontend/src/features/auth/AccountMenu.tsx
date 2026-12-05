@@ -51,6 +51,12 @@ export function AccountMenu({
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLUListElement>(null)
+  /**
+   * Con qué se abrió y con qué se está navegando. El teclado pierde el foco al salir del menú, y
+   * eso lo cierra; un toque no pierde nada, así que no puede cerrarlo (ver `handleBlur`).
+   */
+  const openedByKeyboard = useRef(false)
+  const lastInput = useRef<'keyboard' | 'pointer'>('pointer')
   const menuId = `account-menu-${useId()}`
   const signedIn = Boolean(user)
   const access = usePlatformAdminFlag(signedIn ? user!.id : null)
@@ -69,16 +75,21 @@ export function AccountMenu({
   useEffect(() => {
     if (!open) return
 
-    // El foco entra en el primer elemento: quien abrió con el teclado no vuelve a tabular a ciegas.
-    const frame = requestAnimationFrame(() => itemNodes()[0]?.focus())
+    // El foco entra en el primer elemento **solo si se abrió con el teclado**: quien llegó con Enter
+    // no vuelve a tabular a ciegas. Con un toque no se mueve. En iOS, Safari no le da el foco al
+    // `<button>` que se toca, así que el foco puesto adentro es justo el que se pierde al tocar un
+    // ítem, y perderlo cerraba el menú antes de que se despachara el `click`.
+    const frame = openedByKeyboard.current ? requestAnimationFrame(() => itemNodes()[0]?.focus()) : 0
 
     function onPointerDown(event: PointerEvent) {
+      lastInput.current = 'pointer'
       if (root.current && !root.current.contains(event.target as Node)) setOpen(false)
     }
 
     // Escape cierra desde cualquier lugar: con el foco dentro del menú, o después de tabular hacia
     // el contenido, que es justo el momento en que quedaría abierto sin que nadie lo mire.
     function onKeyDown(event: globalThis.KeyboardEvent) {
+      lastInput.current = 'keyboard'
       if (event.key !== 'Escape') return
       event.stopPropagation()
       close({ toTrigger: true })
@@ -114,11 +125,16 @@ export function AccountMenu({
   }
 
   /**
-   * Si el foco sale del componente —Tab hacia el contenido, o un clic en otra parte— el menú se
-   * cierra. Un desplegable abierto sobre una pantalla que la persona ya dejó de mirar es ruido.
+   * Si el foco sale del componente **con el teclado** —Tab hacia el contenido— el menú se cierra: un
+   * desplegable abierto sobre una pantalla que la persona ya dejó de mirar es ruido.
+   *
+   * Un toque no cierra por acá, y esa es la corrección: Safari en iOS no le da el foco al elemento
+   * que se toca, así que al tocar *Salir* el foco se iba a `body`, este handler desmontaba el menú y
+   * el `click` nunca encontraba el botón —el primer toque no hacía nada—. Con un toque ahora cierra
+   * el `pointerdown` de afuera, el disparador o el propio ítem, que son los que saben qué hacer.
    */
   function handleBlur(event: FocusEvent<HTMLDivElement>) {
-    if (!open) return
+    if (!open || lastInput.current !== 'keyboard') return
     const next = event.relatedTarget as Node | null
     if (next && root.current?.contains(next)) return
     close()
@@ -134,7 +150,13 @@ export function AccountMenu({
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={signedIn ? `${name}, menú de cuenta` : 'Tu cuenta, menú de acceso'}
-        onClick={() => (open ? close() : setOpen(true))}
+        onClick={(event) => {
+          // `detail === 0` es una activación por teclado: Enter o Espacio, sin puntero.
+          openedByKeyboard.current = event.detail === 0
+          lastInput.current = event.detail === 0 ? 'keyboard' : 'pointer'
+          if (open) close()
+          else setOpen(true)
+        }}
       >
         {signedIn ? (
           <Avatar name={name} path={user!.avatarPath} size={32} />

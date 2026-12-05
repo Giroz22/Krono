@@ -94,4 +94,22 @@ describe('navegación de torneos públicos', () => {
       expect(screen.getByText('Todavía no hay torneos publicados.')).toBeInTheDocument()
     })
   })
+
+  it('el primer toque en un torneo navega aunque el enlace no reciba el foco', async () => {
+    const { router } = renderMenu([published])
+    const user = await openMenu()
+    const link = await screen.findByRole('link', { name: /Copa Primavera/ })
+
+    // Gesto de iOS: `pointerdown` adentro y el foco se va a ninguna parte, porque Safari no le da
+    // el foco al enlace que se toca. Antes eso desmontaba la lista y el toque no navegaba.
+    link.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(screen.getByRole('link', { name: /Copa Primavera/ })).toBeInTheDocument()
+
+    await user.click(link)
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/torneos/copa-primavera')
+    })
+  })
 })
