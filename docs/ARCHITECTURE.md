@@ -148,9 +148,11 @@ seguridad es RLS, y una política faltante es una fuga de datos, no un detalle.
 - El dueño del torneo administra su torneo; el staff escribe solo donde su rol lo permite
   (`scorer` resultados y sanciones, `registrar` equipos y planteles).
 - El delegado edita el plantel de su propio equipo, y solo mientras el torneo no esté cerrado.
-- La autenticación se resuelve con Supabase Auth en dos vías: email y contraseña, y Google OAuth.
-  Un usuario que entra por Google obtiene el mismo perfil que por email: la identidad vive en
-  `auth.users` y `profiles` la extiende.
+- La autenticación se resuelve con Supabase Auth con email y contraseña. Google OAuth está
+  **pendiente**: el proveedor no está habilitado en el proyecto y el frontend no muestra la opción
+  (decisión del usuario, 5/12). Cuando se habilite —credenciales en Google Cloud y el proveedor en
+  Supabase— la identidad se une por el email verificado y el perfil lo sigue creando el trigger
+  `on_auth_user_created`: la identidad vive en `auth.users` y `profiles` la extiende.
 - Las políticas se apoyan en funciones auxiliares (`app.is_tournament_admin(tournament_id)`,
   `app.can_score(tournament_id)`, `app.is_platform_admin()`) para que la regla exista en un solo
   lugar.

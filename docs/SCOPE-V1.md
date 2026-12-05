@@ -166,8 +166,10 @@ puntos) no se inventa: se agrega como decisión de producto explícita.
 
 ### 8. Cuenta y permisos
 
-- Autenticación con **Supabase Auth**, con dos vías habilitadas: **email y contraseña** y
-  **Google OAuth**. Un mismo usuario puede usar cualquiera de las dos; la cuenta es una sola.
+- Autenticación con **Supabase Auth**, con **email y contraseña** como única vía habilitada.
+  **Google OAuth queda pendiente** (decisión del usuario, 5/12): el proveedor no está configurado
+  y la opción **no se muestra** en la interfaz, para no ofrecer una puerta que no abre. Cuando se
+  habilite, la identidad se une a la misma cuenta por el email verificado.
 - Alcance de permisos por torneo: dueño, staff (anotador, registrador), delegado de equipo,
   público anónimo.
 - La autorización se hace cumplir en la base de datos con RLS, no solo en la interfaz: la clave
@@ -333,7 +335,7 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
   (ver [`ARCHITECTURE.md`](ARCHITECTURE.md)). No hay servidor propio en la v1.
 - Cualquier persona registrada puede crear un torneo.
 - La inscripción de equipos tiene autoservicio desde la página **y** carga por el organizador.
-- Auth con Supabase: email y contraseña **y** Google.
+- Auth con Supabase: email y contraseña (Google OAuth pendiente, fuera de la v1).
 - Los criterios de desempate de la tabla son configurables por torneo, en orden de prioridad.
 - Existe un rol de **administrador de plataforma**, separado de los permisos por torneo. Vive en
   `platform_admins` (con quién lo otorgó y cuándo), y todas sus facultades pasan por RLS o RPC

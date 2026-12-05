@@ -49,14 +49,14 @@ describe('clasificación de errores de Auth', () => {
     expect(classifyAuthError({ message: 'email rate limit exceeded' }).kind).toBe('rate_limit')
   })
 
-  it('reconoce el proveedor sin habilitar sin volcar el error de Supabase', () => {
+  it('no filtra el texto técnico de un proveedor apagado', () => {
     const failure = classifyAuthError({
       status: 400,
       message: 'Unsupported provider: provider is not enabled',
     })
 
-    expect(failure.kind).toBe('provider_unavailable')
-    expect(failure.message).toBe('Google todavía no está disponible en este entorno.')
+    // Sin OAuth habilitado, este error no puede llegar a la persona: si llegara, no se muestra
+    // el texto de Supabase.
     expect(failure.message).not.toMatch(/provider|Supabase/i)
   })
 

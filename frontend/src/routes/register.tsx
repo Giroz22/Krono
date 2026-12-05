@@ -25,7 +25,7 @@ export function RegisterPage() {
       deck={
         <>
           Con una cuenta creás torneos, cargás resultados, inscribís equipos y administrás
-          planteles. La cuenta es una sola, con email, contraseña o Google.
+          planteles. La cuenta es una sola, con email y contraseña.
         </>
       }
     >

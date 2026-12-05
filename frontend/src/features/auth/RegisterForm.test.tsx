@@ -8,7 +8,6 @@ const auth = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
   signUp: vi.fn(),
   resend: vi.fn(),
-  signInWithOAuth: vi.fn(),
 }))
 
 vi.mock('@/lib/supabase', () => ({
@@ -148,19 +147,9 @@ describe('RegisterForm', () => {
     expect(auth.resend).toHaveBeenCalledTimes(1)
   })
 
-  it('avisa que Google no está disponible en este entorno', async () => {
-    auth.signInWithOAuth.mockResolvedValue({
-      data: { provider: 'google', url: 'http://127.0.0.1:54321/auth/v1/authorize?provider=google' },
-      error: null,
-    })
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, type: 'basic', status: 400 }))
-    const user = userEvent.setup()
+  it('no ofrece Google mientras el proveedor no esté habilitado', async () => {
     renderWithRouter(<RegisterForm redirect="/" />, '/register')
 
-    await user.click(await screen.findByRole('button', { name: 'Continuar con Google' }))
-
-    expect(
-      await screen.findByText('Google todavía no está disponible en este entorno.'),
-    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Google/i })).toBeNull()
   })
 })

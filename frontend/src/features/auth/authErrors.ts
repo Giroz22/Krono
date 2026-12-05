@@ -12,7 +12,6 @@ export type AuthFailureKind =
   | 'email_not_confirmed'
   | 'rate_limit'
   | 'network'
-  | 'provider_unavailable'
   | 'signup_disabled'
   | 'weak_password'
   | 'same_password'
@@ -30,7 +29,6 @@ export const AUTH_MESSAGES = {
   rateLimit: 'Demasiados intentos seguidos. Esperá unos minutos antes de volver a probar.',
   mailRateLimit: 'El servidor no envía más correos a esta dirección por ahora. Esperá una hora.',
   network: 'No pudimos conectar con el servidor. Revisá tu conexión e intentá de nuevo.',
-  providerUnavailable: 'Google todavía no está disponible en este entorno.',
   resendUnavailable: 'No pudimos reenviar el correo. Volvé a intentar en unos minutos.',
   signupDisabled: 'El registro está cerrado en este entorno.',
   weakPassword: 'La contraseña no cumple el mínimo del servidor. Probá con una más larga.',
@@ -81,10 +79,6 @@ export function classifyAuthError(error: unknown): AuthFailure {
 
   if (code === 'email_not_confirmed' || /email not confirmed/i.test(text)) {
     return { kind: 'email_not_confirmed', message: AUTH_MESSAGES.emailNotConfirmed }
-  }
-
-  if (/provider is not enabled|unsupported provider/i.test(text)) {
-    return { kind: 'provider_unavailable', message: AUTH_MESSAGES.providerUnavailable }
   }
 
   if (

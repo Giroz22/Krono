@@ -2,12 +2,12 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { getSupabase } from '@/lib/supabase'
 import { AUTH_MESSAGES, classifyAuthError, type AuthFailure } from './authErrors'
-import { resendConfirmationEmail, startGoogleSignIn } from './actions'
+import { resendConfirmationEmail } from './actions'
 import { AuthAlert } from './AuthAlert'
 import { TextField } from '@/components/FormField'
 import { emailError, passwordError } from './validation'
 
-type Pending = 'password' | 'google' | 'resend' | null
+type Pending = 'password' | 'resend' | null
 
 export function LoginForm({ redirect }: { redirect: string }) {
   const [email, setEmail] = useState('')
@@ -75,18 +75,6 @@ export function LoginForm({ redirect }: { redirect: string }) {
       return
     }
     setResendFeedback('Te enviamos otro correo de confirmación.')
-  }
-
-  async function handleGoogle() {
-    setFailure(null)
-    setResendFeedback(null)
-    setPending('google')
-    const result = await startGoogleSignIn()
-    // Sin error, el navegador ya está saliendo hacia Google y el botón queda ocupado.
-    if (!result.error) return
-    setPending(null)
-    setFailure({ kind: 'provider_unavailable', message: result.error })
-    focusAlert()
   }
 
   return (
@@ -159,18 +147,6 @@ export function LoginForm({ redirect }: { redirect: string }) {
           {pending === 'password' ? 'Verificando credenciales' : ''}
         </span>
       </form>
-
-      <hr className="rule mt-6" />
-
-      <button
-        type="button"
-        className="control-quiet mt-6 w-full"
-        onClick={handleGoogle}
-        disabled={pending !== null}
-        aria-busy={pending === 'google'}
-      >
-        {pending === 'google' ? 'Abriendo Google…' : 'Continuar con Google'}
-      </button>
 
       <p className="mt-6 text-center text-sm text-frost-dim">
         ¿Todavía no tenés cuenta?{' '}

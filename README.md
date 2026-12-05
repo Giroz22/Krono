@@ -37,7 +37,8 @@ vive en la base de datos y se expone por RPC. El detalle y el porqué están en
 | MCP | `.pi/mcp.json`, servidor hospedado, solo backend |
 | Deploy | GitHub Actions → Pages, verde |
 
-Pendiente de la fase: proveedor de Google en Supabase Auth (requiere credenciales de Google Cloud).
+Pendiente: proveedor de Google en Supabase Auth (requiere credenciales de Google Cloud). Mientras
+no esté configurado, la opción **no se muestra** en la interfaz.
 
 ## MCP de Supabase
 
@@ -156,7 +157,8 @@ Pages vía GitHub Actions, con Supabase como backend; el workflow todavía no ex
 - Stack: React en GitHub Pages con Supabase como backend.
 - Cualquier persona registrada puede crear un torneo.
 - Inscripción de equipos por autoservicio del delegado **y** por carga del organizador.
-- Auth con email y contraseña **y** Google, sobre Supabase Auth.
+- Auth con email y contraseña sobre Supabase Auth. Google OAuth está pendiente y no se ofrece en
+  la interfaz.
 - Criterios de desempate configurables por torneo, en orden de prioridad.
 - Reglas de resultado de un partido configurables por etapa: empate válido, alargue, gol de oro.
 - La operación de partido en vivo queda para una fase posterior.

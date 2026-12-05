@@ -17,7 +17,7 @@ datos y autenticación. No hay servidor propio: GitHub Pages solo sirve archivos
 | Capa | Tecnología |
 | --- | --- |
 | Frontend | React 19 · TypeScript · Vite · Tailwind CSS v4 · TanStack Router/Query |
-| Autenticación | Supabase Auth — email y contraseña, y Google OAuth |
+| Autenticación | Supabase Auth — email y contraseña (Google OAuth pendiente) |
 | Base de datos | Supabase Postgres (con RLS) |
 | Lógica de dominio | Funciones Postgres expuestas por RPC + Edge Functions cuando hace falta secreto |
 | Hosting | GitHub Pages (build estático) |

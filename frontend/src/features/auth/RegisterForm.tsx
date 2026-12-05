@@ -8,7 +8,7 @@ import {
   isExistingAccountError,
   type AuthFailure,
 } from './authErrors'
-import { absoluteHomeUrl, resendConfirmationEmail, startGoogleSignIn } from './actions'
+import { absoluteHomeUrl, resendConfirmationEmail } from './actions'
 import { AuthAlert } from './AuthAlert'
 import { TextField } from '@/components/FormField'
 import {
@@ -19,7 +19,7 @@ import {
   repeatPasswordError,
 } from './validation'
 
-type Pending = 'signup' | 'google' | 'resend' | null
+type Pending = 'signup' | 'resend' | null
 
 export function RegisterForm({ redirect }: { redirect: string }) {
   const [name, setName] = useState('')
@@ -124,17 +124,6 @@ export function RegisterForm({ redirect }: { redirect: string }) {
       return
     }
     setResendFeedback('Te enviamos otro correo de confirmación.')
-  }
-
-  async function handleGoogle() {
-    setFailure(null)
-    setResendFeedback(null)
-    setPending('google')
-    const result = await startGoogleSignIn()
-    if (!result.error) return
-    setPending(null)
-    setFailure({ kind: 'provider_unavailable', message: result.error })
-    focusAlert()
   }
 
   if (sentTo) {
@@ -260,18 +249,6 @@ export function RegisterForm({ redirect }: { redirect: string }) {
           {pending === 'signup' ? 'Creando la cuenta' : ''}
         </span>
       </form>
-
-      <hr className="rule mt-6" />
-
-      <button
-        type="button"
-        className="control-quiet mt-6 w-full"
-        onClick={handleGoogle}
-        disabled={pending !== null}
-        aria-busy={pending === 'google'}
-      >
-        {pending === 'google' ? 'Abriendo Google…' : 'Continuar con Google'}
-      </button>
 
       <p className="mt-6 text-center text-sm text-frost-dim">
         ¿Ya tenés cuenta?{' '}
