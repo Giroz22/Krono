@@ -69,7 +69,7 @@ export function TournamentTeams({
 
   return (
     <section aria-labelledby="torneo-equipos" className="mt-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="torneo-equipos" className="label flex items-center gap-2">
           <Users aria-hidden className="icon" size={14} />
           Equipos
@@ -82,15 +82,14 @@ export function TournamentTeams({
         {canManage && !adding ? (
           <button
             type="button"
-            className="icon-action"
-            aria-label="Agregar equipo"
-            title="Agregar equipo"
+            className="control"
             onClick={() => {
               setAdding(true)
               requestAnimationFrame(() => nameRef.current?.focus())
             }}
           >
-            <Plus aria-hidden className="icon" size={16} />
+            <Plus aria-hidden className="icon" size={14} />
+            Agregar equipo
           </button>
         ) : null}
       </div>
