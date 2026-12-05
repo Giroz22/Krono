@@ -55,6 +55,7 @@ y se vincula con `pnpm --filter`.
 | `pnpm db:push` | Aplica las migraciones pendientes al Supabase **hospedado** (producción) |
 | `pnpm schema:check` | Compara lo que el frontend usa contra el Supabase hospedado; falla si falta algo |
 | `pnpm db:demo` | Carga cuentas, torneos y equipos sintéticos para mirar la plataforma con datos |
+| `pnpm roles:check` | Recorre las cuentas del demo (una por rol, más el anónimo) contra la base y falla si algún rol puede de más o de menos. Requiere `pnpm db:demo` |
 | `pnpm dev` | SPA en <http://localhost:5173> |
 | `pnpm build` | Build de producción |
 
@@ -135,6 +136,9 @@ las features `database,docs`.
 - Frontend: `pnpm --filter @krono/frontend typecheck` y `test` en verde, y verificación visual en
   navegador real (no basta con "compila"): captura a 1440 y 390 de cada superficie tocada.
 - Un cambio sin validación ejecutada se reporta como no verificado, nunca como terminado.
+- Permisos: `pnpm roles:check` compara 18 acciones por cada cuenta del demo (180 comprobaciones)
+  contra la regla aprobada y sale con código 1 si un rol puede de más o de menos. Después de
+  correrlo hay que reponer el demo (`pnpm db:reset && pnpm db:demo`): arranca y pausa partidos.
 
 ## Memoria
 

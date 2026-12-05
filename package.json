@@ -5,15 +5,16 @@
   "scripts": {
     "browser": "bash scripts/open-browser.sh",
     "build": "pnpm --filter @krono/frontend build",
+    "db:demo": "bash scripts/load-demo-data.sh",
+    "db:push": "pnpm --filter @krono/backend exec supabase db push --remote",
     "db:reset": "pnpm --filter @krono/backend db:reset",
     "db:start": "pnpm --filter @krono/backend db:start",
     "db:stop": "pnpm --filter @krono/backend db:stop",
     "db:test": "pnpm --filter @krono/backend db:test",
-    "db:demo": "bash scripts/load-demo-data.sh",
-    "db:push": "pnpm --filter @krono/backend exec supabase db push --remote",
     "db:types": "pnpm --filter @krono/backend db:types",
     "dev": "pnpm --filter @krono/frontend dev",
     "lint": "pnpm -r lint",
+    "roles:check": "node scripts/check-role-permissions.mjs",
     "schema:check": "node scripts/check-schema-contract.mjs",
     "setup": "pnpm install && pnpm db:start && pnpm db:reset && pnpm db:types",
     "test": "pnpm -r test"
