@@ -487,8 +487,17 @@ export function TournamentFixture({
   }
 
   /** Cómo se nombra el cruce del que sale un lado: `#4` si está numerado, si no su fecha. */
+  /**
+   * Cómo se nombra el cruce del que sale un lado: el número estable y, si tiene, su nombre.
+   *
+   * «Ganador #3» ubica el partido; «Ganador #3 · Semifinal 1» lo nombra. En un cuadro con varias
+   * semifinales el número solo no alcanza para saber cuál es sin abrirla.
+   */
   function sourceTag(source: Match): string {
-    return source.phase === 'custom' ? matchTag(source) : shortName(source)
+    if (source.phase !== 'custom') return shortName(source)
+    const tag = matchTag(source)
+    const title = source.title?.trim()
+    return title && title !== tag ? `${tag} · ${title}` : tag
   }
 
   /**

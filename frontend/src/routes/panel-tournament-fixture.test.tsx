@@ -685,6 +685,43 @@ describe('fixture personalizado', () => {
     expect(within(card).getByText('Piscina 1')).toBeInTheDocument()
   })
 
+  it('el origen de un lado lleva el número y el nombre del cruce', async () => {
+    const sourced = [
+      match({
+        id: 'c1',
+        phase: 'custom',
+        round: 1,
+        slot: 1,
+        group_name: null,
+        custom_number: 1,
+        title: 'Semifinal 1',
+        home_team_id: 'team-1',
+        away_team_id: 'team-2',
+        position_x: 360,
+        position_y: 40,
+      }),
+      match({
+        id: 'c2',
+        phase: 'custom',
+        round: 2,
+        slot: 1,
+        group_name: null,
+        custom_number: 2,
+        title: 'Final',
+        home_source_match_id: 'c1',
+        position_x: 640,
+        position_y: 40,
+      }),
+    ]
+    mocks.client = customClient('owner', {}, sourced)
+
+    renderDetail()
+
+    const map = await openMap()
+    // El número solo no alcanza cuando hay varias semifinales: el nombre viaja con él.
+    expect(map.getByText('Ganador #1 · Semifinal 1')).toBeInTheDocument()
+  })
+
   it('borrar el cruce pide confirmación en la misma ventana', async () => {
     const client = customClient()
     mocks.client = client
