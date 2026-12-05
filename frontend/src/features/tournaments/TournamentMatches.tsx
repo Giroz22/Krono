@@ -252,8 +252,13 @@ function stageLabel(match: MatchOverview, lastRound: number): string {
 
 /** Nombre corto del cruce, para citarlo desde el partido siguiente. */
 function roundLabel(match: MatchOverview, lastRound: number): string {
-  // El número del cruce es su nombre estable: `Ganador #4` se lee igual en la mesa y en el mapa.
-  if (match.phase === 'custom') return match.custom_number ? `#${match.custom_number}` : `Fecha ${match.round}`
+  // El número del cruce es su nombre estable; el título lo vuelve legible en una mesa con varias
+  // semifinales. `Ganador #4 · Semifinal 2` se lee igual en la tabla y en el mapa.
+  if (match.phase === 'custom') {
+    const tag = match.custom_number ? `#${match.custom_number}` : `Fecha ${match.round}`
+    const title = match.title?.trim()
+    return title ? `${tag} · ${title}` : tag
+  }
   if (match.phase !== 'playoff') return `fecha ${match.round}`
   if (match.round === lastRound) return 'la final'
   if (match.round === lastRound - 1) return `Semifinal ${match.slot}`

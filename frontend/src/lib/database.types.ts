@@ -371,6 +371,50 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"player_identity": {
+                  Row: {
+                    "created_at": string,"document_id": string,"email": string,"player_id": string,"tournament_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"document_id": string,"email": string,"player_id": string,"tournament_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"document_id"?: string,"email"?: string,"player_id"?: string,"tournament_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "player_identity_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: true
+      referencedRelation: "player_match_history"
+      referencedColumns: ["player_id"]
+    },{
+      foreignKeyName: "player_identity_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: true
+      referencedRelation: "player_tournament_stats"
+      referencedColumns: ["player_id"]
+    },{
+      foreignKeyName: "player_identity_player_id_fkey"
+      columns: ["player_id"]
+isOneToOne: true
+      referencedRelation: "players"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_identity_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "my_tournaments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "player_identity_tournament_id_fkey"
+      columns: ["tournament_id"]
+isOneToOne: false
+      referencedRelation: "tournaments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"player_invites": {
                   Row: {
                     "answered_at": string | null,"created_at": string,"id": string,"invited_by": string | null,"player_id": string,"profile_id": string,"status": Database["public"]['Enums']["invite_response"],"team_id": string | null,"tournament_id": string
