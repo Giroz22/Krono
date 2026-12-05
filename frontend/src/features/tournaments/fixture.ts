@@ -175,6 +175,14 @@ export async function swapMatchTeams(
 export type CustomSideInput = {
   teamId?: string | null
   sourceMatchId?: string | null
+  /**
+   * De qué lado del cruce de origen sale este lado: `winner` (por defecto) o `loser`.
+   *
+   * Es lo que permite dibujar un tercer puesto de verdad: el perdedor de cada semifinal. Solo
+   * significa algo cuando hay `sourceMatchId`; con origen por agrupador el lado ya es una posición
+   * de la tabla.
+   */
+  sourceOutcome?: Database['public']['Enums']['match_source_outcome'] | null
   sourceGroupId?: string | null
   /** Posición dentro del agrupador de origen, 1..8. Obligatoria cuando hay `sourceGroupId`. */
   sourceGroupPosition?: number | null
@@ -220,12 +228,18 @@ function customMatchArgs(input: CustomMatchInput) {
     p_round: input.round,
     p_home_team_id: input.home.teamId ?? undefined,
     p_home_source_match_id: input.home.sourceMatchId ?? undefined,
+    p_home_source_outcome: input.home.sourceMatchId
+      ? (input.home.sourceOutcome ?? undefined)
+      : undefined,
     p_home_source_group_id: input.home.sourceGroupId ?? undefined,
     p_home_source_group_position: input.home.sourceGroupId
       ? (input.home.sourceGroupPosition ?? undefined)
       : undefined,
     p_away_team_id: input.away.teamId ?? undefined,
     p_away_source_match_id: input.away.sourceMatchId ?? undefined,
+    p_away_source_outcome: input.away.sourceMatchId
+      ? (input.away.sourceOutcome ?? undefined)
+      : undefined,
     p_away_source_group_id: input.away.sourceGroupId ?? undefined,
     p_away_source_group_position: input.away.sourceGroupId
       ? (input.away.sourceGroupPosition ?? undefined)

@@ -30,6 +30,8 @@ type FieldErrors = {
 
 type Origin = {
   sourceMatchId: string | null
+  /** Ganador o perdedor del cruce de origen. Solo con `sourceMatchId`. */
+  sourceOutcome?: CustomSideInput['sourceOutcome']
   sourceGroupId: string | null
   sourceGroupPosition: number | null
 }
@@ -111,14 +113,23 @@ export function CustomMatchDialog({
   const sourceMatches = matches
     .filter((item) => item.phase === 'custom' && item.id !== match?.id)
     .sort((a, b) => (a.custom_number ?? 0) - (b.custom_number ?? 0))
+  const sourceOptions = (outcome: 'winner' | 'loser') =>
+    sourceMatches.map((item) => ({
+      value: `match:${item.id}:${outcome}`,
+      // El número identifica y el nombre ayuda a reconocerlo sin abrir el cruce.
+      label: item.title?.trim() ? `${matchTag(item)} · ${item.title.trim()}` : matchTag(item),
+    }))
+
   const originGroups: SelectGroup[] = [
     {
       label: 'Ganador de un partido',
-      options: sourceMatches.map((item) => ({
-        value: `match:${item.id}`,
-        // El número identifica y el nombre ayuda a reconocerlo sin abrir el cruce.
-        label: item.title?.trim() ? `${matchTag(item)} · ${item.title.trim()}` : matchTag(item),
-      })),
+      options: sourceOptions('winner'),
+    },
+    {
+      // El perdedor de un cruce es lo que arma un tercer puesto: la base lo guarda y el mapa lo
+      // dibuja con la misma línea que el ganador.
+      label: 'Perdedor de un partido',
+      options: sourceOptions('loser'),
     },
     {
       label: 'Posición de grupo',
@@ -411,7 +422,12 @@ function sideInput(teamId: string, origin: string): CustomSideInput {
 function parseOrigin(value: string): Origin {
   const [kind, id, position] = value.split(':')
   if (kind === 'match' && id) {
-    return { sourceMatchId: id, sourceGroupId: null, sourceGroupPosition: null }
+    return {
+      sourceMatchId: id,
+      sourceOutcome: position === 'loser' ? 'loser' : 'winner',
+      sourceGroupId: null,
+      sourceGroupPosition: null,
+    }
   }
   if (kind === 'group' && id) {
     const parsed = Number(position)
@@ -432,7 +448,10 @@ function encodeOrigin(match: Match | null, side: MatchSide): string {
   const position =
     side === 'home' ? match.home_source_group_position : match.away_source_group_position
   if (sourceGroupId) return `group:${sourceGroupId}:${position ?? 1}`
-  if (sourceMatchId) return `match:${sourceMatchId}`
+  if (sourceMatchId) {
+    const outcome = side === 'home' ? match.home_source_outcome : match.away_source_outcome
+    return `match:${sourceMatchId}:${outcome === 'loser' ? 'loser' : 'winner'}`
+  }
   return NO_ORIGIN
 }
 

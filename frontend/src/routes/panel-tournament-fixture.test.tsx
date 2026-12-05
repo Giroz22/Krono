@@ -97,6 +97,8 @@ function match(overrides: Record<string, unknown>) {
     away_label: null,
     home_source_match_id: null,
     away_source_match_id: null,
+    home_source_outcome: 'winner',
+    away_source_outcome: 'winner',
     home_source_group_id: null,
     home_source_group_position: null,
     away_source_group_id: null,
@@ -495,7 +497,7 @@ describe('fixture personalizado', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
     // El origen se elige en el mismo control que la siembra de un grupo: un optgroup por clase.
     await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
-    await userEvent.selectOptions(within(dialog).getByLabelText('Origen del local'), 'match:c1')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Origen del local'), 'match:c1:winner')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => {
@@ -506,6 +508,35 @@ describe('fixture personalizado', () => {
     ).toMatchObject({
       p_home_team_id: 'team-3',
       p_home_source_match_id: 'c1',
+      p_home_source_outcome: 'winner',
+    })
+  })
+
+  it('el origen «Perdedor de un partido» arma un tercer puesto', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    // El perdedor de un cruce es la otra clase de origen por partido: mismo control, otro optgroup.
+    await userEvent.selectOptions(
+      within(dialog).getByLabelText('Origen del local'),
+      'match:c1:loser',
+    )
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args,
+    ).toMatchObject({
+      p_home_source_match_id: 'c1',
+      p_home_source_outcome: 'loser',
     })
   })
 
@@ -605,7 +636,7 @@ describe('fixture personalizado', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Editar partido #3' })
     // El origen guardado vuelve al control: editar no pierde la procedencia del lado.
-    expect(within(dialog).getByLabelText('Origen del local')).toHaveValue('match:c1')
+    expect(within(dialog).getByLabelText('Origen del local')).toHaveValue('match:c1:winner')
 
     await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))

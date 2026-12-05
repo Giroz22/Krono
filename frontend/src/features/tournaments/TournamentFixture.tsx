@@ -518,7 +518,9 @@ export function TournamentFixture({
     if (label) return label
     const sourceId = side === 'home' ? match.home_source_match_id : match.away_source_match_id
     const source = sourceId ? byId.get(sourceId) : null
-    return source ? `Ganador ${sourceTag(source)}` : 'Por definir'
+    if (!source) return 'Por definir'
+    const outcome = side === 'home' ? match.home_source_outcome : match.away_source_outcome
+    return `${outcome === 'loser' ? 'Perdedor' : 'Ganador'} ${sourceTag(source)}`
   }
 
   /**

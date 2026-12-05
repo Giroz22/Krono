@@ -283,10 +283,15 @@ Contrato de implementación (5/12):
   por torneo (`#47`), nombre opcional, cancha y horario opcionales. Comparte con el resto la mesa,
   el reloj, la programación y la tabla: no es una capa aparte. La tabla de posiciones lo cuenta
   en una sola tabla, sin grupo.
-- **Lados sin definir**: cada lado elige un equipo **o** un origen —`Ganador de un partido` o
-  `1º/2º/… de un grupo`— y puede quedar en «Por definir». El origen se conserva cuando después se
-  resuelve el equipo, así la línea del cuadro no desaparece. Crear una semifinal con los dos lados
-  vacíos es válido.
+- **Lados sin definir**: cada lado elige un equipo **o** un origen —`Ganador de un partido`,
+  `Perdedor de un partido` o `1º/2º/… de un grupo`— y puede quedar en «Por definir». El origen se
+  conserva cuando después se resuelve el equipo, así la línea del cuadro no desaparece. Crear una
+  semifinal con los dos lados vacíos es válido.
+- **El ganador y el perdedor son el mismo origen con desempate** (pedido del usuario, 5/12): el
+  tercer puesto de cualquier cuadro sale del perdedor de las dos semifinales y se arma igual que la
+  final, con las líneas del mapa. El desempate vive en la base (`home_source_outcome` /
+  `away_source_outcome`, `winner` por defecto) y **un perdedor exige partido de origen** (`KR088`):
+  un perdedor de la nada, o el de una posición de grupo, no existe.
 - **Agrupadores**: el organizador crea grupos con nombre (Grupo A, Copa de plata…) y les asigna
   partidos. El agrupador es un nodo del canva que muestra sus partidos y del que salen las líneas
   hacia los cruces que consumen una posición (`1º Grupo A`).

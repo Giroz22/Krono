@@ -94,7 +94,9 @@ export function TournamentMatches({
     if (label) return label
     const sourceId = which === 'home' ? match.home_source_match_id : match.away_source_match_id
     const source = sourceId ? byId.get(sourceId) : null
-    return source ? `Ganador ${roundLabel(source, lastRound)}` : 'Por definir'
+    if (!source) return 'Por definir'
+    const outcome = which === 'home' ? match.home_source_outcome : match.away_source_outcome
+    return `${outcome === 'loser' ? 'Perdedor' : 'Ganador'} ${roundLabel(source, lastRound)}`
   }
 
   // Un partido entra si el texto aparece en cualquiera de sus lados, en la fase o en el horario,
