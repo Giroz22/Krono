@@ -851,6 +851,18 @@
       border-top: 0;
     }
 
+    /* Apilada, la fila es una sola pieza y el hover se pinta en el **bloque**, no en cada celda:
+       con las celdas separadas por el aire de la grilla, el fondo salía en franjas rectangulares
+       (nombre, estado y fechas con su propio rectángulo) y parecía roto. En escritorio el hover
+       sigue en las celdas, que ahí son contiguas y se leen como una fila. */
+    .data-table--stack tbody tr:hover > * {
+      background-color: transparent;
+    }
+
+    .data-table--stack tbody tr:hover {
+      background-color: color-mix(in srgb, var(--accent) 5%, transparent);
+    }
+
     .data-table--stack tbody th,
     .data-table--stack tbody td {
       display: grid;

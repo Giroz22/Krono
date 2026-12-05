@@ -470,7 +470,10 @@ arriba y debajo cada valor con su rótulo (`::before` con `attr(data-label)`), e
 accesibilidad. **No hay scroll horizontal**: en una tablet en la pileta, arrastrar de costado
 esconde justo la columna de estado o la acción, que es lo que se vino a ver. La acción de la fila
 queda siempre visible, alineada al ras del valor. El umbral se mide contra el panel porque en el
-área privada la barra lateral deja una columna más angosta a la misma ventana.
+área privada la barra lateral deja una columna más angosta a la misma ventana. **El hover va en el
+bloque, no en las celdas**: apilada, la fila se pinta entera —borde a borde del panel— porque las
+celdas están separadas por el aire de la grilla y teñirlas una por una deja el fondo en franjas
+rectangulares, como si la fila estuviera rota.
 
 **Chip de estado (`.chip`).** Estado de un torneo en una línea: palabra + marca. Cuatro marcas
 distintas para cuatro estados — anillo `draft`, círculo lleno `published`, cuadrado lleno
