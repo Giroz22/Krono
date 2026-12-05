@@ -19,7 +19,9 @@ import { useWideViewport } from '@/lib/mediaQuery'
  * - **Escritorio**: el riel tiene dos estados visibles, **expandido** y **minimizado** (solo
  *   iconos), y el control vive dentro del riel, con la marca al lado. Minimizar es una
  *   **preferencia** y se guarda; se lee en el inicializador del estado, antes del primer render,
- *   así cambiar de apartado no muestra el riel expandido para achicarlo un cuadro después.
+ *   así cambiar de apartado no muestra el riel en una forma para cambiarla un cuadro después.
+ *   **Sin preferencia arranca minimizado**: el ancho es del trabajo y las etiquetas están a un
+ *   clic.
  * - **Pantalla angosta**: el riel es un overlay modal que arranca cerrado y se abre desde la
  *   barra —cerrado no hay riel donde poner el control—. Ahí no se persiste: un diálogo que se
  *   abre solo al entrar tapa el contenido que la persona vino a ver, y abrir un panel un instante

@@ -81,6 +81,8 @@ describe('barra del área privada', () => {
   })
 
   it('en escritorio es la única franja de arriba y lleva la cuenta a la derecha', async () => {
+    // La marca vive en el riel expandido: el defecto es minimizado, así que se elige acá.
+    window.localStorage.setItem('krono-panel-nav', 'expanded')
     renderFrame()
 
     const topBar = await screen.findByRole('banner')

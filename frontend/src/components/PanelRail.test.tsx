@@ -68,6 +68,9 @@ describe('riel del área privada', () => {
   })
 
   it('en escritorio no es modal: el control vive en el riel y Escape lo minimiza', async () => {
+    // El defecto es minimizado: quien quiere las etiquetas lo elige, y esa elección es la que se
+    // ejerce en este test.
+    window.localStorage.setItem('krono-panel-nav', 'expanded')
     renderFrame()
 
     const toggle = await screen.findByRole('button', { name: 'Minimizar navegación' })
@@ -92,6 +95,20 @@ describe('riel del área privada', () => {
     expect(rail()).not.toHaveAttribute('aria-hidden')
     expect(screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })).toBeInTheDocument()
     expect(window.localStorage.getItem('krono-panel-nav')).toBe('compact')
+  })
+
+  it('sin preferencia arranca minimizado y no inventa una elección', async () => {
+    renderFrame()
+
+    expect(await screen.findByRole('button', { name: 'Expandir navegación' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+    expect(rail()).toHaveAttribute('data-compact', 'true')
+    // Minimizado no es oculto: sigue en el árbol accesible y no se escribe una preferencia que
+    // nadie eligió.
+    expect(screen.getByRole('navigation', { name: 'Secciones de tu cuenta' })).toBeInTheDocument()
+    expect(window.localStorage.getItem('krono-panel-nav')).toBeNull()
   })
 
   it('minimizado conserva los nombres accesibles y vuelve a expandirse con el mismo control', async () => {
@@ -197,6 +214,9 @@ describe('riel del área privada', () => {
   })
 
   it('el riel muestra la marca, los destinos y el atajo a los ajustes al pie', async () => {
+    // El estado por defecto es minimizado —ahí la marca no entra—: esta prueba mira la forma
+    // expandida, así que la elige.
+    window.localStorage.setItem('krono-panel-nav', 'expanded')
     renderFrame()
 
     await screen.findByRole('button', { name: 'Minimizar navegación' })

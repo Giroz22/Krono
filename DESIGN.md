@@ -311,10 +311,14 @@ limita el lado mayor (2048 px un banner, 1024 px una foto) y se recodifica en JP
 el límite del bucket (4 MB o 2 MB), así una foto de teléfono de 15 MB no falla.
 
 **Portada de un torneo en la portada del sitio.** La lista pública sí es una grilla de cuadros:
-cada torneo es una tarjeta (`.panel`) con su banner arriba, dentro del marco y con las esquinas
-redondeadas —176px de alto, `object-fit: cover`— y debajo categoría, nombre y fechas con sede. La
-foto nunca lleva texto encima. Sin banner la tarjeta es solo el texto: el cuadro no se estira ni
-queda un hueco gris.
+cada torneo es una tarjeta (`.panel`) con **su banner de fondo**, cubriendo la tarjeta entera con
+`object-fit: cover` y las esquinas redondeadas, y el texto —categoría, nombre y fechas con sede—
+apoyado sobre el borde inferior, encima de la foto. La imagen **no empuja el contenido**: la
+tarjeta fija el alto (256 px, 288 px desde 640) y la foto se recorta a ese marco. El velo que va de
+la superficie del panel hacia arriba es lo que mantiene el texto legible sobre cualquier foto —el
+mismo recurso de la cabecera con banner—, y como es un degradado y no un color plano, la mitad
+superior de la imagen se ve entera. Sin banner quedan el velo y el alto mínimo fuera: la tarjeta es
+solo el texto, sin hueco gris ni cuadro estirado.
 
 **Scroll.** Cada pantalla nueva arranca arriba: la posición no se recuerda entre navegaciones
 (no hay memoria por URL). Dentro de un torneo, cambiar de sección **no mueve la página**: la

@@ -7,8 +7,11 @@
  * a mano, dentro del propio riel.
  *
  * Se lee antes del primer render del layout (inicializador de `useState`), así cambiar de ruta no
- * muestra el riel expandido para achicarlo un cuadro después. Sin preferencia, el riel abre
- * expandido: quien entra por primera vez ve las etiquetas.
+ * muestra el riel en una forma para cambiarla un cuadro después. **Sin preferencia, el riel abre
+ * minimizado**: es el estado que deja el ancho para el trabajo —una tabla de plantel o un cuadro de
+ * playoff no caben en 232 px de riel— y las etiquetas están a un clic. El pie del riel ya dice
+ * *Ajustes* con su nombre accesible y el `title`, así que minimizado nadie queda sin saber qué
+ * toca.
  *
  * `open` y `closed` son los valores del esquema anterior y se siguen leyendo, mapeados a
  * expandido y minimizado, para que nadie pierda su elección al actualizar.
@@ -47,10 +50,12 @@ export function panelSection(pathname: string): PanelSection | null {
 export function readPanelNavExpanded(): boolean {
   try {
     const stored = localStorage.getItem(PANEL_NAV_STORAGE_KEY)
-    return stored !== 'compact' && stored !== 'closed'
+    // Solo la elección explícita de abrir ensancha el riel: sin preferencia —o con un valor que
+    // este esquema no conoce— arranca minimizado, que es el estado por defecto del área privada.
+    return stored === 'expanded' || stored === 'open'
   } catch {
     // Almacenamiento bloqueado: la barra sigue funcionando, solo no se recuerda.
-    return true
+    return false
   }
 }
 

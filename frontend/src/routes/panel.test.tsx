@@ -342,8 +342,7 @@ describe('/panel', () => {
     expect(within(bar).queryByRole('button', { name: /navegación/i })).toBeNull()
   })
 
-  it('arranca minimizado si así se eligió antes', async () => {
-    window.localStorage.setItem('krono-panel-nav', 'compact')
+  it('sin preferencia arranca minimizado', async () => {
     mocks.client = panelClient([])
 
     renderPanel()
