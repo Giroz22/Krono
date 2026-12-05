@@ -87,7 +87,11 @@ export function useTournamentMatchesRealtime(tournamentId: string): RealtimeStat
     const stop = watch()
 
     const invalidate = () => {
+      // La lista lee la vista y el mapa lee la tabla: un resultado que resuelve un cruce toca las
+      // dos, así que se piden las dos claves. La tabla de posiciones cuelga del mismo movimiento.
       void queryClient.invalidateQueries({ queryKey: ['panel', 'match-overview', tournamentId] })
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'matches', tournamentId] })
+      void queryClient.invalidateQueries({ queryKey: ['panel', 'standings', tournamentId] })
     }
     bind(invalidate)
 

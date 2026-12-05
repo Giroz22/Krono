@@ -19,6 +19,7 @@ import {
   UserPlus,
 } from 'lucide-react'
 import { lockScroll } from '@/lib/scrollLock'
+import { useTournamentMatchesRealtime } from './liveRealtime'
 import type { Database } from '@/lib/database.types'
 import { scheduleClockLabel, scheduleTimeLabel } from '@/lib/labels'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
@@ -115,6 +116,9 @@ export function TournamentFixture({
   format: Database['public']['Enums']['tournament_format']
 }) {
   const queryClient = useQueryClient()
+  // El mapa se tiene que mover solo: cuando un partido termina, la base completa los cruces que su
+  // resultado resuelve y acá llega el cambio sin recargar.
+  useTournamentMatchesRealtime(tournamentId)
   const matches = useQuery(matchesQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
   const customizable = format === 'custom'

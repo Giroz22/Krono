@@ -1620,6 +1620,9 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"resolve_bracket":
+{ Args: { "p_tournament_id": string }; Returns: number
+                           },
 "resolve_invite":
 { Args: { "p_token": string }; Returns: {
               "expires_on": string,"kind": Database["public"]['Enums']["invite_kind"],"registration_open": boolean,"staff_role": Database["public"]['Enums']["staff_role"],"tournament_is_public": boolean,"tournament_name": string,"tournament_slug": string,"tournament_status": Database["public"]['Enums']["tournament_status"]

@@ -312,9 +312,17 @@ Contrato de implementación (5/12):
 - **Salir del personalizado exige vaciarlo** (`KR048`): no hay motor que reemplace cruces armados a
   mano. Entre formatos automáticos el cambio sigue permitido: el generador reemplaza el cuadro y se
   niega si hay resultados (`KR042`).
-- **Resolución manual, sin motor**: esta entrega no propaga ganadores ni calcula sola la tabla de
-  cada agrupador; el organizador resuelve cada lado cuando el origen termina. La tabla de
-  posiciones general sigue contando los partidos personalizados terminados.
+- **El cuadro se resuelve solo cuando el resultado existe** (pedido del usuario, 5/12; reemplaza la
+  resolución manual de la entrega anterior). Al terminar un partido, la base completa los lados
+  vacíos cuyo origen ya se sabe: el ganador o el perdedor del cruce terminado, y la posición de un
+  agrupador **cuando terminaron todos sus partidos**. La tabla de cada agrupador se calcula con los
+  mismos criterios del torneo que la pantalla.
+  Tres reglas que no se rompen: **lo elegido a mano no se sobreescribe** (el sistema completa, no
+  corrige), **un empate no se inventa** (sin marcador distinto no hay ganador que propagar y el lado
+  queda «Por definir»), y **un puesto que los criterios no separan tampoco se llena** (el sistema no
+  sortea). Corregir un lado ya resuelto es vaciarlo desde el canva y pedir la resolución de nuevo.
+  La tabla de posiciones de la pantalla sigue siendo la general: la del agrupador se calcula para
+  resolver el cuadro, no se muestra aparte.
 
 ## Preguntas abiertas
 
