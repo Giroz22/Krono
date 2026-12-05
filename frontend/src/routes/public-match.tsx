@@ -4,6 +4,7 @@ import { CalendarClock, TriangleAlert } from 'lucide-react'
 import { AppShell } from '@/components/AppShell'
 import { BackButton } from '@/components/BackButton'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
+import { CapColorSwatch } from '@/features/tournaments/capColor'
 import { PublicMatchBoard } from '@/features/tournaments/PublicMatchBoard'
 import { PublicTournamentsMenu } from '@/features/tournaments/PublicTournamentsMenu'
 import { matchesOverviewQuery } from '@/features/tournaments/overview'
@@ -82,8 +83,11 @@ export function PublicMatchPage() {
       <header>
         <p className="label text-emerald">{tournament.data.name}</p>
         <h1 className="screen-title rise mt-1">
+          <CapColorSwatch side="home" whiteSide={match.white_side} size={12} />
           {home?.name ?? match.home_label ?? 'Local'}{' '}
-          <span className="text-frost-dim">—</span> {away?.name ?? match.away_label ?? 'Visitante'}
+          <span className="text-frost-dim">—</span>{' '}
+          <CapColorSwatch side="away" whiteSide={match.white_side} size={12} />
+          {away?.name ?? match.away_label ?? 'Visitante'}
         </h1>
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-frost-dim">
           <CalendarClock aria-hidden className="icon" size={14} />

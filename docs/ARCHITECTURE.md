@@ -98,8 +98,9 @@ registrations       (id, tournament_id, team_id, status: pending|approved|reject
                      source: self|admin, requested_by, decided_by, decided_at)
 players             (id, team_id, first_name, last_name, cap_number, role, status)
 matches             (id, tournament_id, group_id, stage_id, court_id,
-                     home_team_id, away_team_id, scheduled_at, status,
+                     home_team_id, away_team_id, white_side, scheduled_at, status,
                      home_score, away_score, result_rule)  -- snapshot de la regla aplicada
+                     -- white_side: lado con gorros blancos (home|away); el otro viste negro
 sanctions           (id, tournament_id, match_id, player_id, team_id,
                      offense_code, occurrence, duration_minutes, status)
 offenses            (code, name_key, first_accidental, ... )   -- catálogo 17.7.1

@@ -23,6 +23,7 @@ import { useTournamentMatchesRealtime } from './liveRealtime'
 import type { Database } from '@/lib/database.types'
 import { scheduleClockLabel, scheduleTimeLabel } from '@/lib/labels'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
+import { CapColorSwatch, CapColorSwitch, capSwitchLabel, oppositeSide, whiteSideOf } from './capColor'
 import { CustomGroupDialog } from './CustomGroupDialog'
 import { CustomMatchDialog } from './CustomMatchDialog'
 import { TeamQuickDialog } from './TeamQuickDialog'
@@ -39,6 +40,7 @@ import {
 } from './fixture'
 import { teamsQuery } from './teams'
 import { tournamentCourtsQuery } from './schedule'
+import { setMatchWhiteSide, whiteSideErrorMessage } from './overview'
 
 const NODE_W = 232
 const NODE_H = 96
@@ -173,6 +175,21 @@ export function TournamentFixture({
       setPicked(null)
       notice.announce({ tone: 'error', message: swapErrorMessage(failure) })
     },
+  })
+
+  /**
+   * Cambiar el color del gorro es una corrección del partido, no de la cancha: no mueve el horario.
+   * La base decide si se puede; acá se muestra el resultado de la decisión.
+   */
+  const caps = useMutation({
+    mutationFn: (input: { id: string; whiteSide: MatchSide }) =>
+      setMatchWhiteSide(input.id, input.whiteSide),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: matchesQuery(tournamentId).queryKey })
+      notice.announce({ tone: 'success', message: 'Gorros cambiados.' })
+    },
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: whiteSideErrorMessage(failure) }),
   })
 
   const savePositions = useMutation({
@@ -424,6 +441,7 @@ export function TournamentFixture({
         aria-pressed={isPicked}
         onPointerDown={(event) => slotDown(event, match, side)}
       >
+        <CapColorSwatch side={side} whiteSide={match.white_side} />
         {sideText(match, side)}
       </button>
     ) : (
@@ -433,6 +451,7 @@ export function TournamentFixture({
         data-slot-match={match.id}
         data-slot-side={side}
       >
+        <CapColorSwatch side={side} whiteSide={match.white_side} />
         {sideText(match, side)}
       </span>
     )
@@ -528,6 +547,37 @@ export function TournamentFixture({
   }
 
   /**
+   * El color del gorro se corrige antes de que el partido arranque: con marcador o con el reloj
+   * andando, el partido se está jugando o ya se jugó, y la base lo rechaza (`KR051`). El círculo se
+   * ve siempre; el control, solo para quien administra y solo en un partido que espera.
+   */
+  function canSwitchCaps(match: Match): boolean {
+    return (
+      canManage &&
+      match.clock_state === 'idle' &&
+      (match.home_score ?? 0) === 0 &&
+      (match.away_score ?? 0) === 0
+    )
+  }
+
+  /** El control que invierte los gorros del partido, o nada si todavía no se puede tocar. */
+  function capSwitch(match: Match) {
+    if (!canSwitchCaps(match)) return null
+    return (
+      <CapColorSwitch
+        label={capSwitchLabel(
+          { home: sideText(match, 'home'), away: sideText(match, 'away') },
+          match.white_side,
+        )}
+        busy={caps.isPending}
+        onSwitch={() =>
+          caps.mutate({ id: match.id, whiteSide: oppositeSide(whiteSideOf(match.white_side)) })
+        }
+      />
+    )
+  }
+
+  /**
    * El contenido de una fila de agrupador: el cruce y, debajo, cuándo y dónde se juega.
    *
    * La tarjeta del grupo es la agenda de ese grupo: si el partido ya tiene día y cancha, se leen
@@ -541,8 +591,11 @@ export function TournamentFixture({
         <span className="stage__match-main">
           <span className="stage__round">{matchTag(match)}</span>
           <span className="stage__match-sides">
+            <CapColorSwatch side="home" whiteSide={match.white_side} />
             {sideText(match, 'home')}{' '}
-            <span className="text-frost-dim">—</span> {sideText(match, 'away')}
+            <span className="text-frost-dim">—</span>{' '}
+            <CapColorSwatch side="away" whiteSide={match.white_side} />
+            {sideText(match, 'away')}
           </span>
         </span>
         <span className="stage__match-when">
@@ -866,6 +919,7 @@ export function TournamentFixture({
                             aria-pressed={isPicked}
                             onPointerDown={(event) => slotDown(event, match, side)}
                           >
+                            <CapColorSwatch side={side} whiteSide={match.white_side} />
                             {sideText(match, side)}
                           </button>
                         ) : (
@@ -875,10 +929,13 @@ export function TournamentFixture({
                             data-slot-match={match.id}
                             data-slot-side={side}
                           >
+                            <CapColorSwatch side={side} whiteSide={match.white_side} />
                             {sideText(match, side)}
                           </span>
                         )
                       })}
+                      {/* El color de la casilla se corrige antes de que el cruce arranque. */}
+                      {capSwitch(match)}
                     </li>
                   ))}
               </ul>
@@ -988,7 +1045,8 @@ export function TournamentFixture({
                   data-draggable={canManage ? 'true' : undefined}
                 >
                   {canManage ? <GripVertical aria-hidden className="icon" size={12} /> : null}
-                  <span>{nodeLabel(match)}</span>
+                  <span className="node__head-title">{nodeLabel(match)}</span>
+                  {capSwitch(match)}
                 </div>
 
                 {(['home', 'away'] as Side[]).map((side) => slotNode(match, side))}
@@ -1023,6 +1081,7 @@ export function TournamentFixture({
                   <span className="node__title" title={title}>
                     {title}
                   </span>
+                  {capSwitch(match)}
                   {canManage ? (
                     <button
                       type="button"

@@ -6,9 +6,15 @@ import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { BackButton } from '@/components/BackButton'
 import { Dialog } from '@/components/Dialog'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
+import { CapColorSwatch, CapColorSwitch, capSwitchLabel, oppositeSide, whiteSideOf } from '@/features/tournaments/capColor'
 import { MatchLivePanel } from '@/features/tournaments/MatchLivePanel'
 import { matchStatus, matchStatusLabel, matchStatusTone, startHint } from '@/features/tournaments/matchStatus'
-import { matchesOverviewQuery, updateMatchSchedule } from '@/features/tournaments/overview'
+import {
+  matchesOverviewQuery,
+  setMatchWhiteSide,
+  updateMatchSchedule,
+  whiteSideErrorMessage,
+} from '@/features/tournaments/overview'
 import { tournamentCourtsQuery } from '@/features/tournaments/schedule'
 import { teamsQuery } from '@/features/tournaments/teams'
 import { tournamentBySlugQuery } from '@/features/tournaments/tournamentDetail'
@@ -50,6 +56,20 @@ export function PanelMatchPage() {
     tournament.data?.my_role === 'scorer' ||
     tournament.data?.my_role === 'platform_admin'
 
+  // Cambiar el gorro es administrar el partido, no operarlo: el anotador lleva el reloj y el
+  // marcador, pero el color lo decide quien organiza el torneo antes de que ruede la pelota.
+  const canManageCaps =
+    tournament.data?.my_role === 'owner' ||
+    tournament.data?.my_role === 'admin' ||
+    tournament.data?.my_role === 'platform_admin'
+  // Con marcador o con el reloj fuera de `idle` el partido ya se jugó o se está jugando: la base lo
+  // rechaza con `KR051` y el control no se ofrece.
+  const canSwitchCaps =
+    canManageCaps &&
+    match?.clock_state === 'idle' &&
+    (match.home_score ?? 0) === 0 &&
+    (match.away_score ?? 0) === 0
+
   const save = useMutation({
     mutationFn: (value: string) => updateMatchSchedule(matchId, value),
     onSuccess: () => {
@@ -58,6 +78,16 @@ export function PanelMatchPage() {
       notice.announce({ tone: 'success', message: 'Partido programado.' })
     },
     onError: () => notice.announce({ tone: 'error', message: 'No pudimos programar el partido.' }),
+  })
+
+  const swapCaps = useMutation({
+    mutationFn: (whiteSide: 'home' | 'away') => setMatchWhiteSide(matchId, whiteSide),
+    onSuccess: () => {
+      void matches.refetch()
+      notice.announce({ tone: 'success', message: 'Gorros cambiados.' })
+    },
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: whiteSideErrorMessage(failure) }),
   })
 
   // La mesa vuelve a la lista de partidos, que es de donde se entra al partido.
@@ -124,19 +154,35 @@ export function PanelMatchPage() {
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
         <h1 className="screen-title rise">
-          {home?.name ?? 'Local'} <span className="text-frost-dim">—</span> {away?.name ?? 'Visitante'}
+          <CapColorSwatch side="home" whiteSide={match.white_side} size={12} />
+          {home?.name ?? 'Local'} <span className="text-frost-dim">—</span>{' '}
+          <CapColorSwatch side="away" whiteSide={match.white_side} size={12} />
+          {away?.name ?? 'Visitante'}
         </h1>
-        {canScore ? (
-          <button
-            type="button"
-            className="icon-action"
-            aria-label="Programar partido"
-            title="Programar partido"
-            onClick={() => setScheduling(true)}
-          >
-            <Pencil aria-hidden className="icon" size={16} />
-          </button>
-        ) : null}
+        <div className="flex items-center gap-1">
+          {canSwitchCaps ? (
+            <CapColorSwitch
+              variant="action"
+              label={capSwitchLabel(
+                { home: home?.name, away: away?.name },
+                match.white_side,
+              )}
+              busy={swapCaps.isPending}
+              onSwitch={() => swapCaps.mutate(oppositeSide(whiteSideOf(match.white_side)))}
+            />
+          ) : null}
+          {canScore ? (
+            <button
+              type="button"
+              className="icon-action"
+              aria-label="Programar partido"
+              title="Programar partido"
+              onClick={() => setScheduling(true)}
+            >
+              <Pencil aria-hidden className="icon" size={16} />
+            </button>
+          ) : null}
+        </div>
       </div>
 
       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-frost-dim">

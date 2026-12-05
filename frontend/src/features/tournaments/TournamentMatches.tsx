@@ -1,15 +1,22 @@
 import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Swords } from 'lucide-react'
+import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { ListFilters } from '@/components/ListFilters'
 import { scheduleTimeLabel } from '@/lib/labels'
 import { matchesSearch } from '@/lib/search'
 import { useNow } from '@/lib/useNow'
+import { CapColorSwatch, CapColorSwitch, capSwitchLabel, oppositeSide, whiteSideOf } from './capColor'
 import { clockLabel } from './liveMatch'
 import { useTournamentMatchesRealtime } from './liveRealtime'
 import { matchStatus, matchStatusLabel, matchStatusTone, startHint } from './matchStatus'
-import { matchesOverviewQuery, type MatchOverview } from './overview'
+import {
+  matchesOverviewQuery,
+  setMatchWhiteSide,
+  whiteSideErrorMessage,
+  type MatchOverview,
+} from './overview'
 import { teamsQuery } from './teams'
 
 /**
@@ -32,12 +39,16 @@ import { teamsQuery } from './teams'
  * aunque no pase nada en la cancha —un partido pasa de «programado» a «próximo a iniciar» porque
  * llegó la hora, no porque alguien lo tocó— y la columna dice también cuánto falta o cuánto atraso
  * lleva.
+ *
+ * Cada lado lleva el color de su gorro. La mesa, además, puede invertirlo en un partido que todavía
+ * no arrancó: la columna de intercambio existe solo en el panel y solo para quien administra.
  */
 export function TournamentMatches({
   tournamentId,
   slug,
   scope = 'panel',
   custom = false,
+  canManage = false,
 }: {
   tournamentId: string
   /** Slug del torneo: cada fila lleva a la página del partido. */
@@ -49,13 +60,35 @@ export function TournamentMatches({
   scope?: 'panel' | 'public'
   /** Torneo de formato personalizado: los cruces se arman a mano, no se generan. */
   custom?: boolean
+  /** Quien administra el torneo: puede invertir los gorros antes de que el partido arranque. */
+  canManage?: boolean
 }) {
   const matches = useQuery(matchesOverviewQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
   useTournamentMatchesRealtime(tournamentId)
+  const queryClient = useQueryClient()
+  const notice = useFeedback()
   // Búsqueda y filtros: se aplican sobre la tabla que ya está cargada, sin volver a consultar.
   const [search, setSearch] = useState('')
   const [teamFilter, setTeamFilter] = useState('')
+
+  /**
+   * Invertir los gorros es una corrección del partido y se revalida contra la misma vista que lee la
+   * tabla: el círculo cambia en la fila, no en una copia local que después miente. La respuesta —o el
+   * rechazo explicado— se anuncia con el aviso de la pantalla.
+   */
+  const caps = useMutation({
+    mutationFn: (input: { id: string; whiteSide: 'home' | 'away' }) =>
+      setMatchWhiteSide(input.id, input.whiteSide),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: matchesOverviewQuery(tournamentId).queryKey,
+      })
+      notice.announce({ tone: 'success', message: 'Gorros cambiados.' })
+    },
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: whiteSideErrorMessage(failure) }),
+  })
 
   const teamList = teams.data ?? []
   const names = useMemo(() => new Map(teamList.map((team) => [team.id, team.name])), [teamList])
@@ -98,6 +131,22 @@ export function TournamentMatches({
     const outcome = which === 'home' ? match.home_source_outcome : match.away_source_outcome
     return `${outcome === 'loser' ? 'Perdedor' : 'Ganador'} ${roundLabel(source, lastRound)}`
   }
+
+  /**
+   * El color se corrige antes de que el partido arranque y solo lo decide quien administra: es el
+   * mismo corte que hace la base (`KR051`, `KR013`), para no ofrecer lo que va a fallar.
+   */
+  function capsEditable(match: MatchOverview): boolean {
+    return (
+      canManage &&
+      match.clock_state === 'idle' &&
+      (match.home_score ?? 0) === 0 &&
+      (match.away_score ?? 0) === 0
+    )
+  }
+  // La columna de intercambio existe si hay algo que intercambiar: en un torneo jugado no queda una
+  // columna de huecos.
+  const showCaps = list.some(capsEditable)
 
   // Un partido entra si el texto aparece en cualquiera de sus lados, en la fase o en el horario,
   // y si alguno de los dos equipos es el filtrado. Los cruces sin equipo se buscan por su origen
@@ -173,7 +222,8 @@ export function TournamentMatches({
             <div className="panel mt-3 overflow-hidden">
               <table className="data-table data-table--stack data-table--center">
                 <caption className="sr-only">
-                  Partidos del torneo con su fase, marcador, estado y horario
+                  Partidos del torneo con su fase, el color de los gorros, el marcador, el estado y
+                  el horario
                 </caption>
                 <thead>
                   <tr>
@@ -186,6 +236,11 @@ export function TournamentMatches({
                     </th>
                     <th scope="col">Estado</th>
                     <th scope="col">Horario</th>
+                    {showCaps ? (
+                      <th scope="col" className="cell-end">
+                        Gorros
+                      </th>
+                    ) : null}
                   </tr>
                 </thead>
                 <tbody>
@@ -203,10 +258,13 @@ export function TournamentMatches({
                         {match.phase === 'custom' && match.custom_number ? (
                           <span className="text-frost-dim">{`#${match.custom_number} · `}</span>
                         ) : null}
+                        <CapColorSwatch side="home" whiteSide={match.white_side} />
                         {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
+                        <CapColorSwatch side="away" whiteSide={match.white_side} />
                         {side(match, 'away')}
                       </>
                     )
+                    const switchable = capsEditable(match)
                     return (
                       <tr key={match.id}>
                         <th scope="row" className="cell-lead">
@@ -259,6 +317,32 @@ export function TournamentMatches({
                           )}
                         </td>
                         <td data-label="Horario">{scheduleLabel(match)}</td>
+                        {showCaps ? (
+                          // Apilada, una celda de acción sin acción no rotula nada: se marca vacía
+                          // para que el rótulo no quede colgado en el teléfono.
+                          <td
+                            data-label="Gorros"
+                            data-empty={switchable ? undefined : 'true'}
+                            className="cell-end"
+                          >
+                            {switchable ? (
+                              <CapColorSwitch
+                                className="row-link-raise"
+                                label={capSwitchLabel(
+                                  { home: side(match, 'home'), away: side(match, 'away') },
+                                  match.white_side,
+                                )}
+                                busy={caps.isPending}
+                                onSwitch={() =>
+                                  caps.mutate({
+                                    id: match.id,
+                                    whiteSide: oppositeSide(whiteSideOf(match.white_side)),
+                                  })
+                                }
+                              />
+                            ) : null}
+                          </td>
+                        ) : null}
                       </tr>
                     )
                   })}
@@ -269,6 +353,7 @@ export function TournamentMatches({
         </>
       )}
 
+      <ActionFeedback feedback={notice.feedback} onDismiss={notice.clear} />
     </section>
   )
 }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { Team } from './teams'
 import type { MatchOverview } from './overview'
+import { CapColorSwatch } from './capColor'
 import {
   clockLabel,
   livePeriodMs,
@@ -103,12 +104,14 @@ export function PublicMatchBoard({
       {realtime === 'polling' ? <PollingNote seconds={state === 'running' ? 15 : 30} /> : null}
 
       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-end gap-4">
-        <p className="truncate text-end font-display text-lg font-semibold text-frost">
-          {home?.name ?? 'Local'}
+        <p className="flex items-center justify-end gap-0 font-display text-lg font-semibold text-frost">
+          <CapColorSwatch side="home" whiteSide={match.white_side} size={12} />
+          <span className="truncate">{home?.name ?? 'Local'}</span>
         </p>
         <span />
-        <p className="truncate font-display text-lg font-semibold text-frost">
-          {away?.name ?? 'Visitante'}
+        <p className="flex items-center font-display text-lg font-semibold text-frost">
+          <CapColorSwatch side="away" whiteSide={match.white_side} size={12} />
+          <span className="truncate">{away?.name ?? 'Visitante'}</span>
         </p>
         <p className="text-end font-display text-7xl font-bold leading-none tabular-nums text-frost">
           {homeScore}

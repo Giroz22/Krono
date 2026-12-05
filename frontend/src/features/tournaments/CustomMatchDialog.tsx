@@ -90,6 +90,9 @@ export function CustomMatchDialog({
     match?.custom_group_id ?? defaultGroupId ?? '',
   )
   const [courtId, setCourtId] = useState(match?.court_id ?? '')
+  // El color del gorro es del partido: el cruce se guarda con uno de los dos lados de blanco y el
+  // otro de negro. En el alta arranca el local, que es lo que hace la base.
+  const [whiteSide, setWhiteSide] = useState<MatchSide>(match?.white_side ?? 'home')
   const [scheduledAt, setScheduledAt] = useState(localInputValue(match?.scheduled_at ?? null))
   const [errors, setErrors] = useState<FieldErrors>({})
   const [failure, setFailure] = useState<string | null>(null)
@@ -108,6 +111,10 @@ export function CustomMatchDialog({
   const teamOptions = allTeams.map((team) => ({ value: team.id, label: team.name }))
   const courtOptions = courts.map((court) => ({ value: court.id, label: court.name }))
   const groupOptions = groups.map((group) => ({ value: group.id, label: group.title }))
+
+  /** El nombre del equipo de un lado ya elegido: el color se elige por equipo, no por casilla. */
+  const teamNameOf = (teamId: string) =>
+    allTeams.find((team) => team.id === teamId)?.name ?? null
 
   /** Un origen no puede salir del cruce que se está editando: eso es un círculo, no una fuente. */
   const sourceMatches = matches
@@ -224,6 +231,7 @@ export function CustomMatchDialog({
       courtId,
       scheduledAt,
       customGroupId: customGroupId || null,
+      whiteSide,
       home: sideInput(home, homeOrigin),
       away: sideInput(away, awayOrigin),
     })
@@ -343,6 +351,19 @@ export function CustomMatchDialog({
             options={courtOptions}
             placeholder={courtOptions.length > 0 ? 'Sin cancha' : 'El torneo no tiene canchas'}
             disabled={busy || courtOptions.length === 0}
+          />
+          {/* El color se elige por el equipo que ya está cargado; sin equipo, por el lado del
+              marcador. Los dos lados son la misma decisión, así que es un solo control. */}
+          <SelectField
+            label="Gorros blancos"
+            value={whiteSide}
+            onChange={(value) => setWhiteSide(value === 'away' ? 'away' : 'home')}
+            options={[
+              { value: 'home', label: teamNameOf(home) ?? 'Local' },
+              { value: 'away', label: teamNameOf(away) ?? 'Visitante' },
+            ]}
+            placeholder="Elegí el lado"
+            disabled={busy}
           />
           <div className="sm:col-span-2">
             <TextField

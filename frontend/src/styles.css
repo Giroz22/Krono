@@ -86,6 +86,15 @@
     transparent 34%
   );
   --scrim-bg: color-mix(in srgb, #020705 72%, transparent);
+
+  /* Color de gorro: el valor es literal, no un rol del tema —un gorro blanco sigue siendo blanco
+     de día—. El relleno y su borde van juntos porque el círculo tiene que despegarse de la
+     superficie en las dos apariencias. */
+  --cap-white: #f5f7f5;
+  --cap-white-ring: #050908;
+  /* Más oscuro que el panel: sobre carbón, un negro igual al fondo se lee como un agujero. */
+  --cap-dark: #050908;
+  --cap-dark-ring: #b4c7bf;
 }
 
 [data-theme="light"] {
@@ -139,6 +148,12 @@
   /* De día no hay reflectores: el riel es una superficie plana y el velo, tinta sobre claro. */
   --rail-sheen: none;
   --scrim-bg: color-mix(in srgb, #07100c 42%, transparent);
+
+  /* Sobre una superficie blanca el gorro blanco necesita su borde de tinta para existir. */
+  --cap-white: #ffffff;
+  --cap-white-ring: #07100c;
+  --cap-dark: #07100c;
+  --cap-dark-ring: #3a4a43;
 }
 
 @theme inline {
@@ -985,6 +1000,12 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: color-mix(in srgb, var(--text-dim) 88%, var(--accent-line));
+    }
+
+    /* Una celda de acción que en esta fila no tiene acción no dibuja su renglón: el rótulo del dato
+       vacío quedaría colgado en el teléfono, sin valor al lado. */
+    .data-table--stack tbody td[data-empty="true"] {
+      display: none;
     }
 
     /* Un chip, un botón o una lista dentro de la celda van a la columna del valor: al ras y sin
@@ -2541,8 +2562,19 @@
     white-space: nowrap;
   }
 
+  /* La cabecera del cruce de playoff lleva ahora sus controles al final: el rótulo cede el ancho
+     antes que partirse en dos renglones y romper la geometría del nodo. */
+  .node__head-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* Editar el cruce vive en la cabecera, junto al tirador: es la acción del nodo, no del mapa. */
-  .node__action {
+  .node__action,
+  .cap-switch {
     display: inline-flex;
     flex: none;
     align-items: center;
@@ -2555,9 +2587,40 @@
     transition: color 160ms ease, background-color 160ms ease;
   }
 
-  .node__action:hover {
+  .node__action:hover,
+  .cap-switch:hover:not(:disabled) {
     color: var(--text-strong);
     background-color: var(--control-bg-hover);
+  }
+
+  /* Al cambiar, el botón no se apaga del todo: el intercambio es el mismo por partido y el aviso
+     lo cuenta; el 40 % del control deshabilitado alcanza para que no se toque dos veces. */
+  .cap-switch:disabled {
+    color: color-mix(in srgb, var(--text-dim) 40%, transparent);
+    cursor: default;
+  }
+
+  /* --- Color de gorro del partido ---------------------------------------- */
+
+  /* El color del gorro es del partido, no del equipo: un círculo chico antes del nombre del lado.
+     No lleva texto visible —el nombre del equipo ya está ahí— y se anuncia por `aria-label`. Va en
+     línea para convivir con el renglón de una tabla, la casilla de un nodo y el titular del partido
+     sin tocar el flujo de ninguno: el hueco lo pone su propio margen. */
+  .cap-swatch {
+    display: inline-block;
+    flex: none;
+    width: var(--cap-size, 10px);
+    height: var(--cap-size, 10px);
+    margin-inline-end: 0.375rem;
+    border: 1px solid var(--cap-white-ring);
+    border-radius: 50%;
+    background-color: var(--cap-white);
+    vertical-align: -1px;
+  }
+
+  .cap-swatch[data-cap="dark"] {
+    border-color: var(--cap-dark-ring);
+    background-color: var(--cap-dark);
   }
 
   /* Cancha y horario: el dato que decide si el cruce se puede jugar. Va en un renglón propio, con

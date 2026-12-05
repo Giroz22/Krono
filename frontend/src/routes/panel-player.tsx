@@ -20,6 +20,7 @@ import { ImageUpload } from '@/components/ImageUpload'
 import { LoadingPanel, StatePanel } from '@/components/StatePanel'
 import { useSession } from '@/features/auth/session'
 import { personQuery } from '@/features/people/data'
+import { CapColorSwatch } from '@/features/tournaments/capColor'
 import { scheduleDayLabel } from '@/lib/labels'
 import { imageFormatError } from '@/lib/image'
 import { MEDIA_BUCKETS } from '@/lib/media'
@@ -475,7 +476,10 @@ export function PanelPlayerPage() {
                           params={{ slug, matchId: row.match_id }}
                           className="table-lead-link row-link"
                         >
-                          {home} <span className="text-frost-dim">—</span> {away}
+                          <CapColorSwatch side="home" whiteSide={row.white_side} />
+                          {home} <span className="text-frost-dim">—</span>{' '}
+                          <CapColorSwatch side="away" whiteSide={row.white_side} />
+                          {away}
                         </Link>
                       </th>
                       <td data-label="Fecha" className="cell-num">

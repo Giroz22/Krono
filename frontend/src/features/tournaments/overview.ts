@@ -38,3 +38,48 @@ export async function updateMatchSchedule(matchId: string, scheduledAt: string):
   })
   if (error) throw error
 }
+
+/** El lado del partido que viste gorros blancos; el otro viste negro. */
+export type WhiteSide = Database['public']['Enums']['match_side']
+
+/**
+ * Cambia el lado que viste gorros blancos de un partido.
+ *
+ * No mueve horario ni cancha: el color es un atributo del partido, igual que la cancha o el reloj.
+ * La base decide si se puede —quien administra el torneo y solo antes de que el partido arranque—
+ * y acá solo se manda la decisión.
+ */
+export async function setMatchWhiteSide(matchId: string, whiteSide: WhiteSide): Promise<void> {
+  const { error } = await getSupabase().rpc('set_match_white_side', {
+    p_match_id: matchId,
+    p_white_side: whiteSide,
+  })
+  if (error) throw error
+}
+
+/**
+ * Traducción de los rechazos de `set_match_white_side`. Nunca se muestra el código.
+ *
+ * Cada frase dice el motivo y, cuando lo hay, la salida: el partido ya se jugó, el torneo es de
+ * otra persona, la sesión venció. La base vuelve a decidir; acá se explica sin repetir su lógica.
+ */
+export function whiteSideErrorMessage(
+  failure: unknown,
+  fallback = 'No pudimos cambiar los gorros. Probá de nuevo.',
+): string {
+  const code = (failure as { code?: string })?.code
+  switch (code) {
+    case 'KR012':
+      return 'Tu sesión venció: volvé a entrar para cambiar los gorros.'
+    case 'KR013':
+      return 'Solo quien administra el torneo puede cambiar los gorros.'
+    case 'KR050':
+      return 'Ese partido ya no existe. Puede que lo hayan borrado.'
+    case 'KR051':
+      return 'El partido ya arrancó o tiene marcador: los gorros se cambian antes de jugar.'
+    case 'KR055':
+      return 'Elegí un lado del partido: local o visitante.'
+    default:
+      return fallback
+  }
+}

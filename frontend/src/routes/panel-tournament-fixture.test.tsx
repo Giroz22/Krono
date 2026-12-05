@@ -109,6 +109,8 @@ function match(overrides: Record<string, unknown>) {
     court_id: null,
     home_score: null,
     away_score: null,
+    clock_state: 'idle',
+    white_side: 'home',
     scheduled_at: null,
     position_x: 40,
     position_y: 40,
@@ -139,7 +141,7 @@ function fixtureClient(role = 'owner', rpcs: Record<string, { data?: unknown; er
       matches: [...groupMatches, ...playoffMatches],
       profiles: [{ id: 'user-ana', display_name: 'Ana' }],
     },
-    rpcs: { swap_match_teams: { data: undefined }, ...rpcs },
+    rpcs: { swap_match_teams: { data: undefined }, set_match_white_side: { data: {} }, ...rpcs },
   })
 }
 
@@ -210,8 +212,10 @@ describe('fixture del torneo', () => {
 
     // El intercambio vive en el mapa: la lista de equipos tiene sus propias acciones.
     const map = await openMap()
-    const tiburones = map.getAllByRole('button', { name: 'Tiburones' })[0]!
-    const orcas = map.getAllByRole('button', { name: 'Orcas' })[0]!
+    // El nombre accesible de la casilla empieza por el color del gorro de ese lado y sigue con el
+    // equipo: la misma información que se ve, sin una etiqueta extra por renglón.
+    const tiburones = map.getAllByRole('button', { name: /Tiburones/ })[0]!
+    const orcas = map.getAllByRole('button', { name: /Orcas/ })[0]!
 
     await userEvent.click(tiburones)
     expect(tiburones).toHaveAttribute('aria-pressed', 'true')
@@ -236,7 +240,9 @@ describe('fixture del torneo', () => {
     renderDetail()
 
     const map = await openMap()
-    expect(map.queryByRole('button', { name: 'Tiburones' })).not.toBeInTheDocument()
+    expect(map.queryByRole('button', { name: /Tiburones/ })).not.toBeInTheDocument()
+    // El color se ve; lo que no se ofrece es cambiarlo: administrar el partido no es del anotador.
+    expect(map.queryByRole('button', { name: /Cambiar gorros/ })).not.toBeInTheDocument()
     expect(map.getAllByText('Tiburones').length).toBeGreaterThan(0)
   })
 
@@ -248,8 +254,8 @@ describe('fixture del torneo', () => {
     renderDetail()
 
     const map = await openMap()
-    const tiburones = map.getAllByRole('button', { name: 'Tiburones' })[0]!
-    const delfines = map.getAllByRole('button', { name: 'Delfines' })[0]!
+    const tiburones = map.getAllByRole('button', { name: /Tiburones/ })[0]!
+    const delfines = map.getAllByRole('button', { name: /Delfines/ })[0]!
 
     await userEvent.click(tiburones)
     await userEvent.click(delfines)
@@ -257,6 +263,91 @@ describe('fixture del torneo', () => {
     expect(
       await screen.findByText('El partido ya tiene resultado: no se puede cambiar el cruce.'),
     ).toBeInTheDocument()
+  })
+
+  it('cada lado del partido dice su color de gorro', async () => {
+    renderDetail()
+
+    const map = await openMap()
+
+    // El color es del partido y no del equipo: el local de cada cruce viste blanco y el visitante
+    // negro. Los dos círculos se anuncian con su nombre; no hay una etiqueta visible por renglón.
+    expect(map.getAllByRole('img', { name: 'Gorros blancos' }).length).toBeGreaterThan(0)
+    expect(map.getAllByRole('img', { name: 'Gorros negros' }).length).toBeGreaterThan(0)
+  })
+
+  it('el organizador invierte los gorros antes de que el partido arranque', async () => {
+    const client = fixtureClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    // El nombre accesible dice qué va a pasar: quién queda de blanco y quién de negro.
+    await userEvent.click(
+      map.getByRole('button', {
+        name: 'Cambiar gorros: Tiburones pasa a negros y Delfines a blancos',
+      }),
+    )
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'set_match_white_side')).toBe(true)
+    })
+    // Se manda el lado contrario al que viste blanco ahora: la pantalla no inventa el reparto.
+    expect(client.rpcCalls.find((call) => call.name === 'set_match_white_side')?.args).toEqual({
+      p_match_id: 'm1',
+      p_white_side: 'away',
+    })
+    expect(await screen.findByText('Gorros cambiados.')).toBeInTheDocument()
+  })
+
+  it('un partido jugado no ofrece cambiar los gorros', async () => {
+    // Con marcador, el partido ya se jugó: la base lo rechaza (`KR051`) y el mapa ni lo ofrece. El
+    // color se sigue leyendo, que es lo que la mesa necesita para armar la próxima ronda.
+    const played = groupMatches.map((row) =>
+      row.id === 'm1' ? { ...row, home_score: 2, away_score: 1, clock_state: 'finished' } : row,
+    )
+    mocks.client = createFakeSupabase({
+      tables: {
+        my_tournaments: [{ ...tournament, my_role: 'owner' }],
+        teams,
+        matches: [...played, ...playoffMatches],
+        profiles: [{ id: 'user-ana', display_name: 'Ana' }],
+      },
+      rpcs: { swap_match_teams: { data: undefined }, set_match_white_side: { data: {} } },
+    })
+
+    renderDetail()
+
+    const map = await openMap()
+    expect(
+      map.queryByRole('button', {
+        name: 'Cambiar gorros: Tiburones pasa a negros y Delfines a blancos',
+      }),
+    ).not.toBeInTheDocument()
+    expect(map.getAllByRole('img', { name: 'Gorros blancos' }).length).toBeGreaterThan(0)
+  })
+
+  it('el rechazo del color se explica sin código', async () => {
+    mocks.client = fixtureClient('owner', {
+      set_match_white_side: { error: { code: 'KR051', message: 'match_locked' } },
+    })
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(
+      map.getByRole('button', {
+        name: 'Cambiar gorros: Tiburones pasa a negros y Delfines a blancos',
+      }),
+    )
+
+    expect(
+      await screen.findByText(
+        'El partido ya arrancó o tiene marcador: los gorros se cambian antes de jugar.',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/KR051/)).not.toBeInTheDocument()
   })
 })
 
@@ -436,6 +527,7 @@ describe('fixture personalizado', () => {
       p_title: 'Revancha',
       p_court_id: 'court-1',
       p_scheduled_at: '2027-03-15T10:30',
+      p_white_side: 'home',
     })
     // El alta se cierra y el aviso cuenta qué pasó.
     expect(await screen.findByText('Cruce agregado.')).toBeInTheDocument()
@@ -577,6 +669,8 @@ describe('fixture personalizado', () => {
     // El cruce se abre con lo que ya tiene: cambiar un dato no reescribe los demás.
     expect(within(dialog).getByLabelText('Local')).toHaveValue('team-1')
     expect(within(dialog).getByLabelText('Nombre')).toHaveValue('Cruce de ida')
+    // El color también vuelve al control: editar otra cosa no reparte los gorros de nuevo.
+    expect(within(dialog).getByLabelText('Gorros blancos')).toHaveValue('home')
 
     await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
@@ -594,6 +688,7 @@ describe('fixture personalizado', () => {
       p_title: 'Cruce de ida',
       p_court_id: 'court-1',
       p_scheduled_at: '2027-03-14T09:00',
+      p_white_side: 'home',
     })
   })
 
@@ -751,6 +846,34 @@ describe('fixture personalizado', () => {
     const map = await openMap()
     // El número solo no alcanza cuando hay varias semifinales: el nombre viaja con él.
     expect(map.getByText('Ganador #1 · Semifinal 1')).toBeInTheDocument()
+  })
+
+  it('el cruce nace con el color elegido y lo manda con la fecha', async () => {
+    const client = customClient()
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(map.getByRole('button', { name: 'Agregar partido' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Agregar partido' })
+    // En el alta el blanco arranca en el local, como lo reparte la base.
+    expect(within(dialog).getByLabelText('Gorros blancos')).toHaveValue('home')
+    // Con el equipo elegido, el control del color habla de equipos y no de casillas.
+    await userEvent.selectOptions(within(dialog).getByLabelText('Local'), 'team-3')
+    const white = within(dialog).getByLabelText('Gorros blancos') as HTMLSelectElement
+    expect(Array.from(white.options).map((option) => option.textContent)).toContain('Orcas')
+
+    await userEvent.selectOptions(white, 'away')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_custom_match')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'create_custom_match')?.args,
+    ).toMatchObject({ p_white_side: 'away' })
   })
 
   it('borrar el cruce pide confirmación en la misma ventana', async () => {

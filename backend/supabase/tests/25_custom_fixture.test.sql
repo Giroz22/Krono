@@ -91,7 +91,7 @@ select has_function(
   'public', 'create_custom_match',
   array['uuid', 'smallint', 'uuid', 'uuid', 'text', 'uuid', 'timestamp without time zone',
         'uuid', 'uuid', 'uuid', 'uuid', 'smallint', 'uuid', 'smallint',
-        'match_source_outcome', 'match_source_outcome'],
+        'match_source_outcome', 'match_source_outcome', 'match_side'],
   'existe create_custom_match'
 );
 
@@ -99,7 +99,7 @@ select has_function(
   'public', 'update_custom_match',
   array['uuid', 'smallint', 'uuid', 'uuid', 'text', 'uuid', 'timestamp without time zone',
         'uuid', 'uuid', 'uuid', 'uuid', 'smallint', 'uuid', 'smallint',
-        'match_source_outcome', 'match_source_outcome'],
+        'match_source_outcome', 'match_source_outcome', 'match_side'],
   'existe update_custom_match'
 );
 
@@ -107,14 +107,14 @@ select has_function('public', 'delete_custom_match', array['uuid'], 'existe dele
 
 select is(
   (select prosecdef from pg_proc
-   where oid = 'public.create_custom_match(uuid, smallint, uuid, uuid, text, uuid, timestamp, uuid, uuid, uuid, uuid, smallint, uuid, smallint, public.match_source_outcome, public.match_source_outcome)'::regprocedure),
+   where oid = 'public.create_custom_match(uuid, smallint, uuid, uuid, text, uuid, timestamp, uuid, uuid, uuid, uuid, smallint, uuid, smallint, public.match_source_outcome, public.match_source_outcome, public.match_side)'::regprocedure),
   true,
   'create_custom_match es security definer'
 );
 
 select is(
   (select prosecdef from pg_proc
-   where oid = 'public.update_custom_match(uuid, smallint, uuid, uuid, text, uuid, timestamp, uuid, uuid, uuid, uuid, smallint, uuid, smallint, public.match_source_outcome, public.match_source_outcome)'::regprocedure),
+   where oid = 'public.update_custom_match(uuid, smallint, uuid, uuid, text, uuid, timestamp, uuid, uuid, uuid, uuid, smallint, uuid, smallint, public.match_source_outcome, public.match_source_outcome, public.match_side)'::regprocedure),
   true,
   'update_custom_match es security definer'
 );

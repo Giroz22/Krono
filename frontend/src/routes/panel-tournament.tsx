@@ -204,6 +204,7 @@ export function PanelTournamentPage() {
           tournamentId={tournament.id}
           slug={tournament.slug}
           custom={tournament.format === 'custom'}
+          canManage={canEdit}
         />
       ),
     },

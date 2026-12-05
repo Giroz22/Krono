@@ -206,6 +206,8 @@ export type CustomMatchInput = {
   scheduledAt?: string
   /** Agrupador al que pertenece el cruce; nulo lo deja suelto en el mapa. */
   customGroupId?: string | null
+  /** Lado que viste gorros blancos; sin elegir, el local. */
+  whiteSide?: MatchSide
   home: CustomSideInput
   away: CustomSideInput
 }
@@ -213,19 +215,23 @@ export type CustomMatchInput = {
 /**
  * Los `p_*` planos de las dos RPCs del cruce.
  *
- * Viajan **siempre los catorce**: el equipo y los dos orígenes de cada lado, aunque falten.
- * `update_custom_match` reemplaza el estado de los lados en vez de parchearlo, así que un origen que
- * no se manda se borra. Mandar el lado completo es lo que hace que resolver un equipo no le borre
- * la procedencia, y que limpiar un origen sea una decisión y no un campo olvidado.
+ * Viajan **siempre los dieciséis**: el equipo y los dos orígenes de cada lado, aunque falten, más el
+ * color del gorro. `update_custom_match` reemplaza el estado de los lados en vez de parchearlo, así
+ * que un origen que no se manda se borra. Mandar el lado completo es lo que hace que resolver un
+ * equipo no le borre la procedencia, y que limpiar un origen sea una decisión y no un campo olvidado.
  *
  * Un valor ausente se manda ausente y no `null` porque así lo declaran los tipos generados: la
  * función lo recibe igual, porque todos esos parámetros tienen `default null` y PostgREST completa
- * los que no llegan. El efecto en la base es el mismo; el tipo manda.
+ * los que no llegan. El efecto en la base es el mismo; el tipo manda. El color es la excepción: se
+ * manda elegido o el local por defecto, porque un lado nulo no es un lado.
  */
 function customMatchArgs(input: CustomMatchInput) {
   const title = input.title?.trim()
+  // Un lado nulo no es un lado: el color va elegido o el local, que es el default de la base.
+  const whiteSide: MatchSide = input.whiteSide === 'away' ? 'away' : 'home'
   return {
     p_round: input.round,
+    p_white_side: whiteSide,
     p_home_team_id: input.home.teamId ?? undefined,
     p_home_source_match_id: input.home.sourceMatchId ?? undefined,
     p_home_source_outcome: input.home.sourceMatchId
