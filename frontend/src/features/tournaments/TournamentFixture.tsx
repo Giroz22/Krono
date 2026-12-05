@@ -202,9 +202,9 @@ export function TournamentFixture({
     [positions],
   )
 
-  // Pantalla completa: el mismo lienzo, con todo el alto disponible y el fondo bloqueado. El
-  // bloqueo se comparte con la ventana y el riel (`lib/scrollLock`): escribir `body.style.overflow`
-  // desde acá dejaba la página sin scroll cuando dos bloqueos se solapaban.
+  // Ventana ampliada: el mismo lienzo, casi toda la pantalla y el fondo bloqueado. El bloqueo se
+  // comparte con la ventana y el riel (`lib/scrollLock`): escribir `body.style.overflow` desde acá
+  // dejaba la página sin scroll cuando dos bloqueos se solapaban.
   useEffect(() => {
     if (!expanded) return
     const releaseScroll = lockScroll()
@@ -710,6 +710,8 @@ export function TournamentFixture({
         </p>
       </div>
 
+      {expanded ? <div className="board-scrim" aria-hidden /> : null}
+
       <div
         className="board"
         ref={boardRef}
@@ -752,8 +754,8 @@ export function TournamentFixture({
           <button
             type="button"
             className="icon-action"
-            aria-label={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            title={expanded ? 'Salir de pantalla completa' : 'Pantalla completa'}
+            aria-label={expanded ? 'Cerrar el mapa ampliado' : 'Ampliar el mapa'}
+            title={expanded ? 'Cerrar el mapa ampliado' : 'Ampliar el mapa'}
             aria-pressed={expanded}
             onClick={() => setExpanded((current) => !current)}
           >

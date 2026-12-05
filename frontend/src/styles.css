@@ -2101,16 +2101,27 @@
     user-select: none;
   }
 
-  /* En pantalla completa el lienzo deja de ser una superficie del panel: es la pantalla, opaca,
-     para que el mapa se lea sin el texto de atrás. */
-  .board[data-expanded="true"] {
+  /* La vista ampliada es una ventana, no la pantalla entera: conserva un borde de aire y el velo
+     deja ver que el panel sigue atrás. */
+  .board-scrim {
     position: fixed;
     inset: 0;
+    z-index: 69;
+    background-color: var(--scrim-bg);
+    backdrop-filter: var(--panel-blur);
+    animation: scrim-in 180ms ease both;
+  }
+
+  .board[data-expanded="true"] {
+    position: fixed;
+    inset: clamp(0.75rem, 2.5vw, 1.5rem);
     z-index: 70;
     height: auto;
-    border: 0;
-    border-radius: 0;
-    background-color: var(--surface-base);
+    margin: 0;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius-panel);
+    background-color: var(--surface-raised);
+    box-shadow: var(--panel-inset), 0 30px 80px -30px color-mix(in srgb, #020705 55%, transparent);
   }
 
   .board__toolbar {
