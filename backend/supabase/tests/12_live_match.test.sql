@@ -1,7 +1,7 @@
 -- Operación en vivo: reloj del servidor y eventos de solo agregado.
 begin;
 
-select plan(38);
+select plan(42);
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -23,10 +23,17 @@ insert into public.players (id, tournament_id, team_id, first_name, cap_number) 
   ('f0000000-0000-4000-8000-000000000001','11111111-1111-1111-1111-111111111111','d0000000-0000-4000-8000-000000000001','Ana',7),
   ('f0000000-0000-4000-8000-000000000002','11111111-1111-1111-1111-111111111111','d0000000-0000-4000-8000-000000000002','Bruno',7);
 
-insert into public.matches (id, tournament_id, phase, round, slot, home_team_id, away_team_id) values
-  ('cccccccc-0000-4000-8000-000000000001','11111111-1111-1111-1111-111111111111','round_robin',1,1,'d0000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-000000000002'),
-  ('cccccccc-0000-4000-8000-000000000002','11111111-1111-1111-1111-111111111111','round_robin',1,2,'d0000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-000000000001'),
-  ('cccccccc-0000-4000-8000-000000000003','22222222-2222-2222-2222-222222222222','round_robin',1,1,'d0000000-0000-4000-8000-000000000003','d0000000-0000-4000-8000-000000000004');
+-- Dos piletas: la mesa lleva un partido por cancha a la vez.
+insert into public.tournament_courts (id, tournament_id, name, position) values
+  ('e0000000-0000-4000-8000-000000000001','11111111-1111-1111-1111-111111111111','Piscina 1',1),
+  ('e0000000-0000-4000-8000-000000000002','11111111-1111-1111-1111-111111111111','Piscina 2',2);
+
+insert into public.matches (id, tournament_id, phase, round, slot, court_id, home_team_id, away_team_id) values
+  ('cccccccc-0000-4000-8000-000000000001','11111111-1111-1111-1111-111111111111','round_robin',1,1,'e0000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-000000000002'),
+  ('cccccccc-0000-4000-8000-000000000002','11111111-1111-1111-1111-111111111111','round_robin',1,2,'e0000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-000000000001'),
+  ('cccccccc-0000-4000-8000-000000000003','22222222-2222-2222-2222-222222222222','round_robin',1,1,null,'d0000000-0000-4000-8000-000000000003','d0000000-0000-4000-8000-000000000004'),
+  ('cccccccc-0000-4000-8000-000000000004','11111111-1111-1111-1111-111111111111','round_robin',1,3,'e0000000-0000-4000-8000-000000000002','d0000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-000000000002'),
+  ('cccccccc-0000-4000-8000-000000000005','22222222-2222-2222-2222-222222222222','round_robin',1,2,null,'d0000000-0000-4000-8000-000000000003','d0000000-0000-4000-8000-000000000004');
 
 set local role authenticated;
 select set_config('request.jwt.claims','{"sub":"aaaaaaaa-1111-1111-1111-111111111111","role":"authenticated"}',true);
@@ -60,11 +67,37 @@ select ok(
   'el arranque queda sellado'
 );
 
+-- Otra cancha, otro reloj: el torneo deja de ser el límite y pasa a serlo la cancha.
+select lives_ok(
+  $$ select public.start_match('cccccccc-0000-4000-8000-000000000004') $$,
+  'la mesa arranca un segundo partido en otra cancha del mismo torneo'
+);
+
+select is(
+  (select count(*)::int from public.matches
+    where tournament_id = '11111111-1111-1111-1111-111111111111' and clock_state = 'running'),
+  2,
+  'dos canchas llevan dos relojes a la vez'
+);
+
 select throws_ok(
   $$ select public.start_match('cccccccc-0000-4000-8000-000000000002') $$,
   'KR071',
   'match_already_running',
-  'no se opera un segundo partido con el reloj corriendo en el mismo torneo'
+  'no se opera un segundo partido en la cancha que ya tiene el reloj corriendo'
+);
+
+-- Sin cancha no hay manera de afirmar que son lugares distintos: comparten un mismo lugar.
+select lives_ok(
+  $$ select public.start_match('cccccccc-0000-4000-8000-000000000003') $$,
+  'el partido sin cancha de otro torneo arranca'
+);
+
+select throws_ok(
+  $$ select public.start_match('cccccccc-0000-4000-8000-000000000005') $$,
+  'KR071',
+  'match_already_running',
+  'dos partidos sin cancha tampoco corren juntos'
 );
 
 -- El reloj es del servidor: pasan 120 ms y el tiempo reportado también.

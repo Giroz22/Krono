@@ -171,9 +171,10 @@ const PROBES = [
     key: 'partido.operar',
     label: 'Operar la mesa (arrancar el reloj)',
     allow: ['nora', 'ana', 'emilio', 'bruno'],
-    // Arranca un partido distinto por cuenta habilitada y lo pausa en el acto: sólo puede haber un
-    // partido corriendo por torneo (KR071), así que sin soltarlo la segunda cuenta fallaría por
-    // diseño y no por permisos. El reloj no se puede sondear sin moverlo.
+    // Arranca un partido distinto por cuenta habilitada y lo pausa en el acto: la mesa lleva un
+    // reloj por cancha (KR071), así que una pausa sin soltar el partido dejaría la cancha tomada
+    // para las demás cuentas y la comprobación fallaría por diseño y no por permisos. El reloj no
+    // se puede sondear sin moverlo.
     run: async ({ ids, session, account }) => {
       const index = ['nora', 'ana', 'emilio', 'bruno'].indexOf(account.key)
       const match = ids.idleMatches[index] ?? ids.idleMatches[0]
