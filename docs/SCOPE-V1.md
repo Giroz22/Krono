@@ -51,8 +51,9 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
   El equipo y el gorro se asignan cuando se arman los equipos, a partir de esa lista; sin equipo no
   hay gorro ni capitanía. La categoría es **obligatoria en el plantel del torneo** (Sub 19/24,
   Elite, Hockey Adultos, Ascenso adultos…): es una división del torneo, no una regla CMAS.
-- Plantel con número de gorro único dentro del equipo, rol (jugador, capitán, vicecapitán) y
-  estado (habilitado, suspendido, dado de baja).
+- Plantel con número de gorro **opcional pero único** dentro del equipo cuando existe —el equipo se
+  arma antes de saber los números—, rol (jugador, capitán, vicecapitán) y estado (habilitado,
+  suspendido, dado de baja).
 - Límites y requisitos de plantel según el reglamento; los valores viven en
   [`rules-cmas.md`](rules-cmas.md), no dispersos en el código.
 - **Inscripción por dos vías**: autoservicio del delegado desde la página, o carga manual del

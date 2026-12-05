@@ -90,11 +90,15 @@ export async function deletePlayer(playerId: string): Promise<void> {
  *
  * `update_player` mueve de equipo, cambia capitanías y el estado, y exige administrar el torneo;
  * esta función existe para que el autoservicio (SCOPE-V1 §10) no tenga que repartir ese poder.
+ *
+ * El gorro puede ir vacío: el equipo se arma antes de saber los números, así que vacío deja el
+ * número pendiente en lugar de obligar a inventarlo.
  */
-export async function setPlayerCap(playerId: string, capNumber: number): Promise<Player> {
+export async function setPlayerCap(playerId: string, capNumber: number | null): Promise<Player> {
   const { data, error } = await getSupabase().rpc('set_player_cap', {
     p_player_id: playerId,
-    p_cap_number: capNumber,
+    // Los tipos generados no reflejan el null del argumento integer; PostgREST lo envía igual.
+    p_cap_number: capNumber as number,
   })
   if (error) throw error
   if (!data) throw new Error('set_player_cap_no_row')
@@ -129,6 +133,7 @@ export function playerErrorMessage(failure: unknown): string {
   if (code === 'KR038') return 'El gorro y la capitanía se asignan cuando el deportista tiene equipo.'
   if (code === 'KR067') return 'El equipo elegido no pertenece a este torneo.'
   if (code === 'KR068') return 'Ese nombre de equipo ya existe en el torneo.'
+  if (code === 'KR098') return 'El torneo ya terminó y no se edita.'
   if (code === 'KR013') return 'Solo quien administra el torneo puede cambiar el plantel.'
   return 'No pudimos guardar el cambio.'
 }

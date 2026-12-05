@@ -71,5 +71,6 @@ export function mediaErrorMessage(failure: unknown): string {
   if (code === 'KR097') return 'La imagen quedó en una carpeta que no es de este equipo.'
   if (code === 'KR013') return 'Sólo quien administra el equipo puede cambiar sus imágenes.'
   if (code === 'KR041') return 'Sólo el equipo o la propia persona pueden cambiar esta imagen.'
+  if (code === 'KR098') return 'El torneo ya terminó y no se edita.'
   return 'No pudimos guardar la imagen. Probá de nuevo.'
 }

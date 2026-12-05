@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ImagePlus,
   Pencil,
+  Plus,
   Shield,
   Trash2,
   TriangleAlert,
@@ -26,14 +27,21 @@ import {
   type MediaBucket,
 } from '@/lib/media'
 import { teamRoleLabel } from '@/lib/labels'
-import { deleteTeam } from '@/features/tournaments/teams'
+import { deleteTeam, teamsQuery } from '@/features/tournaments/teams'
 import {
   mediaErrorMessage,
   setPlayerPhoto,
   setTeamBanner,
   setTeamPhoto,
 } from '@/features/tournaments/media'
-import { setPlayerCap, updateTeam, type Player } from '@/features/tournaments/players'
+import {
+  deletePlayer,
+  playerErrorMessage,
+  setPlayerCap,
+  updateTeam,
+  type Player,
+} from '@/features/tournaments/players'
+import { PlayerDialog, PlayerForm, playerName } from '@/features/tournaments/PlayerEditor'
 import {
   canManageTeam,
   myTeamsQuery,
@@ -50,8 +58,14 @@ import {
  * público no hay un solo control y la RLS decide qué equipo existe. `scope` es lo único que
  * distingue las dos, igual que los demás componentes del torneo.
  *
- * El equipo se edita acá y no en una ventana: el banner, la foto y el plantel no entran en un
- * diálogo, y tener el editor en la lista y en la página sería dos piezas para la misma función.
+ * El plantel completo —alta, corrección y baja de deportistas— es de quien administra el torneo
+ * (SCOPE-V1 §10): el capitán y el delegado editan el equipo y el gorro, no dan de alta ni de baja
+ * jugadores. Por eso las acciones del plantel aparecen con el rol `organizer` y el torneo abierto.
+ *
+ * El equipo —nombre, foto y banner— se edita acá y no en una ventana: esas imágenes no entran en
+ * un diálogo, y tener el editor en la lista y en la página sería dos piezas para la misma función.
+ * El plantel sí abre la ventana del deportista: es exactamente la misma corrección y la misma baja
+ * que la pestaña *Deportistas* del torneo, así que comparte la pieza (`PlayerEditor`).
  *
  * La cabecera sigue la ficha del deportista —`routes/panel-player.tsx`—: el lápiz del banner en el
  * borde superior de la foto y la foto del equipo con su broche de edición encima. El plantel se lee
@@ -85,6 +99,8 @@ export function TeamScreen({
   const notice = useFeedback()
   const [renaming, setRenaming] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [addingPlayer, setAddingPlayer] = useState(false)
+  const [openPlayerId, setOpenPlayerId] = useState<string | null>(null)
   const photoInput = useRef<HTMLInputElement>(null)
 
   const role = mine.data?.find((row) => row.id === teamId)?.my_role ?? null
@@ -95,6 +111,16 @@ export function TeamScreen({
   const tournamentOpen = tournament.data ? tournament.data.status !== 'finished' : false
   const editable = manages && tournamentOpen
   const canDelete = role === 'organizer' && tournamentOpen
+  // El plantel no es autoservicio: lo carga quien administra el torneo. `organizer` es el rol de
+  // `my_teams` para el dueño, el staff `admin` y la administración de plataforma.
+  const managesRoster = scope === 'panel' && role === 'organizer' && tournamentOpen
+
+  // Los equipos del torneo son el destino del selector al corregir un deportista: se piden solo
+  // para quien puede moverlo de equipo.
+  const teams = useQuery({
+    ...teamsQuery(team.data?.tournament_id ?? ''),
+    enabled: managesRoster && Boolean(team.data?.tournament_id),
+  })
 
   const slug = tournament.data?.slug
 
@@ -114,6 +140,9 @@ export function TeamScreen({
     void queryClient.invalidateQueries({ queryKey: teamPlayersQuery(teamId).queryKey })
     void queryClient.invalidateQueries({ queryKey: ['panel', 'my-teams'] })
     void queryClient.invalidateQueries({ queryKey: ['panel', 'teams'] })
+    // La tabla del torneo y la ficha del deportista muestran la misma fila: un cambio acá tiene
+    // que verse allá sin recargar la página.
+    void queryClient.invalidateQueries({ queryKey: ['panel', 'players'] })
   }
 
   const saveName = useMutation({
@@ -127,7 +156,7 @@ export function TeamScreen({
   })
 
   const saveCap = useMutation({
-    mutationFn: (input: { playerId: string; capNumber: number }) =>
+    mutationFn: (input: { playerId: string; capNumber: number | null }) =>
       setPlayerCap(input.playerId, input.capNumber),
     onSuccess: () => {
       invalidate()
@@ -171,6 +200,17 @@ export function TeamScreen({
       notice.announce({ tone: 'success', message: 'Guardamos la foto.' })
     },
     onError: (failure) => notice.announce({ tone: 'error', message: mediaErrorMessage(failure) }),
+  })
+
+  const removePlayer = useMutation({
+    mutationFn: (playerId: string) => deletePlayer(playerId),
+    onSuccess: () => {
+      setOpenPlayerId(null)
+      invalidate()
+      notice.announce({ tone: 'success', message: 'Deportista dado de baja.' })
+    },
+    onError: (failure) =>
+      notice.announce({ tone: 'error', message: playerErrorMessage(failure) }),
   })
 
   const remove = useMutation({
@@ -239,6 +279,7 @@ export function TeamScreen({
 
   const data = team.data
   const squad = players.data ?? []
+  const openPlayer = squad.find((player) => player.id === openPlayerId) ?? null
   const photo = mediaUrl(MEDIA_BUCKETS.teamPhoto, data.photo_path)
 
   return (
@@ -388,12 +429,42 @@ export function TeamScreen({
       ) : null}
 
       <section aria-labelledby="equipo-plantel" className="mt-10">
-        <h2 id="equipo-plantel" className="label flex items-center gap-2">
-          <Users aria-hidden className="icon" size={14} />
-          Plantel
-          <span className="text-gold">{squad.length}</span>
-        </h2>
+        <div className="flex items-center justify-between gap-4">
+          <h2 id="equipo-plantel" className="label flex items-center gap-2">
+            <Users aria-hidden className="icon" size={14} />
+            Plantel
+            <span className="text-gold">{squad.length}</span>
+          </h2>
+          {managesRoster && !addingPlayer ? (
+            <button
+              type="button"
+              className="icon-action"
+              aria-label="Agregar deportista"
+              title="Agregar deportista"
+              onClick={() => {
+                setAddingPlayer(true)
+                setOpenPlayerId(null)
+              }}
+            >
+              <Plus aria-hidden className="icon" size={16} />
+            </button>
+          ) : null}
+        </div>
         <hr className="rule mt-3" />
+
+        {addingPlayer && managesRoster ? (
+          <PlayerForm
+            tournamentId={data.tournament_id}
+            teams={teams.data ?? []}
+            presetTeamId={teamId}
+            onDone={() => {
+              setAddingPlayer(false)
+              invalidate()
+              notice.announce({ tone: 'success', message: 'Deportista agregado.' })
+            }}
+            onCancel={() => setAddingPlayer(false)}
+          />
+        ) : null}
 
         {squad.length === 0 ? (
           <p className="mt-4 text-sm text-frost-dim">
@@ -416,6 +487,11 @@ export function TeamScreen({
                   {editable ? (
                     <th scope="col" className="w-16 cell-end">
                       Foto
+                    </th>
+                  ) : null}
+                  {managesRoster ? (
+                    <th scope="col" className="w-16 cell-end">
+                      Editar
                     </th>
                   ) : null}
                 </tr>
@@ -472,7 +548,7 @@ export function TeamScreen({
                             />
                           </span>
                         ) : (
-                          <span className="player-row__cap">{player.cap_number}</span>
+                          <span className="player-row__cap">{player.cap_number ?? '—'}</span>
                         )}
                       </td>
                       {editable ? (
@@ -499,6 +575,22 @@ export function TeamScreen({
                           </span>
                         </td>
                       ) : null}
+                      {managesRoster ? (
+                        <td data-label="Editar" className="cell-end">
+                          <button
+                            type="button"
+                            className="icon-action row-link-raise"
+                            aria-label={`Editar ${player.first_name}`}
+                            title="Editar"
+                            onClick={() => {
+                              setAddingPlayer(false)
+                              setOpenPlayerId(player.id)
+                            }}
+                          >
+                            <Pencil aria-hidden className="icon" size={14} />
+                          </button>
+                        </td>
+                      ) : null}
                     </tr>
                   )
                 })}
@@ -507,6 +599,23 @@ export function TeamScreen({
           </div>
         )}
       </section>
+
+      {openPlayer && managesRoster ? (
+        <PlayerDialog
+          tournamentId={data.tournament_id}
+          player={openPlayer}
+          teams={teams.data ?? []}
+          canManage
+          busy={removePlayer.isPending}
+          onDelete={() => removePlayer.mutate(openPlayer.id)}
+          onSaved={() => {
+            setOpenPlayerId(null)
+            invalidate()
+            notice.announce({ tone: 'success', message: 'Guardamos el deportista.' })
+          }}
+          onClose={() => setOpenPlayerId(null)}
+        />
+      ) : null}
 
       {canDelete ? (
         <>
@@ -585,14 +694,10 @@ function RenameForm({
   )
 }
 
-/** Nombre del deportista en una línea: el segundo apellido se suma solo cuando existe. */
-function playerName(player: Player): string {
-  return `${player.first_name}${player.last_name ? ` ${player.last_name}` : ''}`
-}
-
 /**
- * Gorro editable: escribe al salir del campo o con Enter, y sólo si el número cambió. Escape
- * devuelve el valor guardado: la fila no queda mintiendo sobre lo que hay en la base.
+ * Gorro editable: escribe al salir del campo o con Enter, y sólo si el número cambió. Vacío deja
+ * el número pendiente —el equipo se arma antes de saber los gorros—. Escape devuelve el valor
+ * guardado: la fila no queda mintiendo sobre lo que hay en la base.
  */
 function CapField({
   player,
@@ -601,16 +706,17 @@ function CapField({
 }: {
   player: Player
   name: string
-  onSave: (capNumber: number) => void
+  onSave: (capNumber: number | null) => void
 }) {
-  const [value, setValue] = useState(String(player.cap_number))
+  const [value, setValue] = useState(player.cap_number === null ? '' : String(player.cap_number))
 
   useEffect(() => {
-    setValue(String(player.cap_number))
+    setValue(player.cap_number === null ? '' : String(player.cap_number))
   }, [player.cap_number])
 
   function commit() {
-    const next = Number(value.replace(/\D/g, ''))
+    const digits = value.replace(/\D/g, '')
+    const next = digits === '' ? null : Number(digits)
     if (next === player.cap_number) return
     onSave(next)
   }
@@ -621,6 +727,7 @@ function CapField({
       type="text"
       inputMode="numeric"
       value={value}
+      placeholder="—"
       aria-label={`Gorro de ${name}`}
       onChange={(event) => setValue(event.target.value.replace(/\D/g, '').slice(0, 2))}
       onBlur={commit}
@@ -629,7 +736,9 @@ function CapField({
           event.preventDefault()
           event.currentTarget.blur()
         }
-        if (event.key === 'Escape') setValue(String(player.cap_number))
+        if (event.key === 'Escape') {
+          setValue(player.cap_number === null ? '' : String(player.cap_number))
+        }
       }}
     />
   )

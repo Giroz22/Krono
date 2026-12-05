@@ -181,6 +181,10 @@ export function PanelTournamentPage() {
     tournament.my_role === 'admin' ||
     tournament.my_role === 'platform_admin'
 
+  // El plantel tiene además el techo del torneo: un torneo terminado no se edita (SCOPE-V1 §10) y
+  // la base rechaza el alta, la corrección y la baja con `KR098`.
+  const canManageRoster = canEdit && tournament.status !== 'finished'
+
   // **Visibilidad y estado son dos cosas**: el ojo dice si el torneo se configura público o
   // privado —un borrador puede estar preparado para ser público— y el chip de estado vive con los
   // demás datos. El nombre accesible del icono completa la idea para quien no lo ve.
@@ -222,7 +226,7 @@ export function PanelTournamentPage() {
         <TournamentPlayers
           tournamentId={tournament.id}
           slug={tournament.slug}
-          canManage={canEdit}
+          canManage={canManageRoster}
         />
       ),
     },

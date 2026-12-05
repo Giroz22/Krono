@@ -57,5 +57,6 @@ export function teamErrorMessage(failure: unknown): string {
   if (code === 'KR022') return 'Ya hay un equipo con ese nombre en este torneo.'
   if (code === 'KR020') return 'El nombre del equipo necesita entre 2 y 60 caracteres.'
   if (code === 'KR013') return 'Solo quien administra el torneo puede agregar equipos.'
+  if (code === 'KR098') return 'El torneo ya terminó y no se edita.'
   return 'No pudimos crear el equipo. Probá de nuevo.'
 }

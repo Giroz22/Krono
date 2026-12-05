@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PanelTeamPage } from '@/routes/panel-team'
 import { TeamScreen } from '@/features/teams/TeamScreen'
@@ -54,6 +54,7 @@ const ana = {
   first_name: 'Ana',
   last_name: 'Gómez',
   cap_number: 4,
+  category: 'Elite Femenina',
   is_captain: true,
   is_vice_captain: false,
   status: 'enabled',
@@ -93,6 +94,9 @@ function teamClient(
       update_team: { data: { ...team, name: 'Tiburones Azules' } },
       set_player_cap: { data: ana },
       delete_team: { data: null },
+      create_player: { data: ana },
+      update_player: { data: ana },
+      delete_player: { data: null },
     },
   })
 }
@@ -237,6 +241,110 @@ describe('página del equipo', () => {
     expect(screen.queryByRole('button', { name: 'Cambiar la foto del equipo' })).not.toBeInTheDocument()
   })
 
+  it('el organizador agrega un deportista al plantel desde el equipo', async () => {
+    const client = teamClient('organizer')
+    mocks.client = client
+
+    renderTeam()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Agregar deportista' }))
+    // El formulario abre en el equipo que se está mirando, no en «Sin equipo».
+    expect(screen.getByLabelText('Equipo')).toHaveValue('team-1')
+
+    await userEvent.type(screen.getByLabelText('Nombre'), 'Bruno')
+    await userEvent.type(screen.getByLabelText('Apellido'), 'Sosa')
+    await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'Sub 19 Masculina')
+    // El gorro queda vacío: el equipo se arma antes de saber los números.
+    await userEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'create_player')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'create_player')?.args).toMatchObject({
+      p_tournament_id: 't1',
+      p_team_id: 'team-1',
+      p_first_name: 'Bruno',
+      p_cap_number: null,
+      p_category: 'Sub 19 Masculina',
+    })
+  })
+
+  it('el gorro se puede dejar pendiente desde la fila del plantel', async () => {
+    const client = teamClient('organizer')
+    mocks.client = client
+
+    renderTeam()
+
+    const cap = await screen.findByLabelText('Gorro de Ana Gómez')
+    await userEvent.clear(cap)
+    await userEvent.tab()
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'set_player_cap')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'set_player_cap')?.args).toMatchObject({
+      p_player_id: 'player-1',
+      p_cap_number: null,
+    })
+  })
+
+  it('el organizador corrige el nombre del deportista desde su equipo', async () => {
+    const client = teamClient('organizer')
+    mocks.client = client
+
+    renderTeam()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Ana' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Ana Gómez' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
+
+    const name = screen.getByLabelText('Nombre')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Ana María')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'update_player')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'update_player')?.args).toMatchObject({
+      p_player_id: 'player-1',
+      p_team_id: 'team-1',
+      p_first_name: 'Ana María',
+      p_category: 'Elite Femenina',
+    })
+  })
+
+  it('el organizador da de baja a un deportista del plantel', async () => {
+    const client = teamClient('organizer')
+    mocks.client = client
+
+    renderTeam()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Ana' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Ana Gómez' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Eliminar del torneo' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Confirmar baja' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'delete_player')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'delete_player')?.args).toMatchObject({
+      p_player_id: 'player-1',
+    })
+  })
+
+  it('el capitán no da de alta ni de baja deportistas', async () => {
+    mocks.client = teamClient('captain')
+
+    renderTeam()
+
+    expect(await screen.findByRole('heading', { name: 'Tiburones' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Agregar deportista' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar Ana' })).not.toBeInTheDocument()
+    // El gorro y la foto siguen siendo del autoservicio del equipo.
+    expect(await screen.findByLabelText('Gorro de Ana Gómez')).toBeInTheDocument()
+  })
+
   it('un torneo terminado ya no se edita', async () => {
     mocks.client = teamClient('organizer', 'finished')
 
@@ -247,6 +355,9 @@ describe('página del equipo', () => {
     expect(await screen.findByText('Copa Primavera')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Renombrar el equipo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Eliminar equipo/ })).not.toBeInTheDocument()
+    // El plantel tampoco: ni alta ni edición ni baja.
+    expect(screen.queryByRole('button', { name: 'Agregar deportista' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Editar Ana' })).not.toBeInTheDocument()
     // Un torneo cerrado ya no cambia imágenes: ni banner ni foto.
     expect(
       screen.queryByRole('button', { name: 'Cambiar la imagen del equipo' }),
