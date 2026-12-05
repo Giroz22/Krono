@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import type { Database } from '@/lib/database.types'
 import { MEDIA_BUCKETS, type MediaBucket } from '@/lib/media'
 import { getSupabase } from '@/lib/supabase'
+import type { StaffRole } from './staff'
 
 /**
  * Deportistas del torneo.
@@ -89,7 +90,7 @@ export async function createPlayer(tournamentId: string, input: PlayerInput): Pr
 
 export async function updatePlayer(
   playerId: string,
-  input: PlayerInput & { status: PlayerStatus },
+  input: PlayerInput & { status: PlayerStatus; isParticipant: boolean },
 ): Promise<Player> {
   const { data, error } = await getSupabase().rpc('update_player', {
     p_player_id: playerId,
@@ -103,9 +104,29 @@ export async function updatePlayer(
     p_is_captain: input.isCaptain,
     p_is_vice_captain: input.isViceCaptain,
     p_status: input.status,
+    p_is_participant: input.isParticipant,
   })
   if (error) throw error
   if (!data) throw new Error('update_player_no_row')
+  return data
+}
+
+/**
+ * Los roles de staff de una persona del torneo: se reemplazan de una vez.
+ *
+ * La puerta es del dueño del torneo y de la administración de plataforma; el staff `admin`
+ * administra datos, no permisos. La cuenta tiene que estar vinculada: un invitado no es staff.
+ */
+export async function setPlayerStaffRoles(
+  playerId: string,
+  roles: StaffRole[],
+): Promise<Player> {
+  const { data, error } = await getSupabase().rpc('set_player_staff_roles', {
+    p_player_id: playerId,
+    p_roles: roles,
+  })
+  if (error) throw error
+  if (!data) throw new Error('set_player_staff_roles_no_row')
   return data
 }
 
@@ -219,6 +240,10 @@ export function playerErrorMessage(failure: unknown): string {
   if (code === 'KR068') return 'Ese nombre de equipo ya existe en el torneo.'
   if (code === 'KR098') return 'El torneo ya terminó y no se edita.'
   if (code === 'KR099') return 'El apodo admite hasta 30 caracteres.'
+  if (code === 'KR100') return 'Solo el organizador del torneo reparte roles.'
+  if (code === 'KR101') return 'Para darle un rol de staff, primero vinculá una cuenta.'
+  if (code === 'KR102') return 'La persona necesita al menos un rol.'
+  if (code === 'KR103') return 'Un staff sin rol de jugador no puede tener equipo ni gorro.'
   if (code === 'KR013') return 'Solo quien administra el torneo puede cambiar el plantel.'
   return 'No pudimos guardar el cambio.'
 }

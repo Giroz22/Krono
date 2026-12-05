@@ -43,6 +43,14 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
   cuando el torneo deja de ser borrador; en la pantalla, un borrador dice *"Será público"* o
   *"Será privado"*.
 - El dueño invita staff (anotador, registrador) con permisos acotados al torneo.
+- **Los roles de una persona en el torneo son acumulables** (decisión del usuario, 5/12):
+  jugador, capitán, vicecapitán, administración, anotador y registrador. Todo el mundo empieza
+  como **jugador**, el mínimo privilegio; el organizador (o la administración de plataforma) suma
+  y quita roles desde *Editar deportista* en la pestaña *Deportistas*. Cada rol abre solo lo suyo:
+  administración administra el torneo, anotador programa y opera la mesa, registrador inscribe, y
+  el jugador ve su información. Una persona puede ser capitana y anotadora a la vez; los roles de
+  staff exigen cuenta vinculada (KR101) y siempre queda al menos un rol (KR102). Quien deja de ser
+  jugador deja el equipo y el gorro: un staff puro no participa del torneo (KR103).
 
 ### 2. Equipos y planteles
 
@@ -170,8 +178,9 @@ puntos) no se inventa: se agrega como decisión de producto explícita.
   **Google OAuth queda pendiente** (decisión del usuario, 5/12): el proveedor no está configurado
   y la opción **no se muestra** en la interfaz, para no ofrecer una puerta que no abre. Cuando se
   habilite, la identidad se une a la misma cuenta por el email verificado.
-- Alcance de permisos por torneo: dueño, staff (anotador, registrador), delegado de equipo,
-  público anónimo.
+- Alcance de permisos por torneo: dueño, staff (administración, anotador, registrador),
+  delegado de equipo, público anónimo. Una misma persona puede sumar varios roles de participación
+  y de staff; la base decide por cada capacidad, no por una etiqueta única.
 - La autorización se hace cumplir en la base de datos con RLS, no solo en la interfaz: la clave
   pública del cliente es visible para cualquiera.
 - **Contraseña provisoria** (pedido del usuario, 5/12): las cuentas que crea la organización nacen
@@ -367,6 +376,7 @@ Estas bloquean decisiones de diseño y de modelo. Ninguna se resuelve por suposi
   registrador con permisos acotados) y otro de *inscripción* (equipos, cuando el torneo es
   privado o la inscripción está abierta por link).
 - **Quiénes operan el torneo se ven en la misma sección de accesos**: cada miembro del staff con su
-  nombre visible y su rol, arriba de los links. Es información, no administración: se suma gente
-  con el link de staff y se quita desde la base con la RLS del torneo.
+  nombre visible y sus roles, arriba de los links. Los roles se administran desde *Deportistas*
+  (ventana *Editar deportista*) o con el link de staff; solo el dueño y la administración de
+  plataforma reparten roles (KR100) y un torneo terminado no se edita (KR098).
 - La operación de partido en vivo queda para una fase posterior; la v1 gestiona el torneo.

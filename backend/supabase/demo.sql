@@ -274,7 +274,7 @@ insert into public.tournament_staff (tournament_id, profile_id, role) values
   ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'scorer'),
   ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000006', 'admin'),
   ('c0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000007', 'registrar')
-on conflict (tournament_id, profile_id) do nothing;
+on conflict do nothing;
 
 insert into public.tournament_invites (
   id, tournament_id, kind, role, token, created_by, expires_on

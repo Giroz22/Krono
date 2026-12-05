@@ -172,7 +172,14 @@ export function PublicTournamentPage() {
     {
       id: 'deportistas',
       label: 'Deportistas',
-      content: <TournamentPlayers tournamentId={data.id} slug={slug} canManage={false} />,
+      content: (
+      <TournamentPlayers
+        tournamentId={data.id}
+        slug={slug}
+        canManage={false}
+        canAssignRoles={false}
+      />
+    ),
     },
     {
       id: 'estadisticas',

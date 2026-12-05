@@ -30,7 +30,9 @@ export function TournamentStaff({ tournamentId }: { tournamentId: string }) {
         <li key={member.profileId} className="flex items-center gap-2 text-sm text-frost">
           <UserRound aria-hidden className="icon text-frost-dim" size={16} />
           {member.displayName}
-          <span className="text-frost-dim">{staffRoleLabel(member.role)}</span>
+          <span className="text-frost-dim">
+            {member.roles.map((role) => staffRoleLabel(role)).join(' · ')}
+          </span>
         </li>
       ))}
     </ul>

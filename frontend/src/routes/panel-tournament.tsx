@@ -227,6 +227,10 @@ export function PanelTournamentPage() {
           tournamentId={tournament.id}
           slug={tournament.slug}
           canManage={canManageRoster}
+          canAssignRoles={
+            canManageRoster &&
+            (tournament.my_role === 'owner' || tournament.my_role === 'platform_admin')
+          }
         />
       ),
     },

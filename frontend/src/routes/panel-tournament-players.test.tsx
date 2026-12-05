@@ -81,8 +81,8 @@ const teams = [
 ]
 
 const players = [
-  { id: 'p1', tournament_id: 't1', team_id: 'team-1', first_name: 'Ana', last_name: 'Gómez', cap_number: 7, is_captain: true, is_vice_captain: false, status: 'enabled', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
-  { id: 'p2', tournament_id: 't1', team_id: 'team-1', first_name: 'Carla', last_name: null, cap_number: 9, is_captain: false, is_vice_captain: true, status: 'suspended', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+  { id: 'p1', tournament_id: 't1', team_id: 'team-1', first_name: 'Ana', last_name: 'Gómez', cap_number: 7, is_captain: true, is_vice_captain: false, is_participant: true, status: 'enabled', user_id: null, nickname: null, category: 'Elite Femenina', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+  { id: 'p2', tournament_id: 't1', team_id: 'team-1', first_name: 'Carla', last_name: null, cap_number: 9, is_captain: false, is_vice_captain: true, is_participant: true, status: 'suspended', user_id: 'user-carla', nickname: null, category: 'Elite Femenina', created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
 ]
 
 function playersClient(
@@ -101,6 +101,7 @@ function playersClient(
       create_player: { data: players[0] },
       update_player: { data: players[0] },
       delete_player: { data: undefined },
+      set_player_staff_roles: { data: players[1] },
       update_team: { data: teams[0] },
       ...rpcs,
     },
@@ -141,7 +142,7 @@ describe('deportistas del torneo', () => {
 
     // La tabla dice qué se está mirando: sin encabezados, `7` no se distingue de un dorsal
     // cualquiera ni de un partido jugado.
-    for (const column of ['Foto', 'Deportista', 'Equipo', 'Gorro', 'Rol', 'Estado']) {
+    for (const column of ['Foto', 'Deportista', 'Equipo', 'Gorro', 'Roles', 'Estado']) {
       expect(tab.getByRole('columnheader', { name: column })).toBeInTheDocument()
     }
 
@@ -333,6 +334,77 @@ describe('deportistas del torneo', () => {
     await tab.findByText('Ana Gómez')
     expect(tab.queryByRole('button', { name: 'Agregar deportista' })).not.toBeInTheDocument()
     expect(tab.queryByRole('button', { name: 'Editar Ana' })).not.toBeInTheDocument()
+  })
+
+  it('el organizador reparte roles de staff desde la ventana del deportista', async () => {
+    const client = playersClient()
+    mocks.client = client
+
+    renderDetail()
+    await openPlayers()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Carla' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Carla' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
+
+    // Carla tiene cuenta: puede sumar un rol de staff además de jugar.
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Anotador' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'set_player_staff_roles')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'set_player_staff_roles')?.args,
+    ).toMatchObject({ p_player_id: 'p2', p_roles: ['scorer'] })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'update_player')?.args,
+    ).toMatchObject({ p_player_id: 'p2', p_is_participant: true })
+  })
+
+  it('un staff puro pierde equipo y gorro al dejar de ser jugador', async () => {
+    const client = playersClient()
+    mocks.client = client
+
+    renderDetail()
+    await openPlayers()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Carla' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Carla' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
+
+    // Primero el rol de staff: sin él, la persona no puede quedar sin roles.
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Anotador' }))
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Jugador/ }))
+
+    expect(within(dialog).getByLabelText('Equipo')).toBeDisabled()
+    expect(within(dialog).getByLabelText('Gorro')).toBeDisabled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'update_player')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'update_player')?.args,
+    ).toMatchObject({ p_player_id: 'p2', p_team_id: null, p_is_participant: false })
+  })
+
+  it('el staff admin ve los roles sin poder cambiarlos', async () => {
+    mocks.client = playersClient('admin')
+
+    renderDetail()
+    await openPlayers()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Carla' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Carla' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
+
+    expect(within(dialog).getByRole('checkbox', { name: /Jugador/ })).toBeDisabled()
+    expect(within(dialog).getByRole('checkbox', { name: 'Anotador' })).toBeDisabled()
+    expect(
+      within(dialog).getByText('Solo el organizador del torneo cambia el rol de jugador y el staff.'),
+    ).toBeInTheDocument()
   })
 
 })

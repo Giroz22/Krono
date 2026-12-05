@@ -14,12 +14,13 @@ import {
 } from './players'
 import { PlayerDialog, PlayerForm, playerName, roleLabel } from './PlayerEditor'
 import { playerPhoto } from './players'
+import { tournamentStaffQuery, type StaffRole } from './staff'
 import { teamsQuery } from './teams'
 
 /**
  * Deportistas del torneo: **una tabla de todos**, con el equipo al lado.
  *
- * Cada columna dice qué dato se está mirando —foto, deportista, equipo, gorro, rol y estado—: leer
+ * Cada columna dice qué dato se está mirando —foto, deportista, equipo, gorro, roles y estado—: leer
  * el plantel es comparar esos datos entre filas, no adivinar qué es cada cosa. El nombre es el
  * enlace a la ficha (foto y cifras necesitan una pantalla) y todo lo demás —corrección y baja—
  * vive en la **ventana centrada** que abre el lápiz de la fila. Así la tabla se lee de corrido y la
@@ -29,14 +30,18 @@ export function TournamentPlayers({
   tournamentId,
   slug,
   canManage,
+  canAssignRoles,
 }: {
   tournamentId: string
   slug: string
   canManage: boolean
+  /** Solo el organizador y la administración de plataforma reparten roles. */
+  canAssignRoles: boolean
 }) {
   const queryClient = useQueryClient()
   const players = useQuery(playersQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
+  const staff = useQuery(tournamentStaffQuery(tournamentId))
   const notice = useFeedback()
   const [adding, setAdding] = useState(false)
   const [openPlayerId, setOpenPlayerId] = useState<string | null>(null)
@@ -48,10 +53,17 @@ export function TournamentPlayers({
   const list = players.data ?? []
   const teamList = teams.data ?? []
   const teamName = new Map(teamList.map((team) => [team.id, team.name]))
+  // Los roles de staff viven por cuenta; la fila del plantel se une por `user_id`.
+  const staffByUser = new Map<string, StaffRole[]>(
+    (staff.data ?? []).map((member) => [member.profileId, member.roles]),
+  )
+  const staffRolesOf = (player: (typeof list)[number]): StaffRole[] =>
+    player.user_id ? (staffByUser.get(player.user_id) ?? []) : []
   const openPlayer = list.find((player) => player.id === openPlayerId) ?? null
 
   function invalidate() {
     void queryClient.invalidateQueries({ queryKey: playersQuery(tournamentId).queryKey })
+    void queryClient.invalidateQueries({ queryKey: tournamentStaffQuery(tournamentId).queryKey })
   }
 
   const remove = useMutation({
@@ -183,7 +195,7 @@ export function TournamentPlayers({
             <div className="panel mt-3 overflow-hidden">
               <table className="data-table data-table--stack data-table--center">
                 <caption className="sr-only">
-                  Deportistas del torneo con su foto, categoría, equipo, gorro, rol y estado
+                  Deportistas del torneo con su foto, categoría, equipo, gorro, roles y estado
                 </caption>
                 <thead>
                   <tr>
@@ -198,7 +210,7 @@ export function TournamentPlayers({
                     <th scope="col" className="cell-num cell-end">
                       Gorro
                     </th>
-                    <th scope="col">Rol</th>
+                    <th scope="col">Roles</th>
                     <th scope="col">Estado</th>
                     {canManage ? (
                       <th scope="col" className="cell-end">
@@ -239,7 +251,7 @@ export function TournamentPlayers({
                       <td data-label="Gorro" className="cell-num cell-end">
                         {player.cap_number ?? '—'}
                       </td>
-                      <td data-label="Rol">{roleLabel(player)}</td>
+                      <td data-label="Roles">{roleLabel(player, staffRolesOf(player))}</td>
                       {/* El estado se dice con la palabra y, cuando no es el normal, con el tono: una
                           lista larga no puede pedir que se lea «Habilitado» once veces para encontrar
                           al suspendido. */}
@@ -281,6 +293,8 @@ export function TournamentPlayers({
           teams={teamList}
           canManage={canManage}
           busy={remove.isPending}
+          staffRoles={staffRolesOf(openPlayer)}
+          canAssignRoles={canAssignRoles}
           onDelete={() => remove.mutate(openPlayer.id)}
           onSaved={() => {
             setOpenPlayerId(null)

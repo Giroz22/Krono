@@ -15,9 +15,13 @@ export type StaffRole = Database['public']['Enums']['staff_role']
 
 export type TournamentStaffMember = {
   profileId: string
-  role: StaffRole
+  /** Una persona puede tener varios roles de staff; el panel los muestra juntos. */
+  roles: StaffRole[]
   displayName: string
 }
+
+/** El orden en que se nombran los roles: el que más puede, primero. */
+const STAFF_ROLE_ORDER: StaffRole[] = ['admin', 'scorer', 'registrar']
 
 /** El embed se tipa como objeto: `profile_id` apunta a una fila única de `profiles`. */
 type StaffRow = {
@@ -38,10 +42,25 @@ export const tournamentStaffQuery = (tournamentId: string) =>
 
       if (error) throw new Error(error.message)
 
-      return ((data ?? []) as unknown as StaffRow[]).map((row) => ({
-        profileId: row.profile_id,
-        role: row.role,
-        displayName: row.profiles?.display_name ?? 'Sin nombre',
+      const members = new Map<string, TournamentStaffMember>()
+      for (const row of (data ?? []) as unknown as StaffRow[]) {
+        const member = members.get(row.profile_id)
+        if (member) {
+          member.roles.push(row.role)
+        } else {
+          members.set(row.profile_id, {
+            profileId: row.profile_id,
+            roles: [row.role],
+            displayName: row.profiles?.display_name ?? 'Sin nombre',
+          })
+        }
+      }
+
+      return [...members.values()].map((member) => ({
+        ...member,
+        roles: [...member.roles].sort(
+          (a, b) => STAFF_ROLE_ORDER.indexOf(a) - STAFF_ROLE_ORDER.indexOf(b),
+        ),
       }))
     },
   })

@@ -27,7 +27,7 @@ select has_table('public','players','existe la tabla players');
 select is((select relrowsecurity from pg_class where oid = 'public.players'::regclass), true, 'players nace con RLS');
 
 select has_function('public','create_player',array['uuid','uuid','text','text','integer','text','boolean','boolean'],'existe create_player');
-select has_function('public','update_player',array['uuid','uuid','text','text','integer','text','boolean','boolean','public.player_status'],'existe update_player');
+select has_function('public','update_player',array['uuid','uuid','text','text','integer','text','boolean','boolean','public.player_status','boolean'],'existe update_player');
 select has_function('public','update_team',array['uuid','text'],'existe update_team');
 
 select lives_ok(
