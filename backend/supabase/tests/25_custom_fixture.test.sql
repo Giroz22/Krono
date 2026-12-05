@@ -15,7 +15,7 @@
 
 begin;
 
-select plan(50);
+select plan(49);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -517,8 +517,10 @@ select throws_ok(
 );
 
 -- ---------------------------------------------------------------------------
--- Lo jugado no se edita ni se borra
+-- Lo jugado no se edita
 -- ---------------------------------------------------------------------------
+-- Borrarlo es otra puerta y otra regla (un partido jugado se borra, pero solo por quien administra
+-- el torneo): la cubre `42_delete_played_match.test.sql`. Acá queda clavado que editar no.
 
 -- El primer cruce se juega: tres goles de Alfa y el reloj terminado.
 reset role;
@@ -546,16 +548,6 @@ select throws_ok(
   'KR051',
   'match_locked',
   'un cruce con resultado no se edita'
-);
-
-select throws_ok(
-  $$ select public.delete_custom_match(
-       (select m.id from public.matches m
-        where m.tournament_id = 'a1111111-1111-1111-1111-111111111111'
-          and m.phase = 'custom' and m.round = 1 and m.slot = 1)) $$,
-  'KR051',
-  'match_locked',
-  'un cruce con resultado no se borra'
 );
 
 -- ---------------------------------------------------------------------------

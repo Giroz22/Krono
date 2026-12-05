@@ -347,7 +347,17 @@ Contrato de implementación (5/12):
 - **Invariantes en la base**: cuando hay equipo, pertenece al torneo; un equipo no se enfrenta a
   sí mismo ni juega dos partidos a la misma hora; una cancha no se pisa; un equipo y una cancha de
   origen pertenecen al torneo; un cruce no puede salir de sí mismo ni de un ciclo de ganadores; un
-  partido jugado o con el reloj andando no se edita ni se borra (`KR051`).
+  partido con el reloj andando no se edita ni se borra (`KR051`).
+- **Un partido jugado se borra, pero solo quien administra** (pedido del usuario, 5/12): los cruces
+  de prueba de una cancha quedaban en el mapa para siempre porque el borrado rechazaba cualquier
+  partido con marcador. Ahora `delete_custom_match` deja borrar un cruce **terminado** —el reloj
+  efectivo lo cerró— con el mismo permiso de siempre (dueño, staff `admin`, administración de
+  plataforma, `KR013`), y se lleva sus jugadas. En juego sigue negándose (`KR051`). Un cruce que ya
+  alimentó, como ganador, perdedor o posición de su agrupador, a otro que **ya arrancó** no se
+  borra (`KR089`): ese resultado quedaría sin origen. Al borrar, los lados que salían de él vuelven
+  a «Por definir» y el cuadro se vuelve a resolver con los partidos que quedan, así que el ganador
+  de un partido que ya no existe no sobrevive en la llave. **Editar** un cruce jugado sigue
+  prohibido: corregir se hace agregando jugadas, no cambiando el cruce.
 - **Pasar a personalizado convierte el cuadro** (decisión del usuario, 5/12): los cruces existentes
   se vuelven nodos editables y conservan equipos, fecha, cancha, horario, marcador y reloj; las
   siembras y los derivados sin los dos equipos se descartan si no tienen historia (`KR049` si la
