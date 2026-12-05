@@ -62,13 +62,11 @@ export function PanelMatchPage() {
     tournament.data?.my_role === 'owner' ||
     tournament.data?.my_role === 'admin' ||
     tournament.data?.my_role === 'platform_admin'
-  // Con marcador o con el reloj fuera de `idle` el partido ya se jugó o se está jugando: la base lo
-  // rechaza con `KR051` y el control no se ofrece.
+  // El partido en juego conserva el color que está usando en la cancha; terminado se corrige y
+  // antes de arrancar se arma. La base aplica la misma regla (`KR051` fuera de `idle`/`finished`).
   const canSwitchCaps =
     canManageCaps &&
-    match?.clock_state === 'idle' &&
-    (match.home_score ?? 0) === 0 &&
-    (match.away_score ?? 0) === 0
+    (match?.clock_state === 'idle' || match?.clock_state === 'finished')
 
   const save = useMutation({
     mutationFn: (value: string) => updateMatchSchedule(matchId, value),

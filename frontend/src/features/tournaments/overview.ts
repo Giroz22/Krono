@@ -60,7 +60,7 @@ export async function setMatchWhiteSide(matchId: string, whiteSide: WhiteSide): 
 /**
  * Traducción de los rechazos de `set_match_white_side`. Nunca se muestra el código.
  *
- * Cada frase dice el motivo y, cuando lo hay, la salida: el partido ya se jugó, el torneo es de
+ * Cada frase dice el motivo y, cuando lo hay, la salida: el partido está en juego, el torneo es de
  * otra persona, la sesión venció. La base vuelve a decidir; acá se explica sin repetir su lógica.
  */
 export function whiteSideErrorMessage(
@@ -76,7 +76,7 @@ export function whiteSideErrorMessage(
     case 'KR050':
       return 'Ese partido ya no existe. Puede que lo hayan borrado.'
     case 'KR051':
-      return 'El partido ya arrancó o tiene marcador: los gorros se cambian antes de jugar.'
+      return 'El partido está en juego: los gorros se cambian antes de arrancar o después de terminar.'
     case 'KR055':
       return 'Elegí un lado del partido: local o visitante.'
     default:

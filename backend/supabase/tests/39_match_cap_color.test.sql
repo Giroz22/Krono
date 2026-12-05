@@ -9,12 +9,12 @@
 --     nace con su color, lo edita quien administra y el arrastre de equipos no lo mueve.
 --
 -- Lo que se prueba acá es el contrato: la columna y su enum, el reparto determinístico y equilibrado
--- al generar, el `home` de las siembras, el cambio por RPC con sus tres cierres (permiso, marcador y
--- reloj), la vista, y el alta/edición/arrastre del cuadro personalizado.
+-- al generar, el `home` de las siembras, el cambio por RPC con sus cierres (permiso, partido en juego),
+-- la corrección después del cierre, la vista, y el alta/edición/arrastre del cuadro personalizado.
 
 begin;
 
-select plan(37);
+select plan(38);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -62,7 +62,7 @@ select ('f9000004-0000-4000-8000-00000000000' || n)::uuid,
 from generate_series(1, 4) n;
 
 -- Cuatro cruces del cuadro personalizado, creados a mano para llegar con estado a cada caso:
--- #1 y #2 sanos (se editan y se intercambian), #3 con el reloj andando y #4 con marcador.
+-- #1 y #2 sanos (se editan y se intercambian), #3 con el reloj andando y #4 terminado con marcador.
 insert into public.matches (
   id, tournament_id, phase, round, slot, custom_number, home_team_id, away_team_id
 ) values
@@ -81,7 +81,8 @@ update public.matches
  where id = 'a9000010-0000-4000-8000-000000000003';
 
 update public.matches
-   set home_score = 3, away_score = 1
+   set home_score = 3, away_score = 1, clock_state = 'finished', period = 2,
+       elapsed_ms = 1800000, finished_at = now()
  where id = 'a9000010-0000-4000-8000-000000000004';
 
 -- ---------------------------------------------------------------------------
@@ -289,7 +290,7 @@ select is(
 );
 
 -- ---------------------------------------------------------------------------
--- Cambiar el color: el dueño puede, el resto no, y el partido jugado se cierra
+-- Cambiar el color: el dueño puede, el resto no, y el partido en juego se cierra
 -- ---------------------------------------------------------------------------
 
 select is(
@@ -331,11 +332,23 @@ select throws_ok(
   'un partido con el reloj andando no cambia de color'
 );
 
+-- Pausar es seguir jugando: el color tampoco se toca con el partido detenido a mitad de juego.
+update public.matches
+   set clock_state = 'paused', running_since = null
+ where id = 'a9000010-0000-4000-8000-000000000003';
+
 select throws_ok(
-  $$ select public.set_match_white_side('a9000010-0000-4000-8000-000000000004', 'away') $$,
+  $$ select public.set_match_white_side('a9000010-0000-4000-8000-000000000003', 'away') $$,
   'KR051',
   'match_locked',
-  'un partido con marcador no cambia de color'
+  'un partido pausado no cambia de color'
+);
+
+-- El partido terminado sí se corrige: el cierre no es un candado para el gorro.
+select is(
+  (select (public.set_match_white_side('a9000010-0000-4000-8000-000000000004', 'away')).white_side::text),
+  'away',
+  'un partido terminado se puede corregir de color'
 );
 
 -- Sin reclamos no hay sesión: el rol `authenticated` puede llamar, pero `auth.uid()` es nulo. El

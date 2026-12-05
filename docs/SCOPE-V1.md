@@ -86,12 +86,13 @@ documento; backend y frontend lo consultan antes de aceptar una tarea.
   - **El generador reparte los colores**: recorre los cruces en orden estable y le da blanco al
     equipo que menos veces vistió de blanco hasta ese momento (empate: `home`), para que nadie
     juegue siempre del mismo color. Un lado todavía sin resolver queda blanco en `home`.
-  - **El organizador lo corrige** antes de que el partido arranque, desde el fixture o el
-    cronograma (`set_match_white_side`). Mover un equipo de casilla no mueve el color: el color es
-    de la casilla, y si el intercambio dejó un color incómodo se cambia a mano. Un cruce
-    personalizado nace con `home` de blanco salvo que se elija lo contrario al armarlo.
-  - **No se toca después de arrancar**: un partido en juego o terminado conserva el color con el
-    que se jugó (`KR051`), igual que su cancha y su horario.
+  - **El organizador lo corrige** antes de que el partido arranque o después de que termine, desde
+    el fixture o el cronograma (`set_match_white_side`). Mover un equipo de casilla no mueve el
+    color: el color es de la casilla, y si el intercambio dejó un color incómodo se cambia a mano.
+    Un cruce personalizado nace con `home` de blanco salvo que se elija lo contrario al armarlo.
+  - **Se corrige antes de jugar o después de terminar**: mientras el partido está en juego
+    (`running`/`paused`) el color es el que se está usando en la cancha y cambiarlo se rechaza
+    (`KR051`); en `idle` se arma y en `finished` se corrige, igual que las jugadas que faltaron.
 
 ### 4.0 Operación en vivo del partido (**reabierto por decisión del usuario**)
 

@@ -60,7 +60,7 @@ export function TournamentMatches({
   scope?: 'panel' | 'public'
   /** Torneo de formato personalizado: los cruces se arman a mano, no se generan. */
   custom?: boolean
-  /** Quien administra el torneo: puede invertir los gorros antes de que el partido arranque. */
+  /** Quien administra el torneo: puede invertir los gorros antes de arrancar o después de terminar. */
   canManage?: boolean
 }) {
   const matches = useQuery(matchesOverviewQuery(tournamentId))
@@ -133,15 +133,13 @@ export function TournamentMatches({
   }
 
   /**
-   * El color se corrige antes de que el partido arranque y solo lo decide quien administra: es el
-   * mismo corte que hace la base (`KR051`, `KR013`), para no ofrecer lo que va a fallar.
+   * El color se corrige antes de que el partido arranque y también después del cierre. Con el reloj
+   * andando o pausado la base lo rechaza (`KR051`), así que no se ofrece lo que va a fallar.
    */
   function capsEditable(match: MatchOverview): boolean {
     return (
       canManage &&
-      match.clock_state === 'idle' &&
-      (match.home_score ?? 0) === 0 &&
-      (match.away_score ?? 0) === 0
+      (match.clock_state === 'idle' || match.clock_state === 'finished')
     )
   }
   // La columna de intercambio existe si hay algo que intercambiar: en un torneo jugado no queda una

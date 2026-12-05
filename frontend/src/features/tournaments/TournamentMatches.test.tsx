@@ -9,7 +9,8 @@ import { renderRoute } from '@/test/renderRoute'
  * Partidos del torneo: la tabla de la sección y el color de gorro de cada lado.
  *
  * El color es del partido —un lado viste blanco y el otro negro—, no del equipo. La tabla lo dice
- * sin reordenar nada y la mesa puede invertirlo antes de que arranque; el público, solo mirarlo.
+ * sin reordenar nada y la mesa puede invertirlo antes de que arranque o después de que termine; el
+ * público, solo mirarlo.
  */
 
 const mocks = vi.hoisted(() => ({ client: null as unknown }))
@@ -166,7 +167,7 @@ describe('partidos: color de gorro', () => {
     expect(await screen.findByText('Gorros cambiados.')).toBeInTheDocument()
   })
 
-  it('un partido en juego o con marcador no ofrece el intercambio', async () => {
+  it('un partido en juego no ofrece el intercambio', async () => {
     mocks.client = pageClient([
       overview({ id: 'm1', clock_state: 'running', home_score: 1, away_score: 0 }),
     ])
@@ -177,6 +178,25 @@ describe('partidos: color de gorro', () => {
     expect(screen.queryByRole('button', { name: switchLabel })).not.toBeInTheDocument()
     // Sin botón no hay columna de acciones: lo que no se puede hacer no se dibuja.
     expect(screen.queryByRole('columnheader', { name: 'Gorros' })).not.toBeInTheDocument()
+  })
+
+  it('un partido terminado también se corrige', async () => {
+    const client = pageClient([
+      overview({ id: 'm1', clock_state: 'finished', home_score: 2, away_score: 1 }),
+    ])
+    mocks.client = client
+
+    renderTable(true)
+
+    await userEvent.click(await screen.findByRole('button', { name: switchLabel }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'set_match_white_side')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'set_match_white_side')?.args).toEqual({
+      p_match_id: 'm1',
+      p_white_side: 'away',
+    })
   })
 
   it('el público ve el color y ninguna acción', async () => {
@@ -199,7 +219,7 @@ describe('partidos: color de gorro', () => {
 
     expect(
       await screen.findByText(
-        'El partido ya arrancó o tiene marcador: los gorros se cambian antes de jugar.',
+        'El partido está en juego: los gorros se cambian antes de arrancar o después de terminar.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText(/KR051/)).not.toBeInTheDocument()

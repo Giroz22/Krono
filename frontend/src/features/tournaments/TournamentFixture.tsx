@@ -547,16 +547,14 @@ export function TournamentFixture({
   }
 
   /**
-   * El color del gorro se corrige antes de que el partido arranque: con marcador o con el reloj
-   * andando, el partido se está jugando o ya se jugó, y la base lo rechaza (`KR051`). El círculo se
-   * ve siempre; el control, solo para quien administra y solo en un partido que espera.
+   * El color del gorro se corrige antes de arrancar y también después del cierre. Con el reloj
+   * andando o pausado el partido está en juego y la base lo rechaza (`KR051`). El círculo se ve
+   * siempre; el control, solo para quien administra en un partido que espera o ya terminó.
    */
   function canSwitchCaps(match: Match): boolean {
     return (
       canManage &&
-      match.clock_state === 'idle' &&
-      (match.home_score ?? 0) === 0 &&
-      (match.away_score ?? 0) === 0
+      (match.clock_state === 'idle' || match.clock_state === 'finished')
     )
   }
 

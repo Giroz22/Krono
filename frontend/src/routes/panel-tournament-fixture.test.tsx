@@ -301,17 +301,50 @@ describe('fixture del torneo', () => {
     expect(await screen.findByText('Gorros cambiados.')).toBeInTheDocument()
   })
 
-  it('un partido jugado no ofrece cambiar los gorros', async () => {
-    // Con marcador, el partido ya se jugó: la base lo rechaza (`KR051`) y el mapa ni lo ofrece. El
-    // color se sigue leyendo, que es lo que la mesa necesita para armar la próxima ronda.
+  it('un partido terminado también ofrece corregir los gorros', async () => {
+    // El cierre no es un candado para el color: la corrección se hace igual que la de las jugadas
+    // que faltaron. El partido en juego sí conserva el color que está usando en la cancha.
     const played = groupMatches.map((row) =>
       row.id === 'm1' ? { ...row, home_score: 2, away_score: 1, clock_state: 'finished' } : row,
+    )
+    const client = createFakeSupabase({
+      tables: {
+        my_tournaments: [{ ...tournament, my_role: 'owner' }],
+        teams,
+        matches: [...played, ...playoffMatches],
+        profiles: [{ id: 'user-ana', display_name: 'Ana' }],
+      },
+      rpcs: { swap_match_teams: { data: undefined }, set_match_white_side: { data: {} } },
+    })
+    mocks.client = client
+
+    renderDetail()
+
+    const map = await openMap()
+    await userEvent.click(
+      map.getByRole('button', {
+        name: 'Cambiar gorros: Tiburones pasa a negros y Delfines a blancos',
+      }),
+    )
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'set_match_white_side')).toBe(true)
+    })
+    expect(client.rpcCalls.find((call) => call.name === 'set_match_white_side')?.args).toEqual({
+      p_match_id: 'm1',
+      p_white_side: 'away',
+    })
+  })
+
+  it('un partido en juego no ofrece cambiar los gorros', async () => {
+    const running = groupMatches.map((row) =>
+      row.id === 'm1' ? { ...row, clock_state: 'running' } : row,
     )
     mocks.client = createFakeSupabase({
       tables: {
         my_tournaments: [{ ...tournament, my_role: 'owner' }],
         teams,
-        matches: [...played, ...playoffMatches],
+        matches: [...running, ...playoffMatches],
         profiles: [{ id: 'user-ana', display_name: 'Ana' }],
       },
       rpcs: { swap_match_teams: { data: undefined }, set_match_white_side: { data: {} } },
@@ -344,7 +377,7 @@ describe('fixture del torneo', () => {
 
     expect(
       await screen.findByText(
-        'El partido ya arrancó o tiene marcador: los gorros se cambian antes de jugar.',
+        'El partido está en juego: los gorros se cambian antes de arrancar o después de terminar.',
       ),
     ).toBeInTheDocument()
     expect(screen.queryByText(/KR051/)).not.toBeInTheDocument()

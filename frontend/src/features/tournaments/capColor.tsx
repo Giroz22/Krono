@@ -87,8 +87,9 @@ export function capSwitchLabel(
 }
 
 /**
- * El control que invierte el color del partido. Solo aparece antes de que arranque y solo para quien
- * administra el torneo: lo demás lo decide la base (`set_match_white_side`).
+ * El control que invierte el color del partido. Solo aparece antes de que arranque o después de que
+ * termine, y solo para quien administra el torneo: lo demás lo decide la base
+ * (`set_match_white_side`).
  *
  * Es la misma acción compacta que el lápiz del nodo (`variant="compact"`) y la acción de icono de
  * 44 px fuera del mapa (`variant="action"`). `onPointerDown` se corta acá porque la cabecera del
