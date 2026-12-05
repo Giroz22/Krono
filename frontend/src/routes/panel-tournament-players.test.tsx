@@ -348,7 +348,8 @@ describe('deportistas del torneo', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
 
     // Carla tiene cuenta: puede sumar un rol de staff además de jugar.
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Anotador' }))
+    await userEvent.selectOptions(within(dialog).getByLabelText('Sumar un rol'), 'scorer')
+    expect(within(dialog).getByText('Programa partidos y opera la mesa.')).toBeInTheDocument()
     await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => {
@@ -360,6 +361,46 @@ describe('deportistas del torneo', () => {
     expect(
       client.rpcCalls.find((call) => call.name === 'update_player')?.args,
     ).toMatchObject({ p_player_id: 'p2', p_is_participant: true })
+  })
+
+  it('la administración de plataforma reparte roles en cualquier torneo', async () => {
+    const client = playersClient('platform_admin')
+    mocks.client = client
+
+    renderDetail()
+    await openPlayers()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Carla' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Carla' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
+
+    expect(within(dialog).getByLabelText('Sumar un rol')).toBeEnabled()
+    await userEvent.selectOptions(within(dialog).getByLabelText('Sumar un rol'), 'scorer')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => {
+      expect(client.rpcCalls.some((call) => call.name === 'set_player_staff_roles')).toBe(true)
+    })
+    expect(
+      client.rpcCalls.find((call) => call.name === 'set_player_staff_roles')?.args,
+    ).toMatchObject({ p_player_id: 'p2', p_roles: ['scorer'] })
+  })
+
+  it('no deja sumar dos veces el mismo rol', async () => {
+    mocks.client = playersClient()
+
+    renderDetail()
+    await openPlayers()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Carla' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Carla' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
+
+    await userEvent.selectOptions(within(dialog).getByLabelText('Sumar un rol'), 'scorer')
+
+    // El rol ya está en la lista: la opción queda apagada y la lista explica qué permite.
+    expect(within(dialog).getByRole('option', { name: 'Anotador' })).toBeDisabled()
+    expect(within(dialog).getByText('Programa partidos y opera la mesa.')).toBeInTheDocument()
   })
 
   it('un staff puro pierde equipo y gorro al dejar de ser jugador', async () => {
@@ -374,11 +415,12 @@ describe('deportistas del torneo', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
 
     // Primero el rol de staff: sin él, la persona no puede quedar sin roles.
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Anotador' }))
-    await userEvent.click(within(dialog).getByRole('checkbox', { name: /Jugador/ }))
+    await userEvent.selectOptions(within(dialog).getByLabelText('Sumar un rol'), 'scorer')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Quitar Jugador' }))
 
-    expect(within(dialog).getByLabelText('Equipo')).toBeDisabled()
-    expect(within(dialog).getByLabelText('Gorro')).toBeDisabled()
+    // Sin el rol de jugador no hay plantel que completar.
+    expect(within(dialog).queryByLabelText('Equipo')).not.toBeInTheDocument()
+    expect(within(dialog).queryByLabelText('Gorro')).not.toBeInTheDocument()
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Guardar' }))
 
@@ -400,10 +442,10 @@ describe('deportistas del torneo', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Carla' })
     await userEvent.click(within(dialog).getByRole('button', { name: 'Editar deportista' }))
 
-    expect(within(dialog).getByRole('checkbox', { name: /Jugador/ })).toBeDisabled()
-    expect(within(dialog).getByRole('checkbox', { name: 'Anotador' })).toBeDisabled()
+    expect(within(dialog).queryByLabelText('Sumar un rol')).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: /Quitar/ })).not.toBeInTheDocument()
     expect(
-      within(dialog).getByText('Solo el organizador del torneo cambia el rol de jugador y el staff.'),
+      within(dialog).getByText('Solo el organizador del torneo cambia los roles.'),
     ).toBeInTheDocument()
   })
 

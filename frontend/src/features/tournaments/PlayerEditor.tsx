@@ -1,6 +1,17 @@
 import { useRef, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Pencil, Trash2 } from 'lucide-react'
+import {
+  ClipboardList,
+  Crown,
+  Pencil,
+  Shield,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+  Whistle,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { Dialog } from '@/components/Dialog'
 import { SelectField, TextField } from '@/components/FormField'
 import { inviteErrorMessage, invitePlayerByEmail } from '@/features/teams/invitations'
@@ -24,6 +35,81 @@ const STATUSES: PlayerStatus[] = ['enabled', 'suspended', 'inactive']
 
 /** Los roles de staff, en el orden en que se ofrecen. */
 const STAFF_ROLES: StaffRole[] = ['admin', 'scorer', 'registrar']
+
+/** Todos los roles de una persona en el torneo: participación y staff. */
+type TournamentRole = 'player' | 'captain' | 'vice_captain' | StaffRole
+
+const ROLE_ORDER: TournamentRole[] = ['player', 'captain', 'vice_captain', ...STAFF_ROLES]
+
+type RoleInfo = {
+  label: string
+  /** Lo que se lee siempre, debajo del nombre. */
+  summary: string
+  /** Lo que aparece al pasar el mouse: qué puede y qué no. */
+  detail: string
+  icon: LucideIcon
+}
+
+const ROLE_INFO: Record<TournamentRole, RoleInfo> = {
+  player: {
+    label: 'Jugador',
+    summary: 'Juega en un equipo; puede llevar gorro.',
+    detail:
+      'Puede: integrar un equipo, llevar gorro y ver el torneo. Con su cuenta vinculada también edita su foto, su gorro y su apodo. No puede: administrar su equipo, el torneo ni la mesa.',
+    icon: UserRound,
+  },
+  captain: {
+    label: 'Capitán',
+    summary: 'Habla con la mesa y corrige a su equipo.',
+    detail:
+      'Puede: renombrar su equipo, cambiar sus imágenes y corregir el plantel (nombre, gorro, categoría y apodo). No puede: dar de alta o de baja deportistas, programar partidos ni administrar el torneo.',
+    icon: Crown,
+  },
+  vice_captain: {
+    label: 'Vicecapitán',
+    summary: 'Reemplaza al capitán cuando no está.',
+    detail:
+      'Puede: lo mismo que el capitán —nombre e imágenes del equipo y corrección del plantel—. No puede: dar de alta o de baja deportistas ni administrar el torneo.',
+    icon: Shield,
+  },
+  admin: {
+    label: 'Administración',
+    summary: 'Administra el torneo completo.',
+    detail:
+      'Puede: editar el torneo, equipos, plantel, fixture, mesa e imágenes, e invitar. No puede: repartir roles, borrar el torneo ni administrar la plataforma.',
+    icon: ShieldCheck,
+  },
+  scorer: {
+    label: 'Anotador',
+    summary: 'Programa partidos y opera la mesa.',
+    detail:
+      'Puede: programar partidos y operar la mesa (reloj, goles, faltas y tiempos). No puede: editar equipos, plantel, fixture, ajustes ni repartir roles.',
+    icon: Whistle,
+  },
+  registrar: {
+    label: 'Registrador',
+    summary: 'Entra al torneo para la inscripción.',
+    detail:
+      'Hoy entra en modo lectura: las altas de equipos y deportistas las hace la administración. No puede: programar partidos ni operar la mesa.',
+    icon: ClipboardList,
+  },
+}
+
+function isStaffRole(role: TournamentRole): role is StaffRole {
+  return role === 'admin' || role === 'scorer' || role === 'registrar'
+}
+
+/** Los roles que la fila ya tiene: participación por sus flags y staff por sus filas. */
+function initialRoles(player?: Player, staffRoles: StaffRole[] = []): TournamentRole[] {
+  const assigned = new Set<TournamentRole>()
+  // Sin fila es un alta: nace jugador, el mínimo privilegio. `!== false` tolera una fila vieja
+  // sin la columna, que nace jugadora como el default de la base.
+  if (!player || player.is_participant !== false) assigned.add('player')
+  if (player?.is_captain) assigned.add('captain')
+  if (player?.is_vice_captain) assigned.add('vice_captain')
+  for (const role of staffRoles) assigned.add(role)
+  return ROLE_ORDER.filter((role) => assigned.has(role))
+}
 
 /**
  * Edición del deportista: el alta, la corrección y la baja, en una sola pieza.
@@ -258,11 +344,12 @@ function InvitePlayer({ player }: { player: Player }) {
 }
 
 /**
- * Alta o edición: roles en el torneo, equipo, gorro, nombre, capitanías y estado.
+ * Alta o edición: roles en el torneo, equipo, gorro, nombre, categoría y estado.
  *
- * Los roles se editan en la pestaña *Deportistas* del torneo: jugador, capitanías y staff, todos
- * acumulables. Desde la página del equipo el alta llega con `presetTeamId` y la corrección se
- * limita al plantel; el equipo no reparte permisos.
+ * Los roles se editan en la pestaña *Deportistas* del torneo como una lista: se elige uno del
+ * desplegable, se suma a la lista de abajo y cada uno explica qué puede y qué no. El plantel
+ * aparece solo cuando la persona tiene el rol de jugador. Desde la página del equipo la corrección
+ * se limita al plantel; el equipo no reparte permisos.
  */
 export function PlayerForm({
   tournamentId,
@@ -289,8 +376,7 @@ export function PlayerForm({
   onCancel: () => void
 }) {
   const [nickname, setNickname] = useState(player?.nickname ?? '')
-  const [isParticipant, setIsParticipant] = useState(player?.is_participant ?? true)
-  const [staff, setStaff] = useState<StaffRole[]>(staffRoles)
+  const [roles, setRoles] = useState<TournamentRole[]>(() => initialRoles(player, staffRoles))
   const [draft, setDraft] = useState<PlayerInput & { status: PlayerStatus }>({
     teamId: player?.team_id ?? presetTeamId ?? '',
     firstName: player?.first_name ?? '',
@@ -304,8 +390,14 @@ export function PlayerForm({
   const [error, setError] = useState<string | null>(null)
   const capRef = useRef<HTMLInputElement>(null)
 
-  // Los roles solo se editan en la pestaña del torneo y solo para quien puede repartirlos. El
-  // resto de las personas ve cómo están, sin poder cambiarlos.
+  // El rol de jugador manda sobre el plantel; la capitanía sale de la lista (o del equipo, en la
+  // corrección desde la página del equipo).
+  const isParticipant = roles.includes('player')
+  const isCaptain = mode === 'team' ? draft.isCaptain : roles.includes('captain')
+  const isViceCaptain = mode === 'team' ? draft.isViceCaptain : roles.includes('vice_captain')
+  const staff = roles.filter(isStaffRole)
+
+  // Los roles solo se editan en la pestaña del torneo y solo para quien puede repartirlos.
   const showRoles = Boolean(player) && mode === 'tournament'
 
   const mutation = useMutation({
@@ -313,11 +405,13 @@ export function PlayerForm({
       // Sin el rol de jugador no hay equipo al que pertenecer ni gorro que asignar.
       const teamId = isParticipant && draft.teamId ? draft.teamId : null
       const input: PlayerInput = {
-        ...draft,
         teamId,
+        firstName: draft.firstName,
+        lastName: draft.lastName,
         capNumber: teamId ? draft.capNumber : null,
-        isCaptain: teamId ? draft.isCaptain : false,
-        isViceCaptain: teamId ? draft.isViceCaptain : false,
+        category: draft.category,
+        isCaptain: teamId ? isCaptain : false,
+        isViceCaptain: teamId ? isViceCaptain : false,
       }
       if (mode === 'team' && player) {
         return updateTeamPlayer(player.id, {
@@ -347,10 +441,41 @@ export function PlayerForm({
 
   const busy = mutation.isPending
 
-  function toggleStaff(role: StaffRole, checked: boolean) {
-    setStaff((current) =>
-      checked ? [...current, role] : current.filter((item) => item !== role),
-    )
+  /** Por qué un rol todavía no se puede sumar; `null` cuando sí. */
+  function roleReason(role: TournamentRole): string | null {
+    if (role === 'captain' || role === 'vice_captain') {
+      if (!isParticipant) return 'requiere el rol de jugador'
+      if (!draft.teamId) return 'requiere equipo'
+    }
+    if (isStaffRole(role) && !player?.user_id) return 'requiere cuenta'
+    return null
+  }
+
+  function addRole(value: string) {
+    if (!value) return
+    const role = value as TournamentRole
+    setRoles((current) => {
+      if (current.includes(role)) return current
+      // Un equipo tiene un solo capitán: sumar uno saca al otro.
+      const kept =
+        role === 'captain'
+          ? current.filter((item) => item !== 'vice_captain')
+          : role === 'vice_captain'
+            ? current.filter((item) => item !== 'captain')
+            : current
+      return ROLE_ORDER.filter((item) => item === role || kept.includes(item))
+    })
+  }
+
+  function removeRole(role: TournamentRole) {
+    setRoles((current) => {
+      if (current.length <= 1) return current
+      const kept = current.filter((item) => item !== role)
+      // Sin jugador no hay capitanía: se van juntos.
+      return role === 'player'
+        ? kept.filter((item) => item !== 'captain' && item !== 'vice_captain')
+        : kept
+    })
   }
 
   return (
@@ -367,38 +492,113 @@ export function PlayerForm({
           setError('Elegí la categoría del deportista.')
           return
         }
-        if (canAssignRoles && !isParticipant && staff.length === 0) {
+        if (canAssignRoles && roles.length === 0) {
           setError('La persona necesita al menos un rol.')
           return
         }
         mutation.mutate()
       }}
     >
+      {showRoles ? (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="label">Roles en el torneo</legend>
+
+          {canAssignRoles ? (
+            <SelectField
+              label="Sumar un rol"
+              value=""
+              onChange={addRole}
+              options={ROLE_ORDER.map((role) => {
+                const reason = roleReason(role)
+                return {
+                  value: role,
+                  label: reason
+                    ? `${ROLE_INFO[role].label} · ${reason}`
+                    : ROLE_INFO[role].label,
+                  disabled: roles.includes(role) || reason !== null,
+                }
+              })}
+              placeholder={
+                roles.length === ROLE_ORDER.length ? 'Ya tiene todos los roles' : 'Elegí un rol'
+              }
+              hint="Se suma a la lista. Pasá el mouse por un rol para ver qué puede y qué no."
+              disabled={busy}
+            />
+          ) : null}
+
+          {roles.length === 0 ? (
+            <p className="text-sm text-frost-dim">Sin roles: elegí al menos uno.</p>
+          ) : (
+            <ul aria-label="Roles asignados" className="flex flex-col gap-2">
+              {roles.map((role) => {
+                const info = ROLE_INFO[role]
+                const Icon = info.icon
+                return (
+                  <li
+                    key={role}
+                    title={info.detail}
+                    className="flex items-start gap-3 rounded-lg border border-emerald/30 px-3 py-2"
+                  >
+                    <Icon aria-hidden className="icon mt-0.5 shrink-0 text-neon" size={16} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-frost">{info.label}</p>
+                      <p className="text-xs text-frost-dim">{info.summary}</p>
+                    </div>
+                    {canAssignRoles ? (
+                      <button
+                        type="button"
+                        className="icon-action shrink-0"
+                        aria-label={`Quitar ${info.label}`}
+                        title={
+                          roles.length === 1
+                            ? 'La persona necesita al menos un rol'
+                            : `Quitar ${info.label}`
+                        }
+                        disabled={busy || roles.length === 1}
+                        onClick={() => removeRole(role)}
+                      >
+                        <X aria-hidden className="icon" size={14} />
+                      </button>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+
+          {!canAssignRoles ? (
+            <p className="note">Solo el organizador del torneo cambia los roles.</p>
+          ) : null}
+          {!player?.user_id ? (
+            <p className="note">Los roles de staff necesitan una cuenta vinculada.</p>
+          ) : null}
+        </fieldset>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2">
-        {mode === 'team' ? null : (
+        {mode !== 'team' && isParticipant ? (
           <SelectField
             label="Equipo"
-            value={isParticipant ? draft.teamId ?? '' : ''}
-            onChange={(value) =>
+            value={draft.teamId ?? ''}
+            onChange={(value) => {
               setDraft((current) => ({
                 ...current,
                 teamId: value,
                 // Al quedarse sin equipo, el gorro y las capitanías dejan de tener sentido.
                 capNumber: value ? current.capNumber : null,
-                isCaptain: value ? current.isCaptain : false,
-                isViceCaptain: value ? current.isViceCaptain : false,
               }))
-            }
+              if (!value) {
+                setRoles((current) =>
+                  current.filter((item) => item !== 'captain' && item !== 'vice_captain'),
+                )
+              }
+            }}
             options={teams.map((team) => ({ value: team.id, label: team.name }))}
             placeholder="Sin equipo"
-            hint={
-              isParticipant
-                ? 'Se puede asignar más adelante, cuando los equipos estén definidos.'
-                : 'Un staff sin rol de jugador no tiene equipo.'
-            }
-            disabled={busy || !isParticipant}
+            hint="Se puede asignar más adelante, cuando los equipos estén definidos."
+            disabled={busy}
           />
-        )}
+        ) : null}
         <SelectField
           label="Categoría"
           value={draft.category}
@@ -407,29 +607,25 @@ export function PlayerForm({
           placeholder="Elegí una categoría"
           disabled={busy}
         />
-        <TextField
-          label="Gorro"
-          type="text"
-          value={isParticipant && draft.capNumber !== null ? String(draft.capNumber) : ''}
-          onChange={(value) =>
-            setDraft((current) => ({
-              ...current,
-              capNumber: Number(value.replace(/\D/g, '').slice(0, 2)) || null,
-            }))
-          }
-          error={error}
-          hint={
-            !isParticipant
-              ? 'Un staff sin rol de jugador no lleva gorro.'
-              : draft.teamId
-                ? 'Opcional.'
-                : 'Se asigna cuando el deportista tenga equipo.'
-          }
-          placeholder={draft.teamId && isParticipant ? '—' : undefined}
-          inputMode="numeric"
-          disabled={busy || !isParticipant || !draft.teamId}
-          inputRef={capRef}
-        />
+        {mode === 'team' || isParticipant ? (
+          <TextField
+            label="Gorro"
+            type="text"
+            value={draft.capNumber !== null ? String(draft.capNumber) : ''}
+            onChange={(value) =>
+              setDraft((current) => ({
+                ...current,
+                capNumber: Number(value.replace(/\D/g, '').slice(0, 2)) || null,
+              }))
+            }
+            error={error}
+            hint={draft.teamId ? 'Opcional.' : 'Se asigna cuando el deportista tenga equipo.'}
+            placeholder={draft.teamId ? '—' : undefined}
+            inputMode="numeric"
+            disabled={busy || !draft.teamId}
+            inputRef={capRef}
+          />
+        ) : null}
         <TextField
           label="Nombre"
           value={draft.firstName}
@@ -455,7 +651,7 @@ export function PlayerForm({
             disabled={busy}
           />
         ) : null}
-        {player && mode !== 'team' ? (
+        {player && mode !== 'team' && isParticipant ? (
           <SelectField
             label="Estado"
             value={draft.status}
@@ -471,71 +667,6 @@ export function PlayerForm({
           />
         ) : null}
       </div>
-
-      {showRoles ? (
-        <fieldset className="flex flex-col gap-3">
-          <legend className="label">Roles en el torneo</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="flex items-start gap-2 text-sm text-frost">
-              <input
-                type="checkbox"
-                checked={isParticipant}
-                disabled={busy || !canAssignRoles}
-                onChange={(event) => setIsParticipant(event.target.checked)}
-              />
-              <span>
-                Jugador
-                <span className="block text-xs text-frost-dim">
-                  {isParticipant ? 'Puede tener equipo y gorro.' : 'Sin equipo, sin gorro.'}
-                </span>
-              </span>
-            </label>
-            <label className="flex items-start gap-2 text-sm text-frost">
-              <input
-                type="checkbox"
-                checked={draft.isCaptain}
-                disabled={busy || !isParticipant || !draft.teamId || draft.isViceCaptain}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, isCaptain: event.target.checked }))
-                }
-              />
-              <span>Capitán</span>
-            </label>
-            <label className="flex items-start gap-2 text-sm text-frost">
-              <input
-                type="checkbox"
-                checked={draft.isViceCaptain}
-                disabled={busy || !isParticipant || !draft.teamId || draft.isCaptain}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, isViceCaptain: event.target.checked }))
-                }
-              />
-              <span>Vicecapitán</span>
-            </label>
-            {STAFF_ROLES.map((role) => (
-              <label key={role} className="flex items-start gap-2 text-sm text-frost">
-                <input
-                  type="checkbox"
-                  checked={staff.includes(role)}
-                  disabled={busy || !canAssignRoles || !player?.user_id}
-                  onChange={(event) => toggleStaff(role, event.target.checked)}
-                />
-                <span>{staffRoleLabel(role)}</span>
-              </label>
-            ))}
-          </div>
-          {!canAssignRoles ? (
-            <p className="note">
-              Solo el organizador del torneo cambia el rol de jugador y el staff.
-            </p>
-          ) : null}
-          {!player?.user_id ? (
-            <p className="note">
-              Para darle un rol de staff, primero vinculá una cuenta.
-            </p>
-          ) : null}
-        </fieldset>
-      ) : null}
 
       {mode === 'team' ? (
         <div className="flex flex-wrap items-center gap-4">

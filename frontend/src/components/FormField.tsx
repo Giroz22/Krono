@@ -72,7 +72,7 @@ export function TextField(props: TextFieldProps) {
   )
 }
 
-export type SelectOption = { value: string; label: string }
+export type SelectOption = { value: string; label: string; disabled?: boolean }
 
 /** Opciones separadas por un encabezado: dos clases de origen en un mismo control. */
 export type SelectGroup = { label: string; options: readonly SelectOption[] }
@@ -122,14 +122,14 @@ export function SelectField(props: SelectFieldProps) {
       >
         <option value="">{props.placeholder}</option>
         {props.options.map((option) => (
-          <option key={option.value} value={option.value}>
+          <option key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}
           </option>
         ))}
         {props.groups?.map((group) => (
           <optgroup key={group.label} label={group.label}>
             {group.options.map((option) => (
-              <option key={option.value} value={option.value}>
+              <option key={option.value} value={option.value} disabled={option.disabled}>
                 {option.label}
               </option>
             ))}

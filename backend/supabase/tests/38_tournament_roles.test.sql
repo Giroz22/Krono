@@ -13,7 +13,7 @@
 
 begin;
 
-select plan(23);
+select plan(25);
 
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password,
@@ -188,6 +188,17 @@ select set_config('request.jwt.claims','{"sub":"b5000000-0000-4000-8000-00000000
 select lives_ok(
   $$ select public.set_player_staff_roles('e5000000-0000-4000-8000-000000000001', array['registrar']::public.staff_role[]) $$,
   'la administración de plataforma reparte roles en cualquier torneo'
+);
+
+select lives_ok(
+  $$ select public.update_player('e5000000-0000-4000-8000-000000000001', null, 'Beto', '', null, 'Elite Masculina', false, false, 'enabled', false) $$,
+  'la administración de plataforma también le quita el rol de jugador a un torneo ajeno'
+);
+
+select is(
+  (select is_participant from public.players where id = 'e5000000-0000-4000-8000-000000000001'),
+  false,
+  'la participación quedó guardada aunque el torneo sea de otra persona'
 );
 
 -- ---------------------------------------------------------------------------
