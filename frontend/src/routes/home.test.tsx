@@ -114,4 +114,35 @@ describe('portada', () => {
       expect(screen.getByText('Torneos publicados')).toBeInTheDocument()
     })
   })
+
+  /**
+   * La puerta de entrada vive debajo de la bajada: sin sesión se entra o se crea cuenta; con
+   * sesión esas dos no llevan a ningún lado nuevo y queda solo el camino al panel.
+   */
+  it('sin sesión ofrece entrar o registrarse, y no el panel', async () => {
+    mocks.session = { status: 'anonymous' }
+
+    renderHome()
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toHaveAttribute(
+        'href',
+        '/login',
+      )
+    })
+    expect(screen.getByRole('link', { name: 'Registrarse' })).toHaveAttribute('href', '/register')
+    expect(screen.queryByRole('link', { name: 'Ir al panel' })).toBeNull()
+  })
+
+  it('con sesión deja solo la vuelta al panel', async () => {
+    mocks.session = ana
+
+    renderHome()
+
+    await waitFor(() => {
+      expect(screen.getByRole('link', { name: 'Ir al panel' })).toHaveAttribute('href', '/panel')
+    })
+    expect(screen.queryByRole('link', { name: 'Iniciar sesión' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Registrarse' })).toBeNull()
+  })
 })

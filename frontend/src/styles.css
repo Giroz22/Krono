@@ -1081,63 +1081,99 @@
 
   /* --- Portada: la foto del titular ------------------------------------- */
 
-  /* La foto abre la portada **de fondo** y ocupa el 80 % del alto de la pantalla: el titular se
-     apoya encima, abajo y contra la grilla, así que la imagen no empuja el texto —lo sostiene—.
-     No lleva marco ni borde: se apaga con una máscara hacia la página y un velo corto en la base,
-     porque el titular tiene que leerse sobre cualquier foto. */
+  /* La foto es una capa de la sección, no una columna: el titular y su bajada se dibujan encima y
+     no se achican para dejarle lugar. En pantalla angosta la foto cae debajo del texto, a todo el
+     ancho; en escritorio ocupa el 70 % del contenido, con el borde derecho en el de la grilla, y
+     se desvanece hacia el texto, que es el lado desde el que se lee. Sin marco, sin borde y con
+     el canto de abajo recto: el degradado solo va donde hay texto encima. */
   .home-hero {
     position: relative;
-    /* `isolation` deja las dos capas de la foto en `z-index` negativo **dentro** de la sección, sin
-       pelear con el resto de la página ni taparse con el titular. */
+    /* Las capas de la foto van en `z-index` negativo **dentro** de la sección: no pelean con el
+       resto de la página y el titular las pisa sin necesitar un `z-index` propio. */
     isolation: isolate;
-    display: flex;
-    align-items: flex-end;
-    min-height: min(80dvh, 46rem);
-    /* El titular no se pega al borde de la foto: el aire de abajo es el mismo de la grilla. */
-    padding-block: 2.5rem 3rem;
   }
 
-  .home-hero__image {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 35%;
-    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
-    mask-image: linear-gradient(to bottom, #000 72%, transparent);
+  .home-hero__content {
+    position: relative;
+    /* El titular y la bajada conservan el ancho de siempre: la foto se suma detrás, no los
+       angosta. */
+    max-width: 58.33%;
   }
 
   .home-hero__veil {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(
-      to top,
-      var(--surface-base) 6%,
-      color-mix(in srgb, var(--surface-base) 62%, transparent) 34%,
-      transparent 68%
-    );
-    pointer-events: none;
+    display: none;
   }
 
-  .home-hero__title {
-    position: relative;
-    max-width: 22ch;
-    text-shadow: 0 2px 24px color-mix(in srgb, var(--surface-base) 85%, transparent);
+  .home-hero__image {
+    display: block;
+    width: 100%;
+    margin-block-start: 2.5rem;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
   }
 
-  @media (max-width: 639px) {
+  @media (max-width: 1023.98px) {
+    .home-hero__content {
+      max-width: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
     .home-hero {
-      /* En el teléfono el titular ocupa más alto relativo: la foto baja a 70 % para que las tres
-         líneas entren sin comerse la sección de torneos. */
-      min-height: min(70dvh, 34rem);
-      padding-block: 2rem;
+      /* La sección mide lo que la foto. */
+      min-height: clamp(26rem, 42vw, 36rem);
+    }
+
+    .home-hero__image,
+    .home-hero__veil {
+      position: absolute;
+      inset-block: 0;
+      z-index: -1;
+      /* 70 % del ancho del contenido, con el borde derecho en el de la grilla: la foto es más
+         grande que antes, pero las dos márgenes de la página siguen intactas. */
+      width: 70%;
+      inset-inline-end: 0;
+      height: 100%;
+      /* El canto izquierdo no existe: se apaga a transparente sobre el fondo real de la página
+         —con su luz, sin costura— y de ahí entra la imagen. La máscara la llevan las dos capas,
+         así el velo tampoco dibuja un borde propio. */
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 34%);
+      mask-image: linear-gradient(to right, transparent 0, #000 34%);
     }
 
     .home-hero__image {
-      object-position: center 45%;
+      z-index: -2;
+      margin-block-start: 0;
+      aspect-ratio: auto;
+    }
+
+    /* Velo sobre la foto: arranca **opaco** en el borde izquierdo de la imagen —el mismo color de
+       la página—, así el canto no se ve y la foto entra como una transición desde el fondo; se
+       abre hacia la derecha, donde la foto se mira entera. */
+    .home-hero__veil {
+      display: block;
+      background: linear-gradient(
+        to right,
+        var(--surface-base) 0%,
+        color-mix(in srgb, var(--surface-base) 92%, transparent) 10%,
+        color-mix(in srgb, var(--surface-base) 68%, transparent) 36%,
+        color-mix(in srgb, var(--surface-base) 30%, transparent) 66%,
+        transparent 100%
+      );
+      pointer-events: none;
+    }
+
+    /* De día el titular ya es tinta oscura: el velo no tiene que tapar la foto para que se lea,
+       así que solo la aclara lo justo en el borde donde arranca el texto. */
+    [data-theme="light"] .home-hero__veil {
+      background: linear-gradient(
+        to right,
+        var(--surface-base) 0%,
+        color-mix(in srgb, var(--surface-base) 82%, transparent) 12%,
+        color-mix(in srgb, var(--surface-base) 40%, transparent) 38%,
+        color-mix(in srgb, var(--surface-base) 10%, transparent) 66%,
+        transparent 100%
+      );
     }
   }
 

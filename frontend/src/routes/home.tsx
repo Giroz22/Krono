@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { AppShell } from '@/components/AppShell'
 import { PanelFrame } from '@/components/PanelFrame'
 import { useSession } from '@/features/auth/session'
@@ -50,39 +51,78 @@ export function HomePage() {
 
 /** El cuerpo de la portada, igual en los dos marcos. */
 function HomeContent() {
+  const session = useSession()
+  const authenticated = session.status === 'authenticated'
+
   return (
     <>
       {/*
-        La foto abre la portada **de fondo**: ocupa el 80 % del alto de la pantalla y el titular se
-        apoya encima, abajo y contra la grilla. No es una columna al costado —ahí la foto empuja el
-        texto y compite con él—: la imagen es la superficie y el titular la pisa. Se apaga con una
-        máscara hacia la página y un velo corto en la base, así el borde no corta y el texto se lee
-        sobre cualquier foto.
+        Portada en dos piezas, pero **una sola capa**: el titular y su bajada van primero y la foto
+        ocupa el 70 % del contenido detrás de ellos, así el texto no se achica para dejarle lugar a
+        la imagen: se apoya encima de su borde desvanecido. La foto no lleva marco ni borde; el
+        canto izquierdo se disuelve con una máscara —no con un color— y el velo solo la oscurece
+        donde hay texto encima.
       */}
-      <section className="home-hero">
+      <section className="home-hero pt-10 sm:pt-14">
+        <div className="home-hero__content">
+          <h1
+            className="display-title rise"
+            aria-label="Los torneos de hockey subacuático, en un solo lugar."
+          >
+            <span aria-hidden className="block">
+              Los torneos de hockey
+            </span>
+            <span aria-hidden className="neon-word block w-fit">
+              subacuático
+            </span>
+            <span aria-hidden className="block">
+              en un solo lugar
+            </span>
+          </h1>
+          <p
+            className="rise mt-6 max-w-[56ch] text-base leading-relaxed text-frost-dim"
+            style={{ animationDelay: '90ms' }}
+          >
+            Fixture, resultados, tabla de posiciones y sanciones. Cualquiera puede consultar sin
+            cuenta, y cualquier persona registrada puede organizar su torneo.
+          </p>
+
+          {/*
+            La puerta de entrada, debajo de la bajada: sin sesión, entrar o registrarse —entrar es
+            la acción dominante—; con sesión, esas dos ya no hacen falta y queda solo el camino al
+            panel.
+          */}
+          <div
+            className="rise mt-8 flex flex-wrap items-center gap-3"
+            style={{ animationDelay: '160ms' }}
+          >
+            {authenticated ? (
+              <Link to="/panel" className="control-primary">
+                Ir al panel
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="control-primary">
+                  Iniciar sesión
+                </Link>
+                <Link to="/register" className="control-quiet">
+                  Registrarse
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+
         <img
           src={`${import.meta.env.BASE_URL}home-hero.jpg`}
           alt="Jugador de hockey subacuático impulsando el puck contra el fondo de la piscina."
           width={1280}
           height={938}
           fetchPriority="high"
-          className="home-hero__image"
+          className="home-hero__image rise"
+          style={{ animationDelay: '180ms' }}
         />
         <span aria-hidden className="home-hero__veil" />
-        <h1
-          className="display-title rise home-hero__title"
-          aria-label="Los torneos de hockey subacuático, en un solo lugar."
-        >
-          <span aria-hidden className="block">
-            Los torneos de hockey
-          </span>
-          <span aria-hidden className="neon-word block w-fit">
-            subacuático
-          </span>
-          <span aria-hidden className="block">
-            en un solo lugar
-          </span>
-        </h1>
       </section>
 
       <section aria-labelledby="torneos" className="mt-12 pb-4 sm:mt-16">
