@@ -186,12 +186,15 @@ describe('deportistas del torneo', () => {
     await openPlayers()
 
     await userEvent.click(await screen.findByRole('button', { name: 'Agregar deportista' }))
-    await userEvent.type(screen.getByLabelText('Nombre'), 'Bruno')
-    await userEvent.selectOptions(screen.getByLabelText('Equipo'), 'team-1')
-    await userEvent.selectOptions(screen.getByLabelText('Categoría'), 'Sub 19 Masculina')
-    await userEvent.clear(screen.getByLabelText('Gorro'))
-    await userEvent.type(screen.getByLabelText('Gorro'), '11')
-    await userEvent.click(screen.getByRole('button', { name: 'Agregar' }))
+    // El alta es un formulario en línea y la barra de filtros también tiene un «Equipo»: los campos
+    // se buscan dentro del formulario, que es donde están.
+    const form = (await screen.findByLabelText('Nombre')).closest('form') as HTMLElement
+    await userEvent.type(within(form).getByLabelText('Nombre'), 'Bruno')
+    await userEvent.selectOptions(within(form).getByLabelText('Equipo'), 'team-1')
+    await userEvent.selectOptions(within(form).getByLabelText('Categoría'), 'Sub 19 Masculina')
+    await userEvent.clear(within(form).getByLabelText('Gorro'))
+    await userEvent.type(within(form).getByLabelText('Gorro'), '11')
+    await userEvent.click(within(form).getByRole('button', { name: 'Agregar' }))
 
     await waitFor(() => {
       expect(client.rpcCalls.some((call) => call.name === 'create_player')).toBe(true)

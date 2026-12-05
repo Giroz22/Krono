@@ -5,7 +5,9 @@ import { Plus, Users } from 'lucide-react'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { Avatar } from '@/components/Avatar'
 import { TextField } from '@/components/FormField'
+import { ListFilters } from '@/components/ListFilters'
 import { MEDIA_BUCKETS } from '@/lib/media'
+import { matchesSearch } from '@/lib/search'
 import { createTeam, teamsQuery, teamErrorMessage, type CreateTeamInput } from './teams'
 import { playersQuery } from './players'
 
@@ -36,6 +38,8 @@ export function TournamentTeams({
   const query = useQuery(teamsQuery(tournamentId))
   const players = useQuery(playersQuery(tournamentId))
   const [adding, setAdding] = useState(false)
+  // Búsqueda: sobre los equipos que ya están en pantalla, por nombre o por capitán.
+  const [search, setSearch] = useState('')
   const notice = useFeedback()
   const nameRef = useRef<HTMLInputElement>(null)
 
@@ -59,13 +63,21 @@ export function TournamentTeams({
     void queryClient.invalidateQueries({ queryKey: ['panel', 'players', tournamentId] })
   }
 
+  // El capitán entra en la búsqueda: «¿en qué equipo juega Ana?» se contesta escribiendo su
+  // nombre, sin abrir los planteles uno por uno.
+  const filtered = teams.filter((team) => matchesSearch(search, team.name, captains.get(team.id)))
+
   return (
     <section aria-labelledby="torneo-equipos" className="mt-6">
       <div className="flex items-center justify-between gap-4">
         <h2 id="torneo-equipos" className="label flex items-center gap-2">
           <Users aria-hidden className="icon" size={14} />
           Equipos
-          {query.data ? <span className="text-gold">{teams.length}</span> : null}
+          {query.data ? (
+            <span className="text-gold" aria-label={`${filtered.length} de ${teams.length}`}>
+              {filtered.length}
+            </span>
+          ) : null}
         </h2>
         {canManage && !adding ? (
           <button
@@ -114,69 +126,92 @@ export function TournamentTeams({
               Todavía no hay equipos.
             </p>
           ) : (
-            <div className="panel mt-3 overflow-hidden">
-              <table className="data-table data-table--stack data-table--center">
-                <caption className="sr-only">
-                  Equipos del torneo con su foto, su capitán y el tamaño del plantel
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col" className="w-14">
-                      Foto
-                    </th>
-                    <th scope="col" className="cell-lead">
-                      Equipo
-                    </th>
-                    <th scope="col">Capitán</th>
-                    <th scope="col" className="cell-num cell-end">
-                      Plantel
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {teams.map((team) => (
-                    <tr key={team.id}>
-                      {/* La foto del equipo es cuadrada como en su ficha, y cae a las iniciales. */}
-                      <td data-label="Foto">
-                        <Avatar
-                          name={team.name}
-                          path={team.photo_path}
-                          bucket={MEDIA_BUCKETS.teamPhoto}
-                          alt=""
-                          className="rounded-lg"
-                        />
-                      </td>
-                      {/* El nombre es la puerta: el equipo tiene banner, foto y plantel. */}
-                      <th scope="row" className="cell-lead">
-                        {scope === 'panel' ? (
-                          <Link
-                            to="/panel/equipos/$teamId"
-                            params={{ teamId: team.id }}
-                            className="table-lead-link row-link"
-                          >
-                            {team.name}
-                          </Link>
-                        ) : (
-                          <Link
-                            to="/torneos/$slug/equipos/$teamId"
-                            params={{ slug, teamId: team.id }}
-                            className="table-lead-link row-link"
-                          >
-                            {team.name}
-                          </Link>
-                        )}
-                      </th>
-                      <td data-label="Capitán">
-                        {captains.get(team.id) ?? <span className="text-frost-dim">—</span>}
-                      </td>
-                      <td data-label="Plantel" className="cell-num cell-end">
-                        {squadSize.get(team.id) ?? 0}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <>
+              <ListFilters
+                search={search}
+                onSearch={setSearch}
+                label="Buscar equipo"
+                results={filtered.length}
+                total={teams.length}
+              />
+
+              {filtered.length === 0 ? (
+                <p className="mt-4 text-sm text-frost-dim">
+                  Ningún equipo coincide con la búsqueda.{' '}
+                  <button
+                    type="button"
+                    className="link-quiet text-action text-sm"
+                    onClick={() => setSearch('')}
+                  >
+                    Limpiar la búsqueda
+                  </button>
+                </p>
+              ) : (
+                <div className="panel mt-3 overflow-hidden">
+                  <table className="data-table data-table--stack data-table--center">
+                    <caption className="sr-only">
+                      Equipos del torneo con su foto, su capitán y el tamaño del plantel
+                    </caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" className="w-14">
+                          Foto
+                        </th>
+                        <th scope="col" className="cell-lead">
+                          Equipo
+                        </th>
+                        <th scope="col">Capitán</th>
+                        <th scope="col" className="cell-num cell-end">
+                          Plantel
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.map((team) => (
+                        <tr key={team.id}>
+                          {/* La foto del equipo es cuadrada como en su ficha, y cae a las iniciales. */}
+                          <td data-label="Foto">
+                            <Avatar
+                              name={team.name}
+                              path={team.photo_path}
+                              bucket={MEDIA_BUCKETS.teamPhoto}
+                              alt=""
+                              className="rounded-lg"
+                            />
+                          </td>
+                          {/* El nombre es la puerta: el equipo tiene banner, foto y plantel. */}
+                          <th scope="row" className="cell-lead">
+                            {scope === 'panel' ? (
+                              <Link
+                                to="/panel/equipos/$teamId"
+                                params={{ teamId: team.id }}
+                                className="table-lead-link row-link"
+                              >
+                                {team.name}
+                              </Link>
+                            ) : (
+                              <Link
+                                to="/torneos/$slug/equipos/$teamId"
+                                params={{ slug, teamId: team.id }}
+                                className="table-lead-link row-link"
+                              >
+                                {team.name}
+                              </Link>
+                            )}
+                          </th>
+                          <td data-label="Capitán">
+                            {captains.get(team.id) ?? <span className="text-frost-dim">—</span>}
+                          </td>
+                          <td data-label="Plantel" className="cell-num cell-end">
+                            {squadSize.get(team.id) ?? 0}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
           )}
         </>
       )}

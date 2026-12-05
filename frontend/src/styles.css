@@ -614,6 +614,70 @@
     margin-top: 0.15rem;
   }
 
+  /* --- Búsqueda y filtros de una lista ------------------------------------ */
+
+  /* Un renglón de 44 px —el alto de todos los controles— que se envuelve cuando no entra: la
+     búsqueda se lleva el ancho que sobra y los filtros se quedan con el suyo. No hay botón
+     «Buscar»: la lista se achica mientras se escribe. */
+  .list-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block-start: 0.75rem;
+  }
+
+  .list-filters__search {
+    position: relative;
+    display: flex;
+    flex: 1 1 14rem;
+    align-items: center;
+    min-width: 0;
+  }
+
+  /* El icono dice qué es el campo; por eso no lleva etiqueta visible. */
+  .list-filters__search > .icon {
+    position: absolute;
+    inset-inline-start: 0.875rem;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  .list-filters__input {
+    padding-inline: 2.5rem 2.25rem;
+  }
+
+  /* La marca de «type=search» del navegador no es la del sistema: la cruz la pone la barra, con
+     nombre accesible y el mismo tamaño táctil que el resto. */
+  .list-filters__input::-webkit-search-cancel-button {
+    appearance: none;
+  }
+
+  .list-filters__clear {
+    position: absolute;
+    inset-inline-end: 0.375rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-hairline);
+    color: var(--text-dim);
+    transition: color 160ms ease;
+  }
+
+  .list-filters__clear:hover {
+    color: var(--text-strong);
+  }
+
+  /* El filtro se lee por su valor («Todos los equipos»), así que no necesita rótulo a la vista:
+     su nombre accesible viaja en `aria-label`. */
+  .list-filters__select {
+    flex: none;
+    min-width: 9rem;
+    padding-inline-end: 0.5rem;
+  }
+
   /* --- Avisos flotantes (toasts) ---------------------------------------- */
 
   /* Pila de avisos sobre el borde superior, centrada. Vive fuera de cualquier panel para que no la

@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Swords } from 'lucide-react'
+import { ListFilters } from '@/components/ListFilters'
 import { scheduleTimeLabel } from '@/lib/labels'
+import { matchesSearch } from '@/lib/search'
 import { useNow } from '@/lib/useNow'
 import { clockLabel } from './liveMatch'
 import { useTournamentMatchesRealtime } from './liveRealtime'
@@ -51,6 +53,9 @@ export function TournamentMatches({
   const matches = useQuery(matchesOverviewQuery(tournamentId))
   const teams = useQuery(teamsQuery(tournamentId))
   useTournamentMatchesRealtime(tournamentId)
+  // Búsqueda y filtros: se aplican sobre la tabla que ya está cargada, sin volver a consultar.
+  const [search, setSearch] = useState('')
+  const [teamFilter, setTeamFilter] = useState('')
 
   const teamList = teams.data ?? []
   const names = useMemo(() => new Map(teamList.map((team) => [team.id, team.name])), [teamList])
@@ -92,13 +97,32 @@ export function TournamentMatches({
     return source ? `Ganador ${roundLabel(source, lastRound)}` : 'Por definir'
   }
 
+  // Un partido entra si el texto aparece en cualquiera de sus lados, en la fase o en el horario,
+  // y si alguno de los dos equipos es el filtrado. Los cruces sin equipo se buscan por su origen
+  // («1º Grupo A», «Ganador Semifinal 1»), que es el nombre que tienen en la tabla.
+  const filtered = ordered.filter(
+    (match) =>
+      (teamFilter === '' ||
+        match.home_team_id === teamFilter ||
+        match.away_team_id === teamFilter) &&
+      matchesSearch(
+        search,
+        side(match, 'home'),
+        side(match, 'away'),
+        stageLabel(match, lastRound),
+        scheduleLabel(match),
+      ),
+  )
+
   return (
     <section aria-labelledby="torneo-partidos" className="mt-6">
       <div className="flex items-center justify-between gap-4">
         <h2 id="torneo-partidos" className="label flex items-center gap-2">
           <Swords aria-hidden className="icon" size={14} />
           Partidos
-          <span className="text-gold">{list.length}</span>
+          <span className="text-gold" aria-label={`${filtered.length} de ${list.length}`}>
+            {filtered.length}
+          </span>
         </h2>
       </div>
 
@@ -111,101 +135,136 @@ export function TournamentMatches({
             : 'Todavía no hay partidos: se generan con el fixture.'}
         </p>
       ) : (
-        <div className="panel mt-3 overflow-hidden">
-          <table className="data-table data-table--stack data-table--center">
-            <caption className="sr-only">
-              Partidos del torneo con su fase, marcador, estado y horario
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" className="cell-lead">
-                  Partido
-                </th>
-                <th scope="col">Fase</th>
-                <th scope="col" className="cell-num cell-end">
-                  Marcador
-                </th>
-                <th scope="col">Estado</th>
-                <th scope="col">Horario</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ordered.map((match) => {
-                const live = match.clock_state === 'running' || match.clock_state === 'paused'
-                const status = matchStatus(match, now)
-                const hint = startHint(match, now)
-                const played =
-                  (match.home_score ?? 0) + (match.away_score ?? 0) > 0 ||
-                  match.clock_state === 'finished'
-                const pair = (
-                  <>
-                    {/* En el cuadro personalizado el número es la identidad del cruce: la mesa y el
-                        mapa hablan de `#47`, no de una fecha con varias cruces adentro. */}
-                    {match.phase === 'custom' && match.custom_number ? (
-                      <span className="text-frost-dim">{`#${match.custom_number} · `}</span>
-                    ) : null}
-                    {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
-                    {side(match, 'away')}
-                  </>
-                )
-                return (
-                  <tr key={match.id}>
-                    <th scope="row" className="cell-lead">
-                      {scope === 'public' ? (
-                        <Link
-                          to="/torneos/$slug/partidos/$matchId"
-                          params={{ slug, matchId: match.id }}
-                          className="table-lead-link row-link"
-                        >
-                          {pair}
-                        </Link>
-                      ) : (
-                        <Link
-                          to="/panel/torneos/$slug/partidos/$matchId"
-                          params={{ slug, matchId: match.id }}
-                          className="table-lead-link row-link"
-                        >
-                          {pair}
-                        </Link>
-                      )}
+        <>
+          <ListFilters
+            search={search}
+            onSearch={setSearch}
+            label="Buscar partido"
+            results={filtered.length}
+            total={list.length}
+            filters={[
+              {
+                label: 'Equipo',
+                value: teamFilter,
+                emptyLabel: 'Todos los equipos',
+                options: teamList.map((team) => ({ value: team.id, label: team.name })),
+                onChange: setTeamFilter,
+              },
+            ]}
+          />
+
+          {filtered.length === 0 ? (
+            <p className="mt-4 text-sm text-frost-dim">
+              Ningún partido coincide con la búsqueda.{' '}
+              <button
+                type="button"
+                className="link-quiet text-action text-sm"
+                onClick={() => {
+                  setSearch('')
+                  setTeamFilter('')
+                }}
+              >
+                Limpiar filtros
+              </button>
+            </p>
+          ) : (
+            <div className="panel mt-3 overflow-hidden">
+              <table className="data-table data-table--stack data-table--center">
+                <caption className="sr-only">
+                  Partidos del torneo con su fase, marcador, estado y horario
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="cell-lead">
+                      Partido
                     </th>
-                    <td data-label="Fase">{stageLabel(match, lastRound)}</td>
-                    {/* Marcador solo cuando hay algo que contar; si no, la raya del dato vacío. */}
-                    <td data-label="Marcador" className="cell-num cell-end">
-                      {played ? (
-                        <span className="text-frost">
-                          {match.home_score} — {match.away_score}
-                        </span>
-                      ) : (
-                        <span className="text-frost-dim">—</span>
-                      )}
-                    </td>
-                    <td data-label="Estado">
-                      {live ? (
-                        <span className="flex items-baseline gap-2">
-                          <span className={matchStatusTone(status)}>
-                            {matchStatusLabel(status)}
-                          </span>
-                          <span className="tabular-nums text-gold">
-                            {clockLabel(rowElapsed(match, sampledAt, now))}
-                          </span>
-                        </span>
-                      ) : (
-                        <span className={matchStatusTone(status)}>
-                          {matchStatusLabel(status)}
-                          {hint ? (
-                            <span className="text-frost-dim"> · {hint}</span>
-                          ) : null}
-                        </span>
-                      )}
-                    </td>
-                    <td data-label="Horario">{scheduleLabel(match)}</td>
+                    <th scope="col">Fase</th>
+                    <th scope="col" className="cell-num cell-end">
+                      Marcador
+                    </th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Horario</th>
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {filtered.map((match) => {
+                    const live = match.clock_state === 'running' || match.clock_state === 'paused'
+                    const status = matchStatus(match, now)
+                    const hint = startHint(match, now)
+                    const played =
+                      (match.home_score ?? 0) + (match.away_score ?? 0) > 0 ||
+                      match.clock_state === 'finished'
+                    const pair = (
+                      <>
+                        {/* En el cuadro personalizado el número es la identidad del cruce: la mesa y el
+                            mapa hablan de `#47`, no de una fecha con varias cruces adentro. */}
+                        {match.phase === 'custom' && match.custom_number ? (
+                          <span className="text-frost-dim">{`#${match.custom_number} · `}</span>
+                        ) : null}
+                        {side(match, 'home')} <span className="text-frost-dim">—</span>{' '}
+                        {side(match, 'away')}
+                      </>
+                    )
+                    return (
+                      <tr key={match.id}>
+                        <th scope="row" className="cell-lead">
+                          {scope === 'public' ? (
+                            <Link
+                              to="/torneos/$slug/partidos/$matchId"
+                              params={{ slug, matchId: match.id }}
+                              className="table-lead-link row-link"
+                            >
+                              {pair}
+                            </Link>
+                          ) : (
+                            <Link
+                              to="/panel/torneos/$slug/partidos/$matchId"
+                              params={{ slug, matchId: match.id }}
+                              className="table-lead-link row-link"
+                            >
+                              {pair}
+                            </Link>
+                          )}
+                        </th>
+                        <td data-label="Fase">{stageLabel(match, lastRound)}</td>
+                        {/* Marcador solo cuando hay algo que contar; si no, la raya del dato vacío. */}
+                        <td data-label="Marcador" className="cell-num cell-end">
+                          {played ? (
+                            <span className="text-frost">
+                              {match.home_score} — {match.away_score}
+                            </span>
+                          ) : (
+                            <span className="text-frost-dim">—</span>
+                          )}
+                        </td>
+                        <td data-label="Estado">
+                          {live ? (
+                            <span className="flex items-baseline gap-2">
+                              <span className={matchStatusTone(status)}>
+                                {matchStatusLabel(status)}
+                              </span>
+                              <span className="tabular-nums text-gold">
+                                {clockLabel(rowElapsed(match, sampledAt, now))}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className={matchStatusTone(status)}>
+                              {matchStatusLabel(status)}
+                              {hint ? (
+                                <span className="text-frost-dim"> · {hint}</span>
+                              ) : null}
+                            </span>
+                          )}
+                        </td>
+                        <td data-label="Horario">{scheduleLabel(match)}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
 
     </section>
