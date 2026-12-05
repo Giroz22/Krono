@@ -29,6 +29,8 @@ export type RouteScreens = {
   panel?: ReactNode
   /** Hija `/panel/ajustes`. */
   panelSettings?: ReactNode
+  /** Hija `/panel/cambiar-contrasena`. */
+  panelChangePassword?: ReactNode
   /** Hija `/panel/torneos/nuevo`. Sin componente, una sonda: los tests que solo navegan no la montan. */
   panelTournamentNew?: ReactNode
   /** Hija `/panel/torneos/$slug`. */
@@ -97,6 +99,11 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     getParentRoute: () => panelLayoutRoute,
     path: '/ajustes',
     component: screen(screens.panelSettings),
+  })
+  const panelChangePasswordRoute = createRoute({
+    getParentRoute: () => panelLayoutRoute,
+    path: '/cambiar-contrasena',
+    component: screen(screens.panelChangePassword ?? <p>cambio de contraseña</p>),
   })
   const panelTournamentNewRoute = createRoute({
     getParentRoute: () => panelLayoutRoute,
@@ -176,6 +183,7 @@ export function renderRoute(screens: RouteScreens, initialPath = '/panel') {
     panelLayoutRoute.addChildren([
       panelIndexRoute,
       panelSettingsRoute,
+      panelChangePasswordRoute,
       panelTournamentNewRoute,
       panelTournamentRoute,
       panelMatchRoute,

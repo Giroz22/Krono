@@ -63,3 +63,20 @@ export async function resendConfirmationEmail(email: string): Promise<{ error?: 
     error: failure.kind === 'rate_limit' ? AUTH_MESSAGES.mailRateLimit : AUTH_MESSAGES.resendUnavailable,
   }
 }
+
+/**
+ * Cambia la contraseña de la sesión actual y apaga el aviso de contraseña provisoria.
+ *
+ * Las dos cosas van en **una** llamada: si se hicieran en dos, una cuenta podría quedar con la
+ * contraseña nueva y el aviso encendido (o al revés) si la red se corta en el medio. La política de
+ * longitud la decide Supabase Auth; el formulario pide lo mismo de este lado para no viajar.
+ */
+export async function changePassword(password: string): Promise<{ error?: string }> {
+  const { error } = await getSupabase().auth.updateUser({
+    password,
+    data: { must_change_password: false },
+  })
+
+  if (!error) return {}
+  return { error: classifyAuthError(error).message }
+}

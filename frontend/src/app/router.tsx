@@ -13,6 +13,7 @@ import { NotFoundPage } from '@/routes/not-found'
 import { PanelLayout } from '@/routes/panel'
 import { PanelIndexPage } from '@/routes/panel-index'
 import { PanelInvitationsPage } from '@/routes/panel-invitations'
+import { PanelChangePasswordPage } from '@/routes/panel-change-password'
 import { PanelSettingsPage } from '@/routes/panel-settings'
 import {
   PanelTournamentPage,
@@ -145,6 +146,16 @@ const panelSettingsRoute = createRoute({
 })
 
 /**
+ * Cambio de contraseña. No es un apartado del riel: se llega desde Ajustes o porque la cuenta
+ * entró con la contraseña provisoria y el layout la manda acá antes que a cualquier otra pantalla.
+ */
+const panelChangePasswordRoute = createRoute({
+  getParentRoute: () => panelLayoutRoute,
+  path: '/cambiar-contrasena',
+  component: PanelChangePasswordPage,
+})
+
+/**
  * Equipos y la página de un equipo: el otro lado del panel, donde la persona participa como
  * delegada, capitana, vice o jugadora. El equipo es una pantalla propia y no una ventana porque
  * lleva banner, foto y plantel.
@@ -262,6 +273,7 @@ const routeTree = rootRoute.addChildren([
   panelLayoutRoute.addChildren([
     panelIndexRoute,
     panelSettingsRoute,
+    panelChangePasswordRoute,
     panelMatchRoute,
     panelPlayerRoute,
     panelPersonRoute,

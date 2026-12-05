@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useNavigate } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { LogOut } from 'lucide-react'
+import { KeyRound, LogOut } from 'lucide-react'
 import { BackButton } from '@/components/BackButton'
 import { BannerHeader } from '@/components/BannerHeader'
 import { signOutCurrentUser, useSession } from '@/features/auth/session'
@@ -102,6 +102,10 @@ function AccountSession({ email }: { email: string | null }) {
       <hr className="rule my-6" />
 
       <div className="flex flex-wrap items-center gap-4">
+        <Link to="/panel/cambiar-contrasena" className="control-quiet">
+          <KeyRound aria-hidden className="icon" size={16} />
+          Cambiar contraseña
+        </Link>
         <button
           type="button"
           className="control-quiet"

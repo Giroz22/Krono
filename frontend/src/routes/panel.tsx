@@ -29,11 +29,26 @@ export function PanelLayout() {
     session.status === 'authenticated' ? session.user.id : null,
   )
 
+  // Contraseña provisoria: nada del panel se usa antes de elegir una propia. Es una guarda de
+  // pantalla (no un `beforeLoad`) para que funcione igual con el árbol de pruebas y para poder
+  // mostrar el marco mientras redirige.
+  const mustChangePassword =
+    session.status === 'authenticated' && session.user.mustChangePassword
+  const onChangePasswordPage = pathname === '/panel/cambiar-contrasena'
+  // Al salir de la sesión se navega a la portada: el layout se vuelve a dibujar un instante con la
+  // ruta nueva y la guarda no puede devolver a la persona al panel justo cuando se va.
+  const insidePanel = pathname.startsWith('/panel')
+
   useEffect(() => {
     if (!isSupabaseConfigured) return
     if (session.status !== 'anonymous') return
     void navigate({ to: '/login', search: { redirect: requested.current }, replace: true })
   }, [session.status, navigate])
+
+  useEffect(() => {
+    if (!mustChangePassword || onChangePasswordPage || !insidePanel) return
+    void navigate({ to: '/panel/cambiar-contrasena', replace: true })
+  }, [mustChangePassword, onChangePasswordPage, insidePanel, navigate])
 
   if (!isSupabaseConfigured) {
     return (
@@ -60,6 +75,16 @@ export function PanelLayout() {
           <LoadingPanel label="Cargando tu panel…" />
         </div>
       </AppShell>
+    )
+  }
+
+  // Mientras la guarda redirige no se dibuja la pantalla pedida: un vistazo al panel antes de
+  // caer en el cambio de contraseña sería justo lo que la guarda evita.
+  if (mustChangePassword && !onChangePasswordPage) {
+    return (
+      <PanelFrame isAdmin={access.isAdmin}>
+        <LoadingPanel label="Un paso antes de empezar…" />
+      </PanelFrame>
     )
   }
 

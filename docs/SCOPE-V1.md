@@ -166,6 +166,11 @@ puntos) no se inventa: se agrega como decisión de producto explícita.
   público anónimo.
 - La autorización se hace cumplir en la base de datos con RLS, no solo en la interfaz: la clave
   pública del cliente es visible para cualquiera.
+- **Contraseña provisoria** (pedido del usuario, 5/12): las cuentas que crea la organización nacen
+  con el número de documento como contraseña. Mientras el metadato `must_change_password` esté
+  encendido, la sesión cae en `/panel/cambiar-contrasena` antes de cualquier otra pantalla; la misma
+  página sirve para cambiarla cuando la persona quiera (Ajustes). El documento y el correo viven en
+  `player_identity`, privada: la consulta pública no los expone (§6).
 
 ## Fuera de alcance (explícito)
 

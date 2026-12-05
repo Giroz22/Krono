@@ -15,6 +15,7 @@ export type AuthFailureKind =
   | 'provider_unavailable'
   | 'signup_disabled'
   | 'weak_password'
+  | 'same_password'
   | 'unknown'
 
 export type AuthFailure = {
@@ -33,6 +34,7 @@ export const AUTH_MESSAGES = {
   resendUnavailable: 'No pudimos reenviar el correo. Volvé a intentar en unos minutos.',
   signupDisabled: 'El registro está cerrado en este entorno.',
   weakPassword: 'La contraseña no cumple el mínimo del servidor. Probá con una más larga.',
+  samePassword: 'Esa ya es tu contraseña. Elegí una distinta.',
   unknown: 'No pudimos completar la operación. Probá de nuevo.',
 } as const
 
@@ -100,6 +102,11 @@ export function classifyAuthError(error: unknown): AuthFailure {
 
   if (code === 'weak_password' || /password should be at least/i.test(text)) {
     return { kind: 'weak_password', message: AUTH_MESSAGES.weakPassword }
+  }
+
+  // Cambiar la contraseña por la misma que ya estaba: pasa al elegir la provisoria y repetirla.
+  if (code === 'same_password' || /different from the old password/i.test(text)) {
+    return { kind: 'same_password', message: AUTH_MESSAGES.samePassword }
   }
 
   return { kind: 'unknown', message: AUTH_MESSAGES.unknown }

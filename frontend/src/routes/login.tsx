@@ -15,10 +15,17 @@ export function LoginPage() {
 
   // Una sola salida: con sesión activa, la pantalla de acceso no tiene nada que ofrecer.
   // Cubre tanto al que ya estaba adentro como al que acaba de entrar por el formulario.
+  //
+  // La excepción es la contraseña provisoria: la cuenta que entró con el número de documento va
+  // primero a elegir una propia, sin importar a dónde pensaba ir.
   useEffect(() => {
     if (session.status !== 'authenticated') return
+    if (session.user.mustChangePassword) {
+      void navigate({ to: '/panel/cambiar-contrasena', replace: true })
+      return
+    }
     void navigate({ href: redirect, replace: true })
-  }, [session.status, redirect, navigate])
+  }, [session, redirect, navigate])
 
   return (
     <AuthShell

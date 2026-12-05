@@ -33,6 +33,16 @@ describe('clasificación de errores de Auth', () => {
     expect(failure.message).toBe(AUTH_MESSAGES.emailNotConfirmed)
   })
 
+  it('avisa cuando la contraseña nueva es la misma que ya tenía', () => {
+    const failure = classifyAuthError({
+      code: 'same_password',
+      message: 'New password should be different from the old password.',
+    })
+
+    expect(failure.kind).toBe('same_password')
+    expect(failure.message).toBe('Esa ya es tu contraseña. Elegí una distinta.')
+  })
+
   it('reconoce el límite de envío de correos por código y por status', () => {
     expect(classifyAuthError({ code: 'over_email_send_rate_limit' }).kind).toBe('rate_limit')
     expect(classifyAuthError({ status: 429, message: 'Too many requests' }).kind).toBe('rate_limit')

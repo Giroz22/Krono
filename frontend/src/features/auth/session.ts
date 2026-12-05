@@ -17,6 +17,11 @@ export type SessionUser = {
   displayName: string | null
   /** `profiles.avatar_path`: la **ruta** dentro del bucket `avatars`, nunca una URL. */
   avatarPath: string | null
+  /**
+   * La cuenta entró con una contraseña provisoria (el número de documento que cargó la
+   * organización) y tiene que cambiarla antes de usar el panel.
+   */
+  mustChangePassword: boolean
 }
 
 /** Lo que se lee de `profiles` para el encabezado: nombre visible y foto. */
@@ -90,11 +95,16 @@ async function applySession(session: Session | null) {
     return
   }
 
+  // El metadato de Auth viaja con la sesión: es el aviso de contraseña provisoria y se apaga en
+  // la misma llamada que cambia la contraseña, así que la pantalla se destraba sin recargar.
+  const metadata = (session.user.user_metadata ?? {}) as { must_change_password?: unknown }
+
   const user: SessionUser = {
     id: session.user.id,
     email: session.user.email ?? null,
     displayName: displayNameFromSession(session),
     avatarPath: null,
+    mustChangePassword: metadata.must_change_password === true,
   }
   emit({ status: 'authenticated', user })
 

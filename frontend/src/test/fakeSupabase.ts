@@ -17,6 +17,8 @@ export type FakeSupabaseConfig = {
   tables?: Record<string, TableResponse>
   rpcs?: Record<string, { data?: unknown; error?: unknown }>
   session?: { user: { id: string; email?: string | null } } | null
+  /** Respuesta de `auth.updateUser` (contraseña provisoria). */
+  updateUser?: { error?: unknown } | null
   /** Error que devuelve cualquier subida a Storage, para probar el fallo de red. */
   storageError?: { message: string } | null
 }
@@ -40,6 +42,7 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
   const rpcCalls: { name: string; args: unknown }[] = []
   const uploads: { bucket: string; path: string; file: unknown; options: unknown }[] = []
   const removals: { bucket: string; paths: string[] }[] = []
+  const updateUserCalls: unknown[] = []
 
   class FakeQuery implements PromiseLike<{ data: unknown; error: unknown }> {
     private filters: ((row: Row) => boolean)[] = []
@@ -126,6 +129,7 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
     rpcCalls,
     uploads,
     removals,
+    updateUserCalls,
     channels,
     /** Canal de Realtime de mentira: encadenable, se suscribe al instante y se puede quitar. */
     channel(name: string) {
@@ -150,6 +154,10 @@ export function createFakeSupabase(config: FakeSupabaseConfig = {}) {
       return Promise.resolve({ data: response.data ?? null, error: response.error ?? null })
     },
     auth: {
+      updateUser: async (attributes: unknown) => {
+        updateUserCalls.push(attributes)
+        return { data: { user: null }, error: config.updateUser?.error ?? null }
+      },
       getSession: async () => ({ data: { session: config.session ?? null }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
       signOut: async () => ({ error: null }),
