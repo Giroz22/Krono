@@ -655,6 +655,36 @@ describe('fixture personalizado', () => {
     expect(await screen.findByRole('dialog', { name: 'Editar partido #1' })).toBeInTheDocument()
   })
 
+  it('la fila del grupo muestra fecha, hora y cancha del partido', async () => {
+    const grouped = [
+      match({
+        id: 'c1',
+        phase: 'custom',
+        round: 1,
+        slot: 1,
+        group_name: null,
+        custom_number: 1,
+        custom_group_id: 'g1',
+        title: null,
+        home_team_id: 'team-1',
+        away_team_id: 'team-2',
+        court_id: 'court-1',
+        scheduled_at: '2027-03-14T09:00:00',
+        position_x: 360,
+        position_y: 40,
+      }),
+    ]
+    mocks.client = customClient('owner', {}, grouped, customGroups)
+
+    renderDetail()
+
+    const map = await openMap()
+    const card = map.getByText('Grupo A').closest('.stage') as HTMLElement
+    // La tarjeta del grupo es la agenda: el cruce y, debajo, cuándo y dónde se juega.
+    expect(within(card).getByText(/14 mar.*09:00/)).toBeInTheDocument()
+    expect(within(card).getByText('Piscina 1')).toBeInTheDocument()
+  })
+
   it('borrar el cruce pide confirmación en la misma ventana', async () => {
     const client = customClient()
     mocks.client = client

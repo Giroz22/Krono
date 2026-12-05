@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import { lockScroll } from '@/lib/scrollLock'
 import type { Database } from '@/lib/database.types'
-import { scheduleClockLabel } from '@/lib/labels'
+import { scheduleClockLabel, scheduleTimeLabel } from '@/lib/labels'
 import { ActionFeedback, useFeedback } from '@/components/ActionFeedback'
 import { CustomGroupDialog } from './CustomGroupDialog'
 import { CustomMatchDialog } from './CustomMatchDialog'
@@ -56,7 +56,7 @@ const CUSTOM_SLOT_H = (NODE_CUSTOM_H - NODE_HEAD_H - NODE_META_H) / 2
 // Tarjeta de agrupador: cabecera fija y una fila por cruce. Son los mismos números del CSS
 // (`.stage--custom`), porque las líneas salen de la fila del cruce que alimenta al destino.
 const GROUP_HEAD_H = 33
-const GROUP_ROW_H = 34
+const GROUP_ROW_H = 50
 
 /* Un tono por pieza del cuadro: la tarjeta o el nodo que emite el flujo, y sus flechas con el
    mismo color. Con cuatro alcanza para leer de dónde viene cada línea sin inventar croma. */
@@ -512,6 +512,39 @@ export function TournamentFixture({
     return source ? `Ganador ${sourceTag(source)}` : 'Por definir'
   }
 
+  /**
+   * El contenido de una fila de agrupador: el cruce y, debajo, cuándo y dónde se juega.
+   *
+   * La tarjeta del grupo es la agenda de ese grupo: si el partido ya tiene día y cancha, se leen
+   * ahí mismo; si no, dice «Sin programar» en vez de dejar un hueco. La fecha completa entra
+   * porque la tarjeta la necesita para ordenar el grupo a simple vista.
+   */
+  function groupRowBody(match: Match) {
+    const court = match.court_id ? courtNames.get(match.court_id) : null
+    return (
+      <>
+        <span className="stage__match-main">
+          <span className="stage__round">{matchTag(match)}</span>
+          <span className="stage__match-sides">
+            {sideText(match, 'home')}{' '}
+            <span className="text-frost-dim">—</span> {sideText(match, 'away')}
+          </span>
+        </span>
+        <span className="stage__match-when">
+          <Clock3 aria-hidden className="icon" size={11} />
+          <span className="tabular-nums">{scheduleTimeLabel(match.scheduled_at)}</span>
+          {court ? (
+            <>
+              <span aria-hidden>·</span>
+              <MapPin aria-hidden className="icon" size={11} />
+              <span className="stage__match-court">{court}</span>
+            </>
+          ) : null}
+        </span>
+      </>
+    )
+  }
+
   /** Grupo de origen de una siembra automática (`2º Grupo B` → `B`). */
   function labelGroup(text: string | null): string | null {
     if (!text) return null
@@ -904,19 +937,11 @@ export function TournamentFixture({
                           aria-label={`Editar partido ${matchTag(match)}`}
                           onClick={() => setEditing({ match })}
                         >
-                          <span className="stage__round">{matchTag(match)}</span>
-                          <span className="stage__match-sides">
-                            {sideText(match, 'home')}{' '}
-                            <span className="text-frost-dim">—</span> {sideText(match, 'away')}
-                          </span>
+                          {groupRowBody(match)}
                         </button>
                       ) : (
                         <span className="stage__match stage__match--static">
-                          <span className="stage__round">{matchTag(match)}</span>
-                          <span className="stage__match-sides">
-                            {sideText(match, 'home')}{' '}
-                            <span className="text-frost-dim">—</span> {sideText(match, 'away')}
-                          </span>
+                          {groupRowBody(match)}
                         </span>
                       )}
                     </li>
