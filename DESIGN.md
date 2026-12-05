@@ -310,6 +310,16 @@ imagen con su propio texto se cruza con él. **La subida achica la imagen en el 
 limita el lado mayor (2048 px un banner, 1024 px una foto) y se recodifica en JPEG hasta entrar en
 el límite del bucket (4 MB o 2 MB), así una foto de teléfono de 15 MB no falla.
 
+**Portada del sitio (`.home-hero`).** La portada no abre con un titular al lado de una foto: abre
+con **la foto de fondo**, que ocupa el 80 % del alto de la pantalla (`min(80dvh, 46rem)`, 70 % en el
+teléfono), y el **titular de portada encima**, apoyado abajo y contra la grilla. La imagen es la
+superficie, no una pieza al costado: así entra grande sin empujar el texto, que la pisa en lugar de
+correrse debajo. No lleva marco ni borde: se apaga con la misma máscara de opacidad que la cabecera
+con banner y suma un velo corto en la base —el color de la página, no un gris— que sostiene el
+titular sobre cualquier foto; el titular lleva además una sombra suave de refuerzo. La foto es
+`object-fit: cover` con el foco un poco arriba del centro, para no cortar la acción cuando la
+pantalla se angosta.
+
 **Portada de un torneo en la portada del sitio.** La lista pública sí es una grilla de cuadros:
 cada torneo es una tarjeta (`.panel`) con **su banner de fondo**, cubriendo la tarjeta entera con
 `object-fit: cover` y las esquinas redondeadas, y el texto —categoría, nombre y fechas con sede—
